@@ -12,15 +12,23 @@ export const TRICKS = {
   flame: { name: 'Big flame', good: 'The lighter shows 40% more table.', bad: 'It gets hot 40% faster.', icon: '🔥' },
   sleeve: { name: 'Deep sleeve', good: 'Both mats get a third slot. A third card is a bonus, not a must.', bad: 'Every deal costs you half a short stake.', icon: '👔' },
   grease: { name: 'Greasy table', good: 'His grip slips: you get twice as long to snatch a card back.', bad: 'Cards slide a lot further.', icon: '🧈' },
+  cough: { name: 'Loud cough', good: 'Press Q while he reaches: he looks up and has to start again. Once per dark.', bad: 'You blow the flame out for a second.', icon: '🤧' },
+  kick: { name: 'Table kick', good: 'Press R: he drops the card he is pulling away. Once per dark.', bad: 'Every loose card flies somewhere else.', icon: '🦵' },
+  peek: { name: 'Bent corner', good: 'One of you sees the suit of the last card. Tell your brother!', bad: 'Every dark is 1 second shorter.', icon: '👀' },
   marked: { name: 'Glowing ink', good: 'Starred cards glow through the dark.', bad: 'Only one star each.', icon: '✨' },
   fuse: { name: 'Loose fuse', good: 'Every dark lasts 3 seconds longer.', bad: 'One spare card less on the table.', icon: '🔌' },
 };
+// Difficulty, per boss: extra cards he is dealt, his bank (times), seconds added to every dark, one more grab per dark. normal is the game as designed.
+export const MODES = { relaxed: { name: 'Relaxed', extra: [0, 0, 0], chips: [.8, .7, .6], dark: 3 }, normal: { name: 'Normal', extra: [0, 1, 2], chips: [1, 1, 1], dark: 0 }, nasty: { name: 'Nasty', extra: [1, 2, 2], chips: [1, 1.2, 1.3], dark: 0, grabs: 1 } };
+export const LEVEL = Object.fromEntries(Object.entries(MODES).map(([k, m]) => [k, BOSSES.map((b, i) => ({ ...b, extra: m.extra[i], bank: Math.round(b.bank * m.chips[i] / 10) * 10 }))]));
+export const bossOf = (S) => (LEVEL[S.mode] || LEVEL.normal)[S.boss];
+export const darkSecs = (S, long) => { const b = bossOf(S), has = (t) => S.tricks.includes(t); return (long ? b.long : b.short) + (has('fuse') ? 3 : 0) - (has('rubber') ? 2 : 0) - (has('peek') ? 1 : 0) + (S.help && !b.extra ? 2 : 0) + (MODES[S.mode]?.dark || 0); };
 export const START_BANK = 600, R_LIGHT = 2.0, R_CUP = 1.0, CW = 1.2, CH = 1.68;
 // Places a card can be ("at"): 0 loose, 1/2 held by player 0/1, 3 in the boss's fist, 20+i boss card, 30+5p+s mat slot, 100+i board, -1 gone
 export const LOOSE = 0, FIST = 3, BOSS = 20, MAT = 30, BOARD = 100;
 export const isMat = (a) => a >= MAT && a < MAT + 10, matOf = (a) => (a - MAT) / 5 | 0, slotOf = (a) => (a - MAT) % 5;
 const SX = [[-4.15, -2.75, -5.36], [2.75, 4.15, 5.36]];
-export function posOf(at) { if (at >= BOARD) return [-3 + (at - BOARD) * 1.5, -2.35]; if (isMat(at)) return [SX[matOf(at)][slotOf(at)], slotOf(at) === 2 ? 2.45 : 3.55]; if (at >= BOSS) { const i = at - BOSS; return [-1.9 + i * 1.27, -4.45]; } return [0, .6]; }
+export function posOf(at) { if (at >= BOARD) return [-3 + (at - BOARD) * 1.5, -2.35]; if (isMat(at)) return [SX[matOf(at)][slotOf(at)], slotOf(at) === 2 ? 2.45 : 3.55]; if (at >= BOSS) { const i = at - BOSS; return [i < 5 ? -1.9 + i * 1.27 : 3.18 + (i - 4) * .9, -4.45]; } return [0, .6]; }
 export const AREA = { x: 5.7, z0: -.55, z1: 1.75 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
@@ -47,10 +55,10 @@ export const cardsAt = (S, f) => S.cs.filter((k) => f(k.at)).sort((a, b) => a.at
 export const holeOf = (S, p) => cardsAt(S, (a) => isMat(a) && matOf(a) === p).map((k) => k.c);
 export const bossHole = (S) => cardsAt(S, (a) => a >= BOSS && a < MAT).map((k) => k.c);
 export const boardOf = (S) => cardsAt(S, (a) => a >= BOARD).map((k) => k.c);
-export const unseenOf = (S) => { const u = new Set(S.cs.map((k) => k.c)); return [...Array(52).keys()].filter((c) => !u.has(c)); };
+export const unseenOf = (S) => { const u = new Set(S.cs.map((k) => k.c)); return [...Array(52).keys()].filter((c) => !u.has(c) && (S.know == null || suitOf(c) === S.know)); }; // know: only the test bots set it
 export function outlook(S, p, hole = holeOf(S, p)) { const b = boardOf(S).slice(0, 4), o = odds(hole, bossHole(S), b, unseenOf(S)); return { ...o, now: evaluate([...hole, ...b]) }; }
 // Extra cards the boss is dealt (one fewer once he has cleaned you out twice), and what a second chance gives you to play with
-export const extraOf = (S) => Math.max(0, (BOSSES[S.boss].extra || 0) - (S.help ? 1 : 0));
+export const extraOf = (S) => Math.max(0, bossOf(S).extra - (S.help ? 1 : 0));
 export const MIN_BACK = 8, HELP_AT = 2, HELP_DARK = 2; // bank of a second chance: what you brought, or at least this many short stakes
 export const backBank = (S) => Math.max(S.brought, BOSSES[S.boss].stake[0] * MIN_BACK);
 export const helpNext = (S) => S.fails >= HELP_AT;
@@ -66,15 +74,16 @@ export function pickAt(S, x, z, extra = .32) { let best = null, bd = 9; for (con
 
 const newStats = () => ({ hands: 0, won: 0, lost: 0, folds: 0, steals: 0, junk: 0, snatch: 0, tosses: 0, burns: 0, swaps: [0, 0], lit: [0, 0], best: null, bestCat: -1, bestBy: 0, biggest: 0, secs: 0 });
 
+const SAFE = ['intro', 'deal', 'show', 'down', 'trick', 'lose'];
 export class Game {
-  constructor({ emit = () => {}, rand = Math.random, tutorial = true } = {}) { this.emit = emit; this.rand = rand; this.tutorial = tutorial; this.paused = false; this.rev = 0; this.ack = [0, 0]; this.reset(); }
+  constructor({ emit = () => {}, rand = Math.random, tutorial = true, mode = 'normal' } = {}) { this.mode = MODES[mode] ? mode : 'normal'; this.gen = Math.random().toString(36).slice(2); /* one per opened page: tells the guest that the host restarted */ this.emit = emit; this.rand = rand; this.tutorial = tutorial; this.paused = false; this.rev = 0; this.ack = [0, 0]; this.reset(); }
   reset() {
     this.cur = [{ x: -2, z: 1.2, cup: 0 }, { x: 2, z: 1.2, cup: 0 }]; this.arm = { st: 0, k: 0, x: 0, z: -5.4, id: -1 }; this.l = { h: 0, x: 0, z: 0, heat: 0, cup: 0, out: 0, air: null }; this.peel = 0; this.hold = [0, 0];
-    this.s = { phase: 'intro', t: 6.5, n: 0, boss: 0, bank: START_BANK, bossBank: BOSSES[0].bank, tricks: [], cs: [], votes: [null, null], stake: 0, long: 0, bet: [0, 0], play: [null, null], holder: 1, stars: [[], []], tut: 0, ts: 0, stats: newStats(), res: null, offer: null, rub: 0, bossHand: 0, T: 6.5, lastBank: START_BANK, short: [0, 0], eq: [0, 0], brought: START_BANK, fails: 0, retries: 0, help: 0 };
-    this.bump(); this.emit('boss', { i: 0 });
+    this.s = { phase: 'intro', t: 6.5, n: 0, boss: 0, bank: START_BANK, bossBank: 0, mode: this.mode, id: this.rand().toString(36).slice(2, 10) + Date.now().toString(36), gen: this.gen, tricks: [], cs: [], votes: [null, null], stake: 0, long: 0, bet: [0, 0], play: [null, null], holder: 1, stars: [[], []], tut: 0, ts: 0, stats: newStats(), res: null, offer: null, rub: 0, bossHand: 0, T: 6.5, lastBank: START_BANK, short: [0, 0], eq: [0, 0], brought: START_BANK, fails: 0, retries: 0, help: 0 };
+    this.s.bossBank = this.B.bank; this.bump(); this.emit('boss', { i: 0 });
   }
   bump() { this.rev++; } go(phase, t) { this.s.phase = phase; this.s.t = t; this.s.T = t; this.bump(); }
-  get B() { return BOSSES[this.s.boss]; }
+  get B() { return bossOf(this.s); }
   put(k, at) { k.at = at; [k.x, k.z] = posOf(at); k.vx = k.vz = k.vr = 0; k.r = at >= BOSS && at < MAT ? .04 * ((k.id * 7) % 5 - 2) : 0; }
   stakes() { const [a, b] = this.B.stake, cap = Math.floor(this.s.bank / 20) * 5; return { short: Math.min(a, cap), long: Math.min(b, cap), canLong: cap >= b, need: a }; }
 
@@ -92,6 +101,8 @@ export class Game {
       case 'hold': this.hold[p] = d ? 1 : 0; break;
       case 'toss': if (s.phase === 'dark') { if (this.l.h === p && this.l.air == null) this.toss(); else if (this.l.h !== p) this.emit('ask', { p }); } break;
       case 'rubber': if (s.phase === 'dark' && s.tricks.includes('rubber') && !s.rub) { s.rub = 1; this.emit('rubber', { p }); this.bump(); } break;
+      case 'cough': if (s.phase === 'dark' && s.tricks.includes('cough') && !s.cough && this.arm.st === 1) { s.cough = 1; this.arm.k = 0; this.arm.T = 2; if (this.l.air == null) this.l.out = 1; this.emit('cough', { p }); this.bump(); } break;
+      case 'kick': if (s.phase === 'dark' && s.tricks.includes('kick') && !s.kick) { s.kick = 1; const a = this.arm, k = a.st === 3 ? s.cs[a.id] : null; if (k) { k.at = LOOSE; a.st = 4; a.k = 0; a.id = -1; } this.scatter(.6); this.emit('kick', { p, saved: k ? k.id : -1 }); this.bump(); } break;
       case 'grab': if (!d) return; this.ack[p] = d.q; this.grab(p, d); break;
       case 'drop': if (!d) return; this.ack[p] = d.q; this.drop(p, { id: d.id, x: d.x, z: d.z, vx: d.vx, vz: d.vz }); break;
     }
@@ -129,7 +140,7 @@ export class Game {
     const at = [MAT, MAT + 1, MAT + 5, MAT + 6, BOSS, BOSS + 1, BOARD, BOARD + 1, BOARD + 2, BOARD + 3], X = s.tut ? 0 : extraOf(s); s.cs = [];
     for (let i = 0; i < 10 + spares; i++) { const k = { id: i, c: d[i], at: 0, x: 0, z: 0, r: 0, vx: 0, vz: 0, vr: 0, noise: 0 }; if (i < 10) this.put(k, at[i]); else { k.x = (i - 10 - (spares - 1) / 2) * 1.62; k.z = .62; } s.cs.push(k); }
     for (let i = 0; i < X; i++) { const k = { id: s.cs.length, c: d[11 + spares + i], noise: 0 }; s.cs.push(k); this.put(k, BOSS + 2 + i); }
-    this.river = d[10 + spares]; s.holder = s.tut ? 0 : 1 - s.holder; s.stars = [[], []]; s.votes = [null, null]; s.play = [null, null]; s.bet = [0, 0]; s.stake = 0; s.res = null; s.rub = 0; s.short = [0, 0]; this.peel = 0; this.arm.st = 0; this.arm.id = -1; s.fee = 0;
+    this.river = d[10 + spares]; s.holder = s.tut ? 0 : 1 - s.holder; s.stars = [[], []]; s.votes = [null, null]; s.play = [null, null]; s.bet = [0, 0]; s.stake = 0; s.res = null; s.rub = s.cough = s.kick = 0; s.peek = s.tricks.includes('peek') ? suitOf(this.river) : null; s.short = [0, 0]; this.peel = 0; this.arm.st = 0; this.arm.id = -1; s.fee = 0;
     s.lastBank = s.bank; if (s.tricks.includes('sleeve')) { s.fee = Math.min(this.B.stake[0] / 2, Math.max(0, s.bank - 20)); s.bank -= s.fee; }
     s.last = this.stakes().short < this.B.stake[0] ? 1 : 0; this.go('deal', 2.1); this.emit('deal', {});
   }
@@ -138,11 +149,12 @@ export class Game {
     const s = this.s; if (s.t > 0) return; const st = this.stakes(), [a, b] = s.votes; s.long = st.canLong && (a === 1 && b !== 0 || b === 1 && a !== 0) ? 1 : 0;
     s.stake = s.long ? st.long : st.short; s.bank -= s.stake * 2; s.bet = [s.stake, s.stake]; this.go('slam', 2.1); this.emit('ante', { long: s.long }); this.slammed = false; Object.assign(this.l, { h: s.holder, heat: 0, out: 0, air: null, cup: 0, x: this.cur[s.holder].x, z: this.cur[s.holder].z });
   }
+  scatter(f) { for (const k of this.s.cs) if (k.at === LOOSE) { const a = this.rand() * 6.28, v = (7 + this.rand() * 9) * f; k.vx = Math.cos(a) * v * 1.5; k.vz = Math.sin(a) * v; k.vr = (this.rand() - .5) * 22 * f; } }
   p_slam(dt) {
-    const s = this.s; if (!this.slammed && s.t < 1.05) { this.slammed = true; for (const k of s.cs) if (k.at === LOOSE) { const a = this.rand() * 6.28, v = 7 + this.rand() * 9; k.vx = Math.cos(a) * v * 1.5; k.vz = Math.sin(a) * v; k.vr = (this.rand() - .5) * 22; } this.emit('slam', {}); }
+    const s = this.s; if (!this.slammed && s.t < 1.05) { this.slammed = true; this.scatter(1); this.emit('slam', {}); }
     this.phys(dt); this.light(dt, false); if (s.t > 0) return;
-    const B = this.B, has = (t) => s.tricks.includes(t), T = (s.long ? B.long : B.short) + (has('fuse') ? 3 : 0) - (has('rubber') ? 2 : 0) + (s.help && !B.extra ? HELP_DARK : 0); this.e = 0; this.dt = 0;
-    this.grabs = s.tut ? [] : [B.first, ...(s.long ? [B.first + B.gap] : [])]; this.swaps = B.id === 'magic' ? s.long ? [1.7, 8.2] : [1.7] : []; this.arm.st = 0; s.warned = 0; this.lastSteal = null; for (const k of s.cs) k.noise = 0; this.go('dark', s.tut ? 999 : T); this.emit('dark', {});
+    const B = this.B, T = darkSecs(s, s.long); this.e = 0; this.dt = 0;
+    this.grabs = s.tut ? [] : MODES[this.mode].grabs ? [3.4, 7.4, ...(s.long ? [11.6] : [])] : [B.first, ...(s.long ? [B.first + B.gap] : [])]; this.swaps = B.id === 'magic' ? s.long ? [1.7, 8.2] : [1.7] : []; this.arm.st = 0; s.warned = 0; this.lastSteal = null; for (const k of s.cs) k.noise = 0; this.go('dark', s.tut ? 999 : T); this.emit('dark', {});
   }
   phys(dt) {
     const s = this.s, fr = Math.exp(-(s.tricks.includes('grease') ? 1.9 : 3.4) * dt), L = s.cs.filter((k) => k.at === LOOSE), wall = Math.min(1, dt * 14), W = slotCount(s) > 2 ? 4.5 : AREA.x;
@@ -232,7 +244,7 @@ export class Game {
     const s = this.s; if (s.t > 0) return; if (s.bossBank <= 0) { this.go('down', 5.2); this.emit('down', { i: s.boss }); return; } if (s.bank < 20) { this.lose(); return; } this.deal();
   }
   lose() { const s = this.s; s.fails++; s.votes = [null, null]; this.go('lose', 9999); this.emit('lose', {}); }
-  p_win() { const s = this.s; if (s.t <= 0 && s.votes[0] != null && s.votes[0] === s.votes[1]) { this.tutorial = false; this.reset(); } }
+  p_win() { const s = this.s; if (s.t <= 0 && s.votes[0] != null && s.votes[0] === s.votes[1]) { if (s.phase === 'lose') this.emit('over', { id: s.id, won: false, mode: s.mode }); this.tutorial = false; this.reset(); } }
   p_lose() { const s = this.s; if (s.t > 0 || s.votes[0] !== s.votes[1] || s.votes[0] == null) return; if (!s.votes[0]) return this.p_win(); s.retries++; s.help = helpNext(s) ? 1 : 0; s.bank = backBank(s); s.got = null; this.enter(); }
   enter() { const s = this.s; s.bossHand = 0; s.bossBank = this.B.bank; s.cs = []; s.stars = [[], []]; s.votes = [null, null]; s.offer = null; s.res = null; this.go('intro', 7); this.emit('boss', { i: s.boss, got: s.got }); }
   p_down() {
@@ -241,6 +253,13 @@ export class Game {
   }
   p_trick() {
     const s = this.s; if (s.t > 0) return; const [a, b] = s.votes, v = a === b && a != null ? a : a == null && b != null ? b : b == null && a != null ? a : this.rand() < .5 ? 0 : 1; s.got = s.offer[v]; s.tricks.push(s.got); s.boss++; s.brought = s.bank; s.fails = s.help = 0; this.enter();
+  }
+  // ---- saving: only at safe points, so a refresh can never cost (or win) money. In a hand that is the deal, before any bet: the same cards come back.
+  safe() { return SAFE.includes(this.s.phase); }
+  save() { return structuredClone({ v: 1, s: this.s, river: this.river, tutorial: this.tutorial }); }
+  load(d) {
+    if (d?.v !== 1 || !Array.isArray(d.s?.cs) || !SAFE.includes(d.s.phase) || !BOSSES[d.s.boss] || !(d.s.bank >= 0)) return false; const gen = this.gen; this.s = { ...this.s, ...structuredClone(d.s), gen }; this.mode = this.s.mode; this.river = d.river; this.tutorial = !!d.tutorial; const s = this.s; if (s.phase === 'show' || s.phase === 'down') s.t = Math.min(s.t, 2.5); if (s.phase !== 'lose') s.votes = [null, null]; this.bump();
+    if (s.phase === 'deal') this.emit('deal', {}); if (s.phase === 'intro') this.emit('boss', { i: s.boss, got: s.got }); this.emit('resume', {}); return true;
   }
   // ---- network ----
   full() { return { ...this.s, l: { ...this.l }, rev: this.rev }; }

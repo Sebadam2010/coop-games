@@ -1,9 +1,9 @@
 // const { net } = await lobby({ game:'lights-out', title, tag, how:[['Head','text'],...], load: async (progress)=>{...} })
 // Resolves when both players pressed Ready (so audio is unlocked) and assets are loaded. Room link: page.html#CODE
 // Test URLs: ?net=local&role=host|guest&room=X&lag=80&auto=1
-import { Net } from './net.js'; import { sound } from './audio.js';
+import { Net } from './net.js'; import { loadRun, clearRun, room, live, MODES } from './save.js'; import { sound } from './audio.js';
 const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
-export async function lobby({ game, title, tag, how = [], load }) {
+export async function lobby({ game, title, tag, how = [], load, modes = false }) {
   const q = new URLSearchParams(location.search), net = new Net(game); window.__net = net;
   const el = $(`<div id="lobby"><div class="box"><h1>${title}</h1><p>${tag}</p><div class="how">${how.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('')}</div><div class="row act"></div><div class="st"></div></div></div>`); document.body.append(el);
   const act = el.querySelector('.act'), st = el.querySelector('.st'), say = (s) => { st.textContent = s; };
@@ -12,20 +12,33 @@ export async function lobby({ game, title, tag, how = [], load }) {
   let started = false; net.on('@close', () => { if (started) lost.style.display = 'grid'; else say('Your partner left. Waiting for them to come back...'); }); net.on('@open', () => { lost.style.display = 'none'; });
   const loading = Promise.resolve(load?.((s) => { el.dataset.load = s; })).catch((e) => { console.error(e); say('Loading failed: ' + e.message); throw e; }); let loaded = false; loading.then(() => { loaded = true; });
   // Listen before connecting: a partner who is already playing answers a refreshed page at once.
-  let mine = false, theirs = false, upd2 = () => {}; net.on('@ready', () => { theirs = true; upd2(); }); net.on('@open', () => { if (mine) net.send('@ready', 1); });
+  let mine = false, theirs = false, upd2 = () => {}; net.on('@ready', () => { theirs = true; upd2(); }); net.on('@open', () => { if (mine) net.send('@ready', 1); upd2(); }); net.on('@close', () => { if (!started) theirs = false; });
+  // Host's choices, shown to the guest: difficulty, lesson, carry on with a saved run. back = this page was refreshed in the middle of a game.
+  const run = loadRun(game); let back = live.get(game), locked = false; const opt = { mode: MODES.includes(q.get('mode')) ? q.get('mode') : localStorage['duoMode-' + game] || 'normal', lesson: !localStorage['duoSeen-' + game], resume: !!run, text: run?.text || '' }; let shown = null, draw = () => {}; if (run) opt.mode = run.mode;
+  net.on('@opt', (o) => { shown = o; draw(); }); const sendOpt = () => { if (net.isHost && modes) net.send('@opt', opt); }; net.on('@open', sendOpt);
   if (q.get('net') === 'local') { net.local_(q.get('role') || 'host', q.get('room') || 'T', +(q.get('lag') || 0)); }
   else {
     if (!window.Peer) await new Promise((r, j) => { const s = document.createElement('script'); s.src = new URL('../vendor/peerjs.min.js', import.meta.url); s.onload = r; s.onerror = j; document.head.append(s); });
     await new Promise((done) => {
       const doJoin = async (c) => { act.innerHTML = ''; say('Joining room ' + c.toUpperCase() + '...'); try { net.join(c).catch(() => say('Could not reach the room service. Refresh to try again.')); net.on('@error', (e) => { if (e.type === 'peer-unavailable') say('Room not found yet. Still trying. Is your partner\'s page open?'); }); } catch {} done(); };
       if (location.hash.length > 3) { const c = location.hash.slice(1); act.append(Object.assign($('<button class="btn">Join your partner</button>'), { onclick: () => { sound.init(); doJoin(c); } })); return; }
-      const mk = $('<button class="btn">Create a room</button>'), inp = $('<input maxlength="5" placeholder="CODE">'), jn = $('<button class="btn alt">Join</button>'); act.append(mk, inp, jn);
+      const old = room.get(game), openRoom = async (again) => { sound.init(); act.querySelectorAll('button').forEach((x) => { x.disabled = true; }); say(again ? 'Opening your room again...' : 'Opening a room...'); try { const code = await net.host(again); room.set(game, code); if (again && run) back = true; const url = location.origin + location.pathname + '#' + code; act.innerHTML = ''; const cp = $('<button class="btn">Copy invite link</button>'); cp.onclick = async () => { try { await navigator.clipboard.writeText(url); cp.textContent = 'Copied!'; } catch { prompt('Copy this link', url); } }; act.append($(`<div class="big" style="font-size:34px;letter-spacing:6px;padding:6px 14px">${code}</div>`), cp); say(again ? 'Your room is open again. If your partner still has the page open, they come back by themselves.' : 'Send the link to your partner. Waiting for them...'); done(); } catch (e) { act.querySelectorAll('button').forEach((x) => { x.disabled = false; }); say('Could not open a room: ' + (e.type || e.message)); } };
+      if (old) act.append(Object.assign($(`<button class="btn" id="again">${run ? 'Carry on' : 'Same room'}: ${old}</button>`), { onclick: () => openRoom(old) }));
+      const mk = $(`<button class="btn${old ? ' alt' : ''}">Create a room</button>`), inp = $('<input maxlength="5" placeholder="CODE">'), jn = $('<button class="btn alt">Join</button>'); act.append(mk, inp, jn);
       jn.onclick = () => { if (inp.value.trim().length === 5) { sound.init(); doJoin(inp.value); } else say('Type the 5 letter room code first.'); }; inp.onkeydown = (e) => { if (e.key === 'Enter') jn.click(); };
-      mk.onclick = async () => { sound.init(); mk.disabled = true; say('Opening a room...'); try { const code = await net.host(); const url = location.origin + location.pathname + '#' + code; act.innerHTML = ''; const cp = $('<button class="btn">Copy invite link</button>'); cp.onclick = async () => { try { await navigator.clipboard.writeText(url); cp.textContent = 'Copied!'; } catch { prompt('Copy this link', url); } }; act.append($(`<div class="big" style="font-size:34px;letter-spacing:6px;padding:6px 14px">${code}</div>`), cp); say('Send the link to your partner. Waiting for them...'); done(); } catch (e) { mk.disabled = false; say('Could not open a room: ' + (e.type || e.message)); } };
+      mk.onclick = () => openRoom();
     });
   }
   if (!net.connected) await new Promise((r) => net.on('@open', r));
   const upd = () => say(!loaded && mine ? 'Loading...' : mine && !theirs ? 'Ready! Waiting for your partner...' : theirs ? 'Your partner is ready!' : 'Connected! Press Ready.'); upd2 = upd;
-  act.innerHTML = ''; const b = $('<button class="btn" id="ready">Ready</button>'); act.append(b); upd(); await new Promise((r) => { b.onclick = () => { sound.init(); r(); }; if (q.get('auto')) b.click(); }); b.disabled = true; mine = true; upd(); await loading; net.send('@ready', 1); upd();
-  if (!theirs) await new Promise((r) => { const k = setInterval(() => { if (theirs) { clearInterval(k); r(); } }, 60); }); started = true; sound.play('ready'); el.style.opacity = 0; setTimeout(() => el.remove(), 450); return { net, me: net.me };
+  act.innerHTML = ''; const b = $('<button class="btn" id="ready">Ready</button>'), box = $('<div class="opts"></div>'); act.append(b); act.after(box);
+  if (!(back && run)) back = false; if (q.has('resume')) opt.resume = q.get('resume') !== '0' && !!run; else if (!back && q.get('auto')) opt.resume = false;
+  const NAME = { relaxed: 'Relaxed', normal: 'Normal', nasty: 'Nasty' };
+  draw = () => { if (!modes) return; if (!net.isHost) { const o = shown; box.innerHTML = o ? `<span>${o.resume ? 'Carrying on: ' + o.text + ' &middot; ' : ''}${NAME[o.mode]}${!o.resume && o.lesson ? ' &middot; with the lesson' : ''}</span>` : ''; return; }
+    const bt = (k, v, t, on) => `<button data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" ${locked ? 'disabled' : ''}>${t}</button>`; box.innerHTML = (run ? '<div>' + bt('resume', 1, 'Carry on: ' + (run.text || 'saved run'), opt.resume) + bt('resume', '', 'New run', !opt.resume) + '</div>' : '') + (opt.resume ? '' : '<div>' + MODES.map((m) => bt('mode', m, NAME[m], opt.mode === m)).join('') + '</div><div>' + bt('lesson', 1, 'Teach us', opt.lesson) + bt('lesson', '', 'We know how to play', !opt.lesson) + '</div>'); };
+  box.addEventListener('pointerdown', (e) => { const t = e.target.closest('button'); if (!t || locked) return; const k = t.dataset.k, v = t.dataset.v; opt[k] = k === 'mode' ? v : !!v; if (k === 'resume' && v) opt.mode = run.mode; sound.play('ui_click'); draw(); sendOpt(); }); draw(); sendOpt();
+  upd(); await new Promise((r) => { b.onclick = () => { sound.init(); r(); }; if (q.get('auto') || back) b.click(); }); b.disabled = true; locked = true; mine = true; draw(); upd(); await loading; net.send('@ready', 1); upd();
+  if (!theirs) await new Promise((r) => { const k = setInterval(() => { if (theirs) { clearInterval(k); r(); } }, 60); }); started = true; live.set(game); sound.play('ready'); el.style.opacity = 0; setTimeout(() => el.remove(), 450);
+  if (net.isHost && modes) { try { localStorage['duoMode-' + game] = opt.mode; localStorage['duoSeen-' + game] = '1'; } catch {} if (!opt.resume) clearRun(game); }
+  const o = net.isHost ? opt : shown || opt; return { net, me: net.me, mode: o.mode, lesson: o.lesson, resume: net.isHost && opt.resume ? run.data : null };
 }

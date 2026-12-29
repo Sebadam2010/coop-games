@@ -4,7 +4,10 @@
 import { chromium } from 'playwright-core'; import fs from 'node:fs'; import { server } from './serve.mjs'; import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..'), LOCK = path.join(ROOT, 'tools/.browser.lock'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const unlock = () => { try { fs.unlinkSync(LOCK); } catch {} };
-export async function lock() { for (let i = 0; ; i++) { try { fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); return; } catch { try { const pid = +fs.readFileSync(LOCK, 'utf8'); if (pid) try { process.kill(pid, 0); } catch { fs.unlinkSync(LOCK); continue; } } catch {} if (i === 0) console.log('waiting for the browser slot...'); await sleep(700); } } }
+// The owner is playing on this PC: no hidden browsers then. [from, until, may start again]
+const QUIET = [['2026-12-29T20:58', '2026-12-29T21:10'], ['2026-12-29T21:50', '2026-12-30T00:30']];
+const quiet = () => { const n = new Date(), q = QUIET.find(([a, b]) => n >= new Date(a) && n < new Date(b)); if (q && !process.env.DUO_FINAL_CHECK) { console.log('QUIET HOURS until ' + q[1].slice(11) + ': the owner is playing on this PC. No browser tests now; do node-only work or report.'); process.exit(75); } };
+export async function lock() { quiet(); for (let i = 0; ; i++) { try { fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); return; } catch { try { const pid = +fs.readFileSync(LOCK, 'utf8'); if (pid) try { process.kill(pid, 0); } catch { fs.unlinkSync(LOCK); continue; } } catch {} if (i === 0) console.log('waiting for the browser slot...'); await sleep(700); quiet(); } } }
 export async function duo(game, fn, { lag = 80, max = 60, w = 1120, h = 630, query = '' } = {}) {
   await lock(); const errs = []; let b, ok = false; const t0 = Date.now();
   try { await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}/games/${game}/`; b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });

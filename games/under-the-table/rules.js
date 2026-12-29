@@ -5,7 +5,7 @@ import { inReach, shot, SEAT } from './floor.js';
 export const RAISE_FROM = 3, BOSS_FROM = 2, STRAY_FROM = 2; // hand numbers at which things first appear in a first run
 export const MARKS = {
   cowboy: { name: 'Tex', model: 'mark_cowboy', trait: 'stubborn', tip: 'Never folds' }, heiress: { name: 'Ruby', model: 'mark_heiress', trait: 'nervous', tip: 'Folds to raises' },
-  magician: { name: 'Mystico', model: 'boss_magician', trait: 'bluffer', tip: 'Raises on nothing' }, lady: { name: 'Madame Noir', model: 'boss_lady', trait: 'cheat', tip: 'Cheats too: holds 3 cards' },
+  magician: { name: 'Mystico', model: 'boss_magician', trait: 'bluffer', tip: 'Raises on nothing' }, lady: { name: 'Madame Noir', model: 'boss_lady', trait: 'cheat', tip: 'Holds 3 cards' },
 };
 export const TABLES = [
   { name: 'The Back Room', floor: 'wood', rule: 'A clean wooden floor', base: 10, raise: 10, stack: 60, marks: ['cowboy', 'heiress', 'magician'], gap: [6.5, 10], warn: 1.4, stare: 2, fine: 20, shift: .5, sec: 66 },
@@ -45,7 +45,7 @@ export class Game {
     if (S.lessonHand) { S.hands = LESSON.hands.map((h) => h.map(card)); S.board = LESSON.board.map(card); S.marks.forEach((m, i) => { m.cards = LESSON.marks[i].map(card); }); this.strays = []; }
     else this.shuffleUp(live, strays);
     for (const m of S.marks) { m.folded = 0; m.put = 0; } this.floor.shift(T.shift); S.len = S.lesson && S.n <= 3 ? [90, 84, 78][S.n - 1] : T.sec; S.clock = S.len; S.hold = S.lessonHand;
-    this.strays.forEach((c, i) => { const p = (i + S.n) % 2 ? -1 : 1, mid = i > 0 && !S.lesson | S.n > 4 && this.rand() < .3; let x, z, tries = 0; do { x = this.r(-2.6, 2.6); z = mid ? this.r(-.6, .6) : p * this.r(1.7, 3); } while (++tries < 40 && ((this.floor.obs || []).some((o) => Math.hypot(o.x - x, o.z - z) < o.r + .75) || this.floor.list().some((k) => { const q = this.floor.get(k); return Math.hypot(q.x - x, q.z - z) < 1.3; }))); this.floor.add(c, x, z); });
+    this.strays.forEach((c, i) => { const p = (i + S.n) % 2 ? -1 : 1, mid = i > 0 && !S.lesson | S.n > 4 && this.rand() < .3; let x, z, tries = 0; do { x = mid ? this.r(-1.6, 1.6) : (this.rand() < .5 ? -1 : 1) * this.r(1.75, 2.5); z = mid ? this.r(-.6, .6) : p * this.r(1.5, 2.9); } while (++tries < 40 && ((this.floor.obs || []).some((o) => Math.hypot(o.x - x, o.z - z) < o.r + .85) || this.floor.list().some((k) => { const q = this.floor.get(k); return Math.hypot(q.x - x, q.z - z) < 1.3; }))); this.floor.add(c, x, z); });
     S.boss = { st: S.bossOn ? 'idle' : 'off', tgt: -1, k: 0 }; this.bt = this.r(...T.gap) + (S.lesson && S.n === 2 ? 3 : 1); this.tap(); this.dirty = true; this.on('deal', { n: S.n });
   }
   // Deal fair cards to everybody, then pick strays out of a few honest draws so that a useful swap usually exists.
@@ -120,7 +120,7 @@ export class Game {
     const cat = win && bros.length && !fold ? bros[0].cat : 0, mult = MULT[cat] * (dbl ? 2 : 1), R = { win, dbl, fold, cat, mult, ev, notes, stake: S.stake, bank0: S.bank, pay: S.marks.map(() => 0), bust: [], total: 0, who: ev[0]?.who ?? 0, bro: win, name: win ? bros[0]?.name || '' : mk[0]?.name || '', detail: (win ? bros[0] : mk[0])?.detail || '' };
     if (win) { for (const { m, i } of live) { const x = Math.min(m.stack, m.folded ? m.put : S.stake * mult); R.pay[i] = x; m.stack -= x; R.total += x; if (m.stack <= 0) { m.out = 1; R.bust.push(i); } } S.bank += R.total; st.won++; st.stolen += R.total; st.bigPay = Math.max(st.bigPay, R.total); if (dbl) st.doubles++; if (bros[0] && (cat > st.bestCat)) { st.bestCat = cat; st.bestName = bros[0].name + ' ' + bros[0].detail; } if (dbl && !S.first.dbl) { S.first.dbl = 1; R.firstDbl = 1; } }
     else { const w = mk[0]?.who ?? act[0]?.i ?? 0, x = Math.min(S.bank, 2 * S.stake); R.total = -x; R.who = w; S.bank -= x; S.marks[w].stack = Math.min(S.marks[w].max * 1.5, S.marks[w].stack + x); }
-    R.clear = S.marks.every((m) => m.out); S.R = R; S.phase = 'show'; S.showLen = win ? (fold ? 5.5 : 9.2 + (dbl ? .8 : 0) + (R.firstDbl ? 2.5 : 0) + (R.bust.length ? 1.2 : 0) + (cat >= 4 ? .8 : 0)) : 7.4; S.skipAt = win && !fold ? 6.5 : 3.5; S.t = S.showLen; S.ready = [0, 0]; this.dirty = true; this.on('show', {});
+    R.clear = S.marks.every((m) => m.out); S.R = R; S.phase = 'show'; S.showLen = win ? (fold ? 5 : 8.4 + (dbl ? .8 : 0) + (R.firstDbl ? 2.5 : 0) + (R.bust.length ? 1.2 : 0) + (cat >= 4 ? .8 : 0)) : 7.4; S.skipAt = win && !fold ? 6.5 : 3.5; S.t = S.showLen; S.ready = [0, 0]; this.dirty = true; this.on('show', {});
   }
   after() {
     const S = this.S; S.marks.forEach((m, i) => { if (m.out) this.floor.dropMark?.(i); });

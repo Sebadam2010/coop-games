@@ -1,6 +1,6 @@
 // The floor under the table: sliding cards (Rapier), feet, chair legs, the dog, magnetic catches. No DOM, no three.js: node can run it.
 // Host seat is at z = +SEAT, guest at z = -SEAT. Cards are flat round pucks for the physics; their yaw is only for show.
-export const SEAT = 4.7, REACH = 3.6, HANDZ = 3.35, HALFX = 4.6, HALFZ = 6, CR = .46, MAXV = 19;
+export const SEAT = 4.7, REACH = 3.6, HANDZ = 3.6, HALFX = 4.6, HALFZ = 6, CR = .46, MAXV = 19;
 export const FLOORS = {
   wood: { mu: 9.5, rest: .62, name: 'Wood floor' }, carpet: { mu: 15.5, rest: .4, name: 'Thick carpet' }, boat: { mu: 6.2, rest: .6, tilt: 6.6, name: 'Rocking boat' }, ice: { mu: 1.7, rest: .86, name: 'Solid ice' },
 };
@@ -69,7 +69,7 @@ export class Floor {
     }
     this.world.step(this.q);
     this.q.drainCollisionEvents((a, b, on) => { if (!on) return; const A = this.byCol.get(a), B = this.byCol.get(b); if (!A || !B) return; const k = A.c !== undefined ? A : B, o = k === A ? B : A; if (k.c === undefined || k.pin >= 0 || k.t < .02) return; const v = k.body.linvel(), t = k.body.translation(), sp = Math.hypot(v.x, v.z);
-      if (o.c !== undefined) { const [hitter, still] = k.from >= 0 && k.t < o.t ? [k, o] : [o, k]; if (hitter.from >= 0) { hitter.hits++; if (still.pin < 0) { still.from = hitter.from; still.t = 0; still.hits = 1; } } this.on('hit', { c: k.c, k: 'card', x: t.x, z: t.z, sp }); return; }
+      if (o.c !== undefined) { const [hitter, still] = k.from >= 0 && k.t < o.t ? [k, o] : [o, k]; if (hitter.from >= 0) { hitter.hits++; if (still.pin < 0 && Math.abs(still.body.translation().z) < 1.4) { still.from = hitter.from; still.t = 0; still.hits = 1; } } this.on('hit', { c: k.c, k: 'card', x: t.x, z: t.z, sp }); return; }
       if (k.from >= 0 && sp > 1) k.hits++; this.on('hit', { c: k.c, k: o.k, m: o.m ?? -1, x: t.x, z: t.z, sp, from: k.from }); });
   }
 }

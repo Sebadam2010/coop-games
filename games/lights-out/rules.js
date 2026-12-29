@@ -141,9 +141,9 @@ export class Game {
   }
   phys(dt) {
     const s = this.s, fr = Math.exp(-(s.tricks.includes('grease') ? 1.9 : 3.4) * dt), L = s.cs.filter((k) => k.at === LOOSE), wall = Math.min(1, dt * 14);
-    for (const k of L) { k.x += k.vx * dt; k.z += k.vz * dt; k.r += k.vr * dt; k.vx *= fr; k.vz *= fr; k.vr *= fr; if (Math.abs(k.vr) < .6) k.r += (Math.round(k.r / Math.PI) * Math.PI - k.r) * Math.min(1, dt * 1.5); const v = Math.hypot(k.vx, k.vz); if (v > 1.5) k.noise += v * dt;
+    for (const k of L) { k.x += k.vx * dt; k.z += k.vz * dt; k.r += k.vr * dt; k.vx *= fr; k.vz *= fr; k.vr *= fr; if (Math.abs(k.vr) < .6) k.r += (Math.round(k.r / 6.2832) * 6.2832 - k.r) * Math.min(1, dt * 4); const v = Math.hypot(k.vx, k.vz); if (v > 1.5) k.noise += v * dt;
       if (k.x < -AREA.x) { k.x += (-AREA.x - k.x) * wall; k.vx = Math.abs(k.vx) * .5; } if (k.x > AREA.x) { k.x += (AREA.x - k.x) * wall; k.vx = -Math.abs(k.vx) * .5; } if (k.z < AREA.z0) { k.z += (AREA.z0 - k.z) * wall; k.vz = Math.abs(k.vz) * .5; } if (k.z > AREA.z1) { k.z += (AREA.z1 - k.z) * wall; k.vz = -Math.abs(k.vz) * .5; } }
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, ox = 1.12 - Math.abs(dx), oz = 1.3 - Math.abs(dz); if (ox > 0 && oz > 0) { const f = Math.min(1, dt * 7) * .5; if (ox < oz) { const q = (dx < 0 ? -1 : 1) * ox * f; a.x -= q; b.x += q; } else { const q = (dz < 0 ? -1 : 1) * oz * f; a.z -= q; b.z += q; } } }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, ox = 1.24 - Math.abs(dx), oz = 1.68 - Math.abs(dz); if (ox > 0 && oz > 0) { const f = Math.min(1, dt * 9) * .5; if (ox < oz) { const q = (dx < 0 ? -1 : 1) * ox * f; a.x -= q; b.x += q; } else { const q = (dz < 0 ? -1 : 1) * oz * f; a.z -= q; b.z += q; } } }
     for (const k of s.cs) k.noise *= Math.exp(-1.5 * dt);
   }
   light(dt, hot = true) {
@@ -199,7 +199,7 @@ export class Game {
   lightsOn() {
     const s = this.s; for (let p = 0; p < 2; p++) { const k = this.heldBy(p), c = this.cur[p]; if (!k) continue; this.drop(p, { x: c.x, z: c.z, mag: 2.1 }); if (k.at === LOOSE && isMat(k.from) && !s.cs.some((q) => q.at === k.from)) this.put(k, k.from); }
     if (this.arm.st === 3) { const k = s.cs[this.arm.id]; if (this.arm.k > .55) this.steal(k); else { k.at = LOOSE; k.vx = k.vz = 0; this.emit('saved', {}); } } this.arm.st = 0; this.arm.id = -1;
-    for (let i = 0; i < 120; i++) this.phys(1 / 60); for (const k of s.cs) { k.vx = k.vz = k.vr = 0; if (k.at === LOOSE) { k.r = Math.round(k.r / Math.PI) * Math.PI; k.x = clamp(k.x, -AREA.x, AREA.x); k.z = clamp(k.z, AREA.z0, AREA.z1); } }
+    for (let i = 0; i < 120; i++) this.phys(1 / 60); for (const k of s.cs) { k.vx = k.vz = k.vr = 0; if (k.at === LOOSE) { k.r = 0; k.x = clamp(k.x, -AREA.x, AREA.x); k.z = clamp(k.z, AREA.z0, AREA.z1); } }
     // a mat with one card holds nothing: that hand is out and only loses its first bet
     s.short = [0, 1].map((p) => holeOf(s, p).length < 2 ? 1 : 0); s.eq = [0, 1].map((p) => s.short[p] ? 0 : outlook(s, p).win); this.go('on', 2.4); this.emit('on', { short: s.short });
   }
@@ -207,7 +207,7 @@ export class Game {
   p_bet(dt) {
     const s = this.s; if (s.t <= 0) for (let p = 0; p < 2; p++) if (s.play[p] == null) this.act(p, 'play', s.eq[p] >= .25 ? 1 : 0);
     if (s.play[0] == null || s.play[1] == null || (this.wait -= dt) > 0) return; if (!s.play[0] && !s.play[1]) return this.resolve(true);
-    this.peel = 0; this.hold = [0, 0]; this.rt = 0; s.sure = [0, 1].every((p) => !s.play[p] || s.eq[p] <= 0 || s.eq[p] >= 1) ? 1 : 0; this.go('river', 14); this.emit('river', { sure: s.sure });
+    this.peel = 0; this.hold = [0, 0]; this.rt = 0; s.rv = this.river; s.sure = [0, 1].every((p) => !s.play[p] || s.eq[p] <= 0 || s.eq[p] >= 1) ? 1 : 0; this.go('river', 14); this.emit('river', { sure: s.sure });
   }
   p_river(dt) { this.rt += dt; if (this.rt < 1.1) return; const n = this.hold[0] + this.hold[1]; let v = n ? .16 + .1 * n : this.rt > 3.5 ? .16 : .02; if (this.s.sure) v = .6; if (this.peel > .72) v = Math.max(v, .5); this.peel = Math.min(1, this.peel + v * dt); if (this.peel >= 1 || this.s.t <= 0) { this.peel = 1; this.resolve(false); } }
   resolve(folded) {

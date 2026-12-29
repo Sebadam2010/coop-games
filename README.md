@@ -1,6 +1,6 @@
 # Co-op games for two
 
-Three two-player browser games: **Lights Out** (co-op hold'em, then the lights go out), **Under the Table** (flick cards to each other between everybody's shoes) and **Scrapball** (two magnets, one wrecking ball).
+Five two-player browser games: **Lights Out** (co-op hold'em, then the lights go out), **Under the Table** (flick cards to each other between everybody's shoes), **Scrapball** (two magnets, one wrecking ball), **Leave It!** (call trick shots around your own house) and **Ten Kings** (promise a hand of dice, then knock it true).
 
 Play: open the website, pick a game, create a room and send the link. PC with a mouse and keyboard, voice chat recommended.
 

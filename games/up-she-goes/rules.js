@@ -3,10 +3,10 @@
 // Nothing here uses the cloth: a throw is worked out from the two men, their height difference and how well each one snapped.
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k;
 export const MODE = {
-  // ask: how much work a job is; tea: what the first fresh cup costs in tips, each next one costs more
-  relaxed: { cups: 5, sun: 330, win: 1.45, keep: .9, wind: .85, ask: 1.2, tea: 900 },
-  normal: { cups: 4, sun: 280, win: 1.12, keep: .88, wind: 1, ask: 1.4, tea: 400 },
-  nasty: { cups: 3, sun: 240, win: .85, keep: .87, wind: 1.35, ask: 1.8, tea: 900 },
+  // ask: how much work a job is; tea: what the first fresh cup costs in tips, each next one costs more; clean: a job with nothing broken earns a cup
+  relaxed: { cups: 5, sun: 330, win: 1.45, keep: .9, wind: .85, ask: 1.2, tea: 1200, clean: 1 },
+  normal: { cups: 4, sun: 280, win: 1.12, keep: .88, wind: 1, ask: 1.7, tea: 900, clean: 1 },
+  nasty: { cups: 3, sun: 240, win: .85, keep: .87, wind: 1.35, ask: 2, tea: 900, clean: 0 },
 };
 // r radius, m weight, up what two of them become, dn what it splits into on the grass
 export const ITEMS = {
@@ -67,7 +67,7 @@ export function startJob(s) {
   const J = JOBS[s.job]; Object.assign(s, { ph: 'intro', pt: 0, t: 0, o: [], cr: null, last: null, ok: [0, 0], hs: 0, slow: 0, inv: 0, res: null, tog: 0 });
   s.j = { best: 0, ten: 0, tips: 0, lost: 0, wt: 1.5, greed: 0, over: 0, tm: 0 };
   if (J.scroll) s.j.cam = 3; if (J.id === 'street') Object.assign(s.j, { hp: CHIM.hp });
-  if (J.id === 'farm') Object.assign(s.j, { q: ['goose', 'sheep', 'cow', 'goose', 'cow', 'sheep', 'cow', 'goose'].slice(0, Math.round(5 * MODE[s.mode].ask)), qi: 0, home: 0, need: Math.round(5 * MODE[s.mode].ask), cock: 1 });
+  if (J.id === 'farm') Object.assign(s.j, { q: ['goose', 'sheep', 'cow', 'goose', 'cow', 'sheep', 'cow', 'goose', 'sheep', 'cow'].slice(0, Math.round(5 * MODE[s.mode].ask)), qi: 0, home: 0, need: Math.round(5 * MODE[s.mode].ask), cock: 1 });
   if (J.id === 'harbour') Object.assign(s.j, { fish: FISH.map(() => 1), home: 0 });
   if (J.id === 'wedding') Object.assign(s.j, { n: 0, wind: 0, wc: 7, gust: 0, drops: [[-1, 1], [2, 1], [5, 1], [16, 2], [28, 2], [40, 2], [53, 2], [66, 2], [82, 2], [94, 2]], di: 0 });
   if (J.id === 'hotel') Object.assign(s.j, { all: Math.round(20 * MODE[s.mode].ask), left: Math.round(20 * MODE[s.mode].ask), saved: 0, lostG: 0, warn: null, wave: 0 });
@@ -101,7 +101,7 @@ export function aimHelp(s, x, y, rad, v, vx) {
 const inSheet = (s) => s.o.filter((o) => o.s && ITEMS[o.k] && o.k !== 'cake');
 export const newObj = (s, k, x, y, vx = 0, vy = 0, e = {}) => { const o = { i: ++s.id, k, x, y, vx, vy, a: 0, w: (rnd(s) - .5) * 2, s: 0, u: .5, d: 0, V: 0, b: 0, nc: 0, th: 0, hx: 0, age: 0, kt: 0, ...e }; s.o.push(o); return o; };
 const tip = (s, n, x, y, ev, why) => { n = Math.round(n * (has(s, 'tips') ? 1.5 : 1)); if (n <= 0) return; s.tips += n; s.j.tips += n; ev.push(['tip', 't' + s.tips, { n, x, y, why }]); while (s.tips >= s.cupAt) { s.cn2 = (s.cn2 || 0) + 1; s.cupAt += cupCost(s); s.cups = Math.min(12, s.cups + 1); ev.push(['cup', 'q' + s.cupAt, { x, y }]); } };
-function hurt(s, x, y, ev, why) { s.st.breaks++; if (s.les >= 0 || s.ph !== 'play') return; if (s.inv > 0) return; s.inv = s.job ? 2.5 : 13; s.cups--; s.j.lost++; ev.push(['hurt', 'h' + s.cups + '_' + s.id, { x, y, why, left: s.cups }]); if (s.cups <= 0) { s.ph = 'lost'; s.pt = 0; s.slow = 0; ev.push(['lost', 'lost', {}]); } }
+function hurt(s, x, y, ev, why) { s.st.breaks++; if (s.les >= 0 || s.ph !== 'play') return; if (s.inv > 0) return; s.inv = why === 'cake' ? 12 : s.job ? 2.5 : 18; s.cups--; s.j.lost++; ev.push(['hurt', 'h' + s.cups + '_' + s.id, { x, y, why, left: s.cups }]); if (s.cups <= 0) { s.ph = 'lost'; s.pt = 0; s.slow = 0; ev.push(['lost', 'lost', {}]); } }
 export function finishJob(s, ev, text) { if (s.ph !== 'play') return; s.ph = 'done'; s.pt = 0; s.ok = [0, 0]; const star = 1 + (s.j.lost === 0 ? 1 : 0) + (s.j.greed ? 1 : 0); s.st.stars += star; s.res = { star, lost: s.j.lost, greed: s.j.greed, tips: s.j.tips, best: s.j.best, text }; ev.push(['done', 'd' + s.job, { star, text }]); }
 
 // The bang of a flick. `me` snapped bounce n with quality q (0..1) and timing error e (seconds, judged on his own screen). Late news still counts.
@@ -170,7 +170,7 @@ export function step(s, dt, ev = []) {
 }
 export const R = (o) => ITEMS[o.k].r;
 function land(s, o, c, V, ev) {
-  o.s = 1; o.h = 0; o.b = 0; o.th = 0; o.nc = 0; o.u = clamp((o.x - c.x0) / c.dx, .1, .9); o.d = 0; if (o.kick !== undefined) o.kick = 1; const m = ITEMS[o.k].m;
+  o.s = 1; o.h = 0; o.b = 0; o.nb = 0; o.th = 0; o.nc = 0; o.u = clamp((o.x - c.x0) / c.dx, .1, .9); o.d = 0; if (o.kick !== undefined) o.kick = 1; const m = ITEMS[o.k].m;
   if (!s.cr) { s.cr = { n: ++s.cn, t: 0, D: dur(m) * (JOBS[s.job].id === 'moon' ? 1.25 : 1), V, m, A: 0, sn: [null, null], e: [0, 0], md: s.mode }; } else { s.cr.V = Math.max(s.cr.V, V); s.cr.m = Math.min(16, s.cr.m + m); if (s.cr.t < s.cr.D * .4) s.cr.D = Math.max(s.cr.D, dur(s.cr.m)); }
   if (o.fresh) { o.fresh = 0; if (s.les === 4) s.ls.c = 1; ev.push(['caught', 'k' + o.i, { k: o.k, x: o.x, y: o.y }]); if (o.k === 'whale' || o.k === 'moon') tip(s, 10, o.x, o.y, ev, 'catch'); }
   ev.push(['land', 'c' + s.cn + '_' + o.i, { k: o.k, V, m, x: o.x, y: o.y, n: s.cn }]);
@@ -185,13 +185,13 @@ function launch(s, c, inn, ev) {
   s.last = { n: cr.n, t: 0, V: cr.V, m: cr.m, sn: cr.sn, e: cr.e, md: cr.md, sl: c.slope, v: r.v, ids: inn.map((o) => o.i), x: c.mid, y: c.my, done: cr.done }; snapEvent(s, s.last, r.v, ev, 0);
 }
 function merge(s, a, b, up, ev) {
-  const slam = Math.hypot(a.vx - b.vx, a.vy - b.vy), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; a.gone = b.gone = 1; const g = G(s), o = newObj(s, up, x, y, (a.vx + b.vx) * .1, Math.max(-1, (a.vy + b.vy) * .2) + Math.sqrt(g / 13) * (8.2 + Math.min(18, slam) * .22), { nc: .3, fresh: 1, sh: a.sh || b.sh, w: (rnd(s) - .5) * 3 }); if (ITEMS[up].live) o.kick = 1; o.a = 0;
+  const slam = Math.hypot(a.vx - b.vx, a.vy - b.vy), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; a.gone = b.gone = 1; const g = G(s), o = newObj(s, up, x, y, (a.vx + b.vx) * .1, Math.max(-1, (a.vy + b.vy) * .2) + Math.sqrt(g / 13) * (8.2 + Math.min(18, slam) * .22), { nc: .3, fresh: 1, sh: a.sh || b.sh, nb: a.nb || b.nb, w: (rnd(s) - .5) * 3 }); if (ITEMS[up].live) o.kick = 1; o.a = 0;
   s.st.joins++; s.st.slam = Math.max(s.st.slam, slam); if (up === 'whale' || up === 'bigwhale') s.st.whales++; const m = ITEMS[up].m; s.hs = .05 + .009 * m; s.slow = m >= 8 ? .55 : .15; if (s.les === 3) s.ls.m = 1; s.men.forEach((q) => { if (q.g === a.i || q.g === b.i) q.g = 0; });
   ev.push(['merge', 'm' + a.i + '_' + b.i, { k: up, x, y, slam, m, h: a.h | b.h, a: a.i, b: b.i }]); if (s.les < 0) tip(s, 2 + m * .6 + (slam > 14 ? 4 : 0), x, y, ev, slam > 14 ? 'slam' : 'join');
 }
 function touch(s, o, ev, belly) {
   const it = ITEMS[o.k], gy = ground(s, o.x), J = JOBS[s.job].id, x = o.x; if (SAFE[J]?.(s, o, ev)) return; const hop = Math.sqrt(G(s) / 13);
-  if (it.dn) { o.gone = 1; const k = it.dn, r = ITEMS[k].r, face = o.x > s.men[0].x / 2 + s.men[1].x / 2 ? -1 : 1; s.st.splits++; for (const d of [-1, 1]) { const q = newObj(s, k, x + d * r * .9, gy + r + .1, d * 3.1 * hop + face * .8, (10.4 + (d === face ? .6 : 0)) * hop, { b: 1, sh: o.sh, nc: .25, th: 0, w: -d * 4 }); if (it.live) q.kick = 1; q.hx = d * 2.2; } ev.push(['split', 's' + o.i, { k: o.k, to: k, x, y: gy, belly }]); if (s.les === 4) s.les = 3; return; }
+  if (it.dn) { o.gone = 1; const k = it.dn, r = ITEMS[k].r, face = o.x > s.men[0].x / 2 + s.men[1].x / 2 ? -1 : 1; s.st.splits++; for (const d of [-1, 1]) { const q = newObj(s, k, x + d * r * .9, gy + r + .1, d * 3.1 * hop + face * .8, (10.4 + (d === face ? .6 : 0)) * hop, { b: 1, sh: o.sh, nb: 1, nc: .25, th: 0, w: -d * 4 }); if (it.live) q.kick = 1; q.hx = d * 2.2; } ev.push(['split', 's' + o.i, { k: o.k, to: k, x, y: gy, belly }]); if (s.les === 4) s.les = 3; if (o.nb && J === 'harbour') hurt(s, x, gy + 1, ev, 'again'); return; } // joined again off the grass and dropped again: nothing was caught in between
   if (!o.b) { o.b = 1; o.y = gy + R(o); o.vy = 9.8 * hop; o.vx = clamp((s.men[0].x / 2 + s.men[1].x / 2 - x) * .5, -3, 3); o.th = 0; o.nc = .2; ev.push(['thud', 'u' + o.i + '_' + Math.round(o.age), { k: o.k, x, y: gy, m: it.m }]); return; }
   o.gone = 1; ev.push(['break', 'b' + o.i, { k: o.k, x, y: gy, m: it.m }]); if (it.gold) { s.st.breaks++; return; } if (it.guest) s.j.lostG++; hurt(s, x, gy + 1, ev, it.live ? 'live' : 'break');
 }
@@ -240,7 +240,7 @@ const JOB = {
     if (!cake && j.di >= 3 && !s.o.length && j.wt <= 0 && j.n === 0) { j.di = Math.max(0, j.di - 1); j.drops.splice(j.di, 0, [0, 1]); j.wt = 1; }
     if (!cake) return; cake.age += 0; const acc = clamp((c.mid - (j.lm ?? c.mid)) / dt, -14, 14); j.mv = lerp(j.mv || 0, acc, Math.min(1, dt * 5)); j.lm = c.mid; const n = j.n, x = lerp(c.x0, c.x1, .5), T2 = tension(c);
     cake.d = lerp(cake.d, (.5 + n * .22) * (1.4 - T2 * .7), Math.min(1, dt * 8)); cake.x = x; cake.y = c.my - cake.d; cake.s = 1;
-    const wob = Math.abs(cake.a) < .035 ? 0 : cake.a, pull = -(clamp(c.slope, -1, 1)) * 4; cake.w += (wob * (.35 + n * .17) + pull + j.wind * (.24 + n * .07) - clamp(j.mv, -9, 9) * .035 - cake.w * 2.3) * dt; cake.a += cake.w * dt;
+    const wob = Math.abs(cake.a) < .035 ? 0 : cake.a, pull = -(clamp(c.slope, -1, 1)) * 4; cake.w += (wob * (.3 + n * .14) + pull + j.wind * (.24 + n * .07) - clamp(j.mv, -9, 9) * .035 - cake.w * 2.3) * dt; cake.a += cake.w * dt;
     if (cake.y < ground(s, x) + .05 && c.mid < TABLE.x - 4) { ev.push(['thud', 'uc' + Math.round(s.t), { k: 'cake', x, y: 0, m: 4 }]); cake.a += .5 * Math.sign(cake.a || 1); }
     if (j.n === 1) cake.a = clamp(cake.a, -.5, .5); if (Math.abs(cake.a) > .6) { const d = Math.sign(cake.a), top = cake.y + 1 + n * 1.25; j.n--; const gold = j.gs?.pop() || 0; newObj(s, 'tier', x + Math.sin(cake.a) * n * 1.2 + d, top, d * 2.2, 7.4, { free: 1, th: 1, gk: .5, nc: .5, gold, w: -d * 2 }); cake.a *= .15; cake.w = -d * .3; ev.push(['slip', 'j' + s.id, { x, y: top, d }]); if (j.n <= 0) cake.gone = 1; }
     if (j.n > 0 && c.mid > TABLE.x - 3.4 && c.mid < TABLE.x + 3.4) { j.near = 1; if (cake.y < TABLE.h + 1.1) { const g = (j.gs || []).filter(Boolean).length; j.greed = g >= 2 ? 1 : 0; tip(s, 12 * j.n + 15 * g, x, cake.y + 3, ev, 'cake'); cake.x = TABLE.x; cake.y = TABLE.h; cake.a = 0; cake.put = 1; finishJob(s, ev, { n: j.n }); } }
@@ -268,7 +268,7 @@ const SAFE = {
   moon: () => false,
 };
 function nextJob(s, ev) { if (s.job >= JOBS.length - 1) { s.ph = 'won'; s.pt = 0; ev.push(['won', 'won', {}]); return; } const pool = Object.keys(PERKS).filter((p) => p === 'tea' || !has(s, p)); s.picks = []; while (s.picks.length < 3 && pool.length) s.picks.push(pool.splice(Math.floor(rnd(s) * pool.length), 1)[0]); s.vote = [-1, -1]; s.ph = 'pick'; s.pt = 0; s.j.tm = 0; ev.push(['pick', 'pick' + s.job, {}]); }
-export function takePerk(s, p, ev = []) { if (p === 'tea') s.cups += 2; else if (p) s.perks.push(p); ev.push(['perk', 'perk' + s.job, { p }]); s.job++; if (s.res && !s.res.lost) s.cups = Math.min(12, s.cups + 1); /* a job with nothing broken earns a cup */ startJob(s); return ev; }
+export function takePerk(s, p, ev = []) { if (p === 'tea') s.cups += 2; else if (p) s.perks.push(p); ev.push(['perk', 'perk' + s.job, { p }]); s.job++; if (s.res && !s.res.lost && MODE[s.mode].clean) s.cups = Math.min(12, s.cups + 1); /* a job with nothing broken earns a cup */ startJob(s); return ev; }
 export function skipTo(s, job) { s.job = job; s.les = -1; startJob(s); }
 
 // What a player may ask the host for

@@ -12,8 +12,8 @@ export class Pilot {
     this.now += dt; const me = this.me, m = this.m, t = this.t, J = JOBS[s.job], mate = s.men[1 - me], left = m.x <= mate.x, side = left ? -1 : 1, moon = J.id === 'moon'; let snap = null;
     if (this.blastT > 0) { const k = Math.min(dt, this.blastT); this.blastT -= dt; t.x += this.bl * 13 * k; }
     // walls, the length of the sheet, and the most a loaded sheet can be lifted
-    if (J.scroll) { const d = s.j.cam - (this.cam ?? s.j.cam); this.cam = s.j.cam; if (Math.abs(d) < 1.5) t.x += d; t.x = clamp(t.x, s.j.cam - 12.5, s.j.cam + 12.5); } else this.cam = undefined;
-    t.x = clamp(t.x, J.x0, J.x1); const gy = Math.max(ground(s, t.x), 0); t.y = clamp(t.y, gy + 1.6, moon ? 34 : gy + 30); const ml = maxLen(s); if (Math.abs(t.x - mate.x) > ml) t.x = mate.x + Math.sign(t.x - mate.x) * ml;
+    if (J.scroll) { const d = s.j.cam - (this.cam ?? s.j.cam); this.cam = s.j.cam; if (Math.abs(d) < 1.5) t.x += d; } else this.cam = undefined;
+    const ml = maxLen(s); if (Math.abs(t.x - mate.x) > ml) t.x = mate.x + Math.sign(t.x - mate.x) * ml; if (J.scroll) t.x = clamp(t.x, s.j.cam - 12.5, s.j.cam + 12.5); t.x = clamp(t.x, J.x0, J.x1); const gy = Math.max(ground(s, t.x), 0); t.y = clamp(t.y, gy + 1.6, moon ? 34 : gy + 30);
     // the flick is read from the hand, not from the man
     this.hist.push([this.now, t.x - (this.cam || 0), t.y]); while (this.hist.length > 2 && this.now - this.hist[0][0] > .055) this.hist.shift(); const h0 = this.hist[0], hd = Math.max(.012, this.now - h0[0]), k = 17 / clamp(this.H, 14, 34), hx = (t.x - (this.cam || 0) - h0[1]) / hd * k, hy = (t.y - h0[2]) / hd * k; let out = hx * side, c = this.blastT > 0 || this.hold ? 0 : Math.max(out, hy * .9, (out + hy) * .74);
     const cr = s.cr; if (cr) { this.bots[cr.n] = this.now + cr.D / 2 - cr.t; if (this.pend && this.now - this.pend.t < .2 && 1) { snap = this.judge(s, cr.n, this.pend); } this.pend = null; }

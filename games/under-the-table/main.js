@@ -88,7 +88,7 @@ const NEW = { 2: ['The pit boss', 'He looks for whoever is acting strange. If hi
 function phase(was) {
   if (S.phase === 'play' && S.lesson && NEW[S.n] && !told['n' + S.n]) { told['n' + S.n] = 1; const [a, b] = NEW[S.n]; card(`<div class="k">NEW</div><h2>${a}</h2><p>${b}</p>`, S.n === 2 ? 7 : 5.5); sound.play('ready'); }
   if (S.phase === 'settle') { if (drag) letGo(); if (low) setTimeout(() => low && setLow(false, true), 500); }
-  if (S.phase === 'show') { if (low) setLow(false, true); playShow(was === 'wait' || !was); } else if (was === 'show') { showUp = false; big(''); clearLate(); } if (S.phase !== 'tools' && !/win|lose/.test(S.phase)) $('#screen')?.remove(); if (/tools|win|lose/.test(S.phase)) { if (low) setLow(false, true); U('mid').innerHTML = ''; big(''); }
+  if (S.phase === 'show') { if (low) setLow(false, true); playShow(was === 'wait' || !was); } else if (was === 'show') { showUp = false; big(''); clearLate(); } if (S.phase !== 'tools' && !/win|lose/.test(S.phase)) $('#screen')?.remove(); if (/tools|win|lose/.test(S.phase)) { if (low) setLow(false, true); U('mid').innerHTML = ''; big(''); document.querySelectorAll('.pop').forEach((e) => e.remove()); }
 }
 // ---------- events (sound, light, shake) ----------
 const at = (x, z, y = .3) => new V(x * sg, y, z * sg);

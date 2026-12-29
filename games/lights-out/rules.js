@@ -49,6 +49,11 @@ export const bossHole = (S) => cardsAt(S, (a) => a >= BOSS && a < MAT).map((k) =
 export const boardOf = (S) => cardsAt(S, (a) => a >= BOARD).map((k) => k.c);
 export const unseenOf = (S) => { const u = new Set(S.cs.map((k) => k.c)); return [...Array(52).keys()].filter((c) => !u.has(c)); };
 export function outlook(S, p, hole = holeOf(S, p)) { const b = boardOf(S).slice(0, 4), o = odds(hole, bossHole(S), b, unseenOf(S)); return { ...o, now: evaluate([...hole, ...b]) }; }
+// Extra cards the boss is dealt (one fewer once he has cleaned you out twice), and what a second chance gives you to play with
+export const extraOf = (S) => Math.max(0, (BOSSES[S.boss].extra || 0) - (S.help ? 1 : 0));
+export const MIN_BACK = 8, HELP_AT = 2, HELP_DARK = 2; // bank of a second chance: what you brought, or at least this many short stakes
+export const backBank = (S) => Math.max(S.brought, BOSSES[S.boss].stake[0] * MIN_BACK);
+export const helpNext = (S) => S.fails >= HELP_AT;
 export const slotCount = (S) => S.tricks.includes('sleeve') ? 3 : 2;
 // Best way to use spare card c in player p's hand: {win, drop (card), now}
 export function tryCard(S, p, c) { const h = holeOf(S, p); if (h.length < slotCount(S)) return outlook(S, p, [...h, c]); let best = null; for (const d of h) { const o = outlook(S, p, h.map((x) => x === d ? c : x)); o.drop = d; if (!best || o.win > best.win || o.win === best.win && o.now.score > best.now.score) best = o; } return best; }
@@ -65,7 +70,7 @@ export class Game {
   constructor({ emit = () => {}, rand = Math.random, tutorial = true } = {}) { this.emit = emit; this.rand = rand; this.tutorial = tutorial; this.paused = false; this.rev = 0; this.ack = [0, 0]; this.reset(); }
   reset() {
     this.cur = [{ x: -2, z: 1.2, cup: 0 }, { x: 2, z: 1.2, cup: 0 }]; this.arm = { st: 0, k: 0, x: 0, z: -5.4, id: -1 }; this.l = { h: 0, x: 0, z: 0, heat: 0, cup: 0, out: 0, air: null }; this.peel = 0; this.hold = [0, 0];
-    this.s = { phase: 'intro', t: 6.5, n: 0, boss: 0, bank: START_BANK, bossBank: BOSSES[0].bank, tricks: [], cs: [], votes: [null, null], stake: 0, long: 0, bet: [0, 0], play: [null, null], holder: 1, stars: [[], []], tut: 0, ts: 0, stats: newStats(), res: null, offer: null, rub: 0, bossHand: 0, T: 6.5, lastBank: START_BANK, short: [0, 0], eq: [0, 0] };
+    this.s = { phase: 'intro', t: 6.5, n: 0, boss: 0, bank: START_BANK, bossBank: BOSSES[0].bank, tricks: [], cs: [], votes: [null, null], stake: 0, long: 0, bet: [0, 0], play: [null, null], holder: 1, stars: [[], []], tut: 0, ts: 0, stats: newStats(), res: null, offer: null, rub: 0, bossHand: 0, T: 6.5, lastBank: START_BANK, short: [0, 0], eq: [0, 0], brought: START_BANK, fails: 0, retries: 0, help: 0 };
     this.bump(); this.emit('boss', { i: 0 });
   }
   bump() { this.rev++; } go(phase, t) { this.s.phase = phase; this.s.t = t; this.s.T = t; this.bump(); }
@@ -82,7 +87,7 @@ export class Game {
       case 'star': if (s.phase === 'plan' && s.cs[d]?.at === LOOSE) { const a = s.stars[p], i = a.indexOf(d), max = s.tricks.includes('marked') ? 1 : 2; if (i >= 0) a.splice(i, 1); else { a.push(d); while (a.length > max) a.shift(); } this.emit('star', { p, id: d, on: i < 0 }); this.bump(); } break;
       case 'play': if (s.phase === 'bet' && s.play[p] == null && (d === 0 || d === 1)) { this.play(p, d); this.emit('play', { p, d }); this.bump(); } break;
       case 'trick': if (s.phase === 'trick' && (d === 0 || d === 1)) { s.votes[p] = d; this.emit('vote', { p, d }); this.bump(); if (s.votes[0] === s.votes[1]) s.t = Math.min(s.t, 1.1); } break;
-      case 'again': if ((s.phase === 'win' || s.phase === 'lose') && !s.votes[p]) { s.votes[p] = 1; this.emit('vote', { p, d: 1 }); this.bump(); if (s.votes[0] && s.votes[1]) { this.tutorial = false; this.reset(); } } break;
+      case 'again': if (s.phase === 'win' || s.phase === 'lose') { d = s.phase === 'lose' && d === 1 ? 1 : 0; if (s.votes[p] === d) return; s.votes[p] = d; this.emit('vote', { p, d }); this.bump(); s.t = s.votes[0] === s.votes[1] ? .6 : 9999; } break; // 1 = this boss again, 0 = new run; you may change your mind until you agree
       case 'skip': if (s.phase === 'intro' && !s.votes[p]) { s.votes[p] = 1; this.bump(); if (s.votes[0] && s.votes[1]) s.t = Math.min(s.t, .3); } break;
       case 'hold': this.hold[p] = d ? 1 : 0; break;
       case 'toss': if (s.phase === 'dark') { if (this.l.h === p && this.l.air == null) this.toss(); else if (this.l.h !== p) this.emit('ask', { p }); } break;
@@ -120,8 +125,8 @@ export class Game {
     const s = this.s; s.n++; s.bossHand++; s.tut = this.tutorial && s.n === 1 ? 1 : 0; s.ts = 0; this.tg = 0; let d = deck(this.rand); const spares = s.tricks.includes('fuse') ? 5 : 6;
     if (s.tut) { const top = 'Ah 4c 9d 8c Ks Td Kh 7h 2c 9s 9c Qh 3s 5d Jc Ts 4h'.split(' ').map(card); d = [...top, ...d.filter((c) => !top.includes(c))]; }
     else for (let i = 0; i < 40; i++) { // every deal must be worth cheating: not already won
-      const b = d.slice(6, 10), un = d.slice(10 + spares), bo = [...d.slice(4, 6), ...d.slice(11 + spares, 11 + spares + (this.B.extra || 0))], a = odds(d.slice(0, 2), bo, b, un).win, c = odds(d.slice(2, 4), bo, b, un).win; if (a + c < 1.5 && a + c > .3 && Math.max(a, c) < .95) break; d = deck(this.rand); }
-    const at = [MAT, MAT + 1, MAT + 5, MAT + 6, BOSS, BOSS + 1, BOARD, BOARD + 1, BOARD + 2, BOARD + 3], X = s.tut ? 0 : this.B.extra || 0; s.cs = [];
+      const b = d.slice(6, 10), un = d.slice(10 + spares), bo = [...d.slice(4, 6), ...d.slice(11 + spares, 11 + spares + extraOf(s))], a = odds(d.slice(0, 2), bo, b, un).win, c = odds(d.slice(2, 4), bo, b, un).win; if (a + c < 1.5 && a + c > .3 && Math.max(a, c) < .95) break; d = deck(this.rand); }
+    const at = [MAT, MAT + 1, MAT + 5, MAT + 6, BOSS, BOSS + 1, BOARD, BOARD + 1, BOARD + 2, BOARD + 3], X = s.tut ? 0 : extraOf(s); s.cs = [];
     for (let i = 0; i < 10 + spares; i++) { const k = { id: i, c: d[i], at: 0, x: 0, z: 0, r: 0, vx: 0, vz: 0, vr: 0, noise: 0 }; if (i < 10) this.put(k, at[i]); else { k.x = (i - 10 - (spares - 1) / 2) * 1.62; k.z = .62; } s.cs.push(k); }
     for (let i = 0; i < X; i++) { const k = { id: s.cs.length, c: d[11 + spares + i], noise: 0 }; s.cs.push(k); this.put(k, BOSS + 2 + i); }
     this.river = d[10 + spares]; s.holder = s.tut ? 0 : 1 - s.holder; s.stars = [[], []]; s.votes = [null, null]; s.play = [null, null]; s.bet = [0, 0]; s.stake = 0; s.res = null; s.rub = 0; s.short = [0, 0]; this.peel = 0; this.arm.st = 0; this.arm.id = -1; s.fee = 0;
@@ -136,7 +141,7 @@ export class Game {
   p_slam(dt) {
     const s = this.s; if (!this.slammed && s.t < 1.05) { this.slammed = true; for (const k of s.cs) if (k.at === LOOSE) { const a = this.rand() * 6.28, v = 7 + this.rand() * 9; k.vx = Math.cos(a) * v * 1.5; k.vz = Math.sin(a) * v; k.vr = (this.rand() - .5) * 22; } this.emit('slam', {}); }
     this.phys(dt); this.light(dt, false); if (s.t > 0) return;
-    const B = this.B, has = (t) => s.tricks.includes(t), T = (s.long ? B.long : B.short) + (has('fuse') ? 3 : 0) - (has('rubber') ? 2 : 0); this.e = 0; this.dt = 0;
+    const B = this.B, has = (t) => s.tricks.includes(t), T = (s.long ? B.long : B.short) + (has('fuse') ? 3 : 0) - (has('rubber') ? 2 : 0) + (s.help && !B.extra ? HELP_DARK : 0); this.e = 0; this.dt = 0;
     this.grabs = s.tut ? [] : [B.first, ...(s.long ? [B.first + B.gap] : [])]; this.swaps = B.id === 'magic' ? s.long ? [1.7, 8.2] : [1.7] : []; this.arm.st = 0; s.warned = 0; this.lastSteal = null; for (const k of s.cs) k.noise = 0; this.go('dark', s.tut ? 999 : T); this.emit('dark', {});
   }
   phys(dt) {
@@ -224,21 +229,25 @@ export class Game {
     this.go('show', folded ? 2.2 : best < 0 ? 5 : [5.6, 6, 6.4, 7, 7.4, 8, 8.4, 9, 9][best]); this.emit('show', s.res);
   }
   p_show() {
-    const s = this.s; if (s.t > 0) return; if (s.bossBank <= 0) { this.go('down', 5.2); this.emit('down', { i: s.boss }); return; } if (s.bank < 20) { s.votes = [null, null]; this.go('lose', 9999); this.emit('lose', {}); return; } this.deal();
+    const s = this.s; if (s.t > 0) return; if (s.bossBank <= 0) { this.go('down', 5.2); this.emit('down', { i: s.boss }); return; } if (s.bank < 20) { this.lose(); return; } this.deal();
   }
+  lose() { const s = this.s; s.fails++; s.votes = [null, null]; this.go('lose', 9999); this.emit('lose', {}); }
+  p_win() { const s = this.s; if (s.t <= 0 && s.votes[0] != null && s.votes[0] === s.votes[1]) { this.tutorial = false; this.reset(); } }
+  p_lose() { const s = this.s; if (s.t > 0 || s.votes[0] !== s.votes[1] || s.votes[0] == null) return; if (!s.votes[0]) return this.p_win(); s.retries++; s.help = helpNext(s) ? 1 : 0; s.bank = backBank(s); s.got = null; this.enter(); }
+  enter() { const s = this.s; s.bossHand = 0; s.bossBank = this.B.bank; s.cs = []; s.stars = [[], []]; s.votes = [null, null]; s.offer = null; s.res = null; this.go('intro', 7); this.emit('boss', { i: s.boss, got: s.got }); }
   p_down() {
     const s = this.s; if (s.t > 0) return; s.votes = [null, null]; if (s.boss === BOSSES.length - 1) { this.go('win', 9999); this.emit('win', {}); return; }
     const pool = Object.keys(TRICKS).filter((k) => !(s.shown || []).includes(k)), pull = () => pool.splice(this.rand() * pool.length | 0, 1)[0]; s.offer = [pull(), pull()]; s.shown = [...(s.shown || []), ...s.offer]; this.go('trick', 40); this.emit('trick', {});
   }
   p_trick() {
-    const s = this.s; if (s.t > 0) return; const [a, b] = s.votes, v = a === b && a != null ? a : a == null && b != null ? b : b == null && a != null ? a : this.rand() < .5 ? 0 : 1; s.got = s.offer[v]; s.tricks.push(s.got); s.boss++; s.bossHand = 0; s.bossBank = this.B.bank; s.cs = []; s.stars = [[], []]; s.votes = [null, null]; s.offer = null; this.go('intro', 7); this.emit('boss', { i: s.boss, got: s.got });
+    const s = this.s; if (s.t > 0) return; const [a, b] = s.votes, v = a === b && a != null ? a : a == null && b != null ? b : b == null && a != null ? a : this.rand() < .5 ? 0 : 1; s.got = s.offer[v]; s.tricks.push(s.got); s.boss++; s.brought = s.bank; s.fails = s.help = 0; this.enter();
   }
   // ---- network ----
   full() { return { ...this.s, l: { ...this.l }, rev: this.rev }; }
   fast() { const s = this.s, q = (v) => Math.round(v * 100) / 100, l = this.l, a = this.arm; return { rev: this.rev, t: q(s.t), cs: s.cs.map((k) => [q(k.x), q(k.z), q(k.r), k.at, q(Math.min(9, k.noise))]), l: { h: l.h, x: q(l.x), z: q(l.z), heat: q(l.heat), cup: l.cup, out: q(l.out), air: l.air == null ? null : q(l.air) }, a: { st: a.st, k: q(a.k), x: q(a.x), z: q(a.z), id: a.id }, cur: this.cur.map((c) => [q(c.x), q(c.z), c.cup]), ack: this.ack, peel: Math.round(this.peel * 1000) / 1000, hold: this.hold, fav: s.phase === 'plan' || s.phase === 'dark' ? this.fav()?.id ?? -1 : -1 }; }
   // ---- tests: jump ahead ----
   skipTo(w) {
-    const s = this.s, bossTo = (i) => { s.boss = i; s.bossHand = 0; s.bossBank = this.B.bank; s.bank = [600, 1000, 1800][i]; s.cs = []; s.n = Math.max(1, s.n); s.votes = [null, null]; this.tutorial = false; this.go('intro', 2); this.emit('boss', { i }); };
-    if (/^boss\d$/.test(w)) bossTo(+w[4]); else if (w === 'deal') { this.tutorial = false; s.n = Math.max(1, s.n); this.deal(); } else if (w === 'trick') { s.boss = 0; s.bossBank = 0; this.go('down', .5); this.emit('down', { i: 0 }); } else if (w === 'win') { s.boss = 2; this.go('down', 1.5); this.emit('down', { i: 2 }); } else if (w === 'lose') { s.bank = 0; s.res = null; s.votes = [null, null]; this.go('lose', 9999); this.emit('lose', {}); }
+    const s = this.s, bossTo = (i) => { s.boss = i; s.bossHand = 0; s.bossBank = this.B.bank; s.bank = s.brought = [600, 1000, 1800][i]; s.fails = s.help = 0; s.cs = []; s.n = Math.max(1, s.n); s.votes = [null, null]; this.tutorial = false; this.go('intro', 2); this.emit('boss', { i }); };
+    if (/^boss\d$/.test(w)) bossTo(+w[4]); else if (w === 'deal') { this.tutorial = false; s.n = Math.max(1, s.n); this.deal(); } else if (w === 'trick') { s.boss = 0; s.bossBank = 0; this.go('down', .5); this.emit('down', { i: 0 }); } else if (w === 'win') { s.boss = 2; this.go('down', 1.5); this.emit('down', { i: 2 }); } else if (w === 'lose') { s.bank = 0; s.res = null; this.lose(); }
   }
 }

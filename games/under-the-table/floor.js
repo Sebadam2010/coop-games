@@ -27,9 +27,9 @@ export function layout(table) { // obstacles for a table. Shoes come in pairs pe
   const o = [];
   MSEATS.forEach(([sx, z], m) => { for (const d of [-.75, .75]) o.push({ k: 'leg', x: sx * 3.75, z: z + d, r: .15, m }); for (const d of [-.42, .42]) o.push({ k: 'shoe', x: sx * 3, z: z + d, r: .4, m, s: sx, hz: z + d, tx: sx * 3, tz: z + d }); });
   if (table === 0) o.push({ k: 'dog', x: 3.1, z: -3.1, r: .82 });
-  if (table === 1) o.push({ k: 'dog', x: -.95, z: .1, r: .82 }, { k: 'post', x: 1.75, z: -2.6, r: .24 }, { k: 'post', x: 1.75, z: 2.6, r: .24 });
+  if (table === 1) o.push({ k: 'dog', x: -2.1, z: .1, r: .82 }, { k: 'post', x: 1.75, z: -2.6, r: .24 }, { k: 'post', x: 1.75, z: 2.6, r: .24 });
   if (table === 2) o.push({ k: 'post', x: -1.6, z: 0, r: .3 }, { k: 'post', x: 1.6, z: 0, r: .3 }, { k: 'dog', x: 3, z: 3.2, r: .82 });
-  if (table === 3) o.push({ k: 'post', x: 0, z: 0, r: .42 }, { k: 'dog', x: -2.2, z: 0, r: .82 });
+  if (table === 3) o.push({ k: 'post', x: -1.75, z: 1.2, r: .3 }, { k: 'post', x: 1.75, z: -1.2, r: .3 }, { k: 'dog', x: 3.1, z: 3.4, r: .82 });
   return o;
 }
 export class Floor {

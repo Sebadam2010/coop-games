@@ -32,11 +32,11 @@ for (const [id, f] of [['raise', () => raise()], ['done', () => done()]]) { U(id
 const raise = () => { if (low || !S.canRaise) return; if (S.raised || S.ff || S.phase !== 'play') return sound.play('ui_click', { rate: .6, vol: .5 }); sound.play('chip_one'); act({ k: 'raise' }); }, done = () => { if (S.phase === 'show') return act({ k: 'skip' }); if (/win|lose/.test(S.phase)) return act({ k: 'again' }); if (low || S.phase !== 'play' || S.ff) return; if (S.hold) return sound.play('ui_click', { rate: .6, vol: .5 }); sound.play('ui_click'); act({ k: 'ready' }); };
 // ---------- ducking ----------
 function setLow(v, quiet) {
-  if (low === v) return; low = v; lowT = performance.now(); drag = null; const w = U('wipe'); w.getAnimations().forEach((a) => a.cancel()); w.animate(v ? [{ transform: 'translateY(120vh)' }, { transform: 'translateY(-14vh)', offset: .5 }, { transform: 'translateY(-150vh)' }] : [{ transform: 'translateY(-150vh)' }, { transform: 'translateY(-14vh)', offset: .5 }, { transform: 'translateY(120vh)' }], { duration: 270, easing: 'cubic-bezier(.4,.1,.6,.9)' });
+  if (low === v) return; low = v; if (!v && quiet && held) held = 'old'; // pulled up while still holding: press again to go back down lowT = performance.now(); drag = null; const w = U('wipe'); w.getAnimations().forEach((a) => a.cancel()); w.animate(v ? [{ transform: 'translateY(120vh)' }, { transform: 'translateY(-14vh)', offset: .5 }, { transform: 'translateY(-150vh)' }] : [{ transform: 'translateY(-150vh)' }, { transform: 'translateY(-14vh)', offset: .5 }, { transform: 'translateY(120vh)' }], { duration: 270, easing: 'cubic-bezier(.4,.1,.6,.9)' });
   sound.play('duck', { rate: v ? 1 : 1.2, vol: .9 }); lp.frequency.setTargetAtTime(v ? 420 : 18000, sound.ctx.currentTime, .06); if (v) { boardSeen = S.shown; if ($('#card')) { clearTimeout(U('mid')._t); U('mid')._t = setTimeout(cardOff, Math.max(0, 3200 - (performance.now() - U('mid')._at))); } } setTimeout(swap, 125); if (!quiet) act({ k: 'duck', v: v ? 1 : 0 });
 }
 let shownLow = null; function swap() { if (shownLow === low) return; shownLow = low; A.G.visible = !low; B.G.visible = low; ui.classList.toggle('low', low); st.scene.background.set(low ? '#0d0608' : LOOK[Math.max(0, built)].bg); show(U('up'), !low); show(U('down'), low); st.post.uniforms.vig.value = low ? 1.5 : .95; }
-const canDuck = () => S.phase === 'play' && !S.ff && performance.now() > stunned;
+const canDuck = () => S.phase === 'play' && !S.ff && performance.now() > stunned; // Space pressed a moment too early (cards still being dealt, or stunned) ducks as soon as it can: see st.run
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { held = true; if (canDuck()) setLow(true); } } if (e.repeat) return; if (e.code === 'KeyR') raise(); if (e.code === 'Enter') { e.preventDefault(); done(); } if (e.code === 'Escape') drag = null; });
 addEventListener('keyup', (e) => { if (e.code === 'Space') { held = false; if (low) setLow(false); } }); addEventListener('blur', () => { held = false; if (low) setLow(false); }); addEventListener('contextmenu', (e) => { e.preventDefault(); drag = null; });
 // ---------- mouse: hook and flick ----------
@@ -222,7 +222,7 @@ function cardTags(rd) {
 }
 let lastBank = 0, okFrame = false;
 st.run((dt, t) => {
-  if (game) F = frame(); else { const f = interp.sample(); if (f) { F = f; hisShoe = { x: f.s[0], z: f.s[1] }; } } if (!S.marks || !A.marks.length) return; const rd = st.realDt;
+  if (game) F = frame(); else { const f = interp.sample(); if (f) { F = f; hisShoe = { x: f.s[0], z: f.s[1] }; } } if (!S.marks || !A.marks.length) return; const rd = st.realDt; if (held === true && !low && canDuck()) setLow(true);
   // numbers roll
   const e = 1 - Math.exp(-rd * 5); shown.bank += (target.bank - shown.bank) * e; if (Math.abs(target.bank - shown.bank) < 1) shown.bank = target.bank; target.st.forEach((v, i) => { shown.st[i] = (shown.st[i] || 0) + (v - (shown.st[i] || 0)) * e; if (Math.abs(v - shown.st[i]) < 1) shown.st[i] = v; });
   drawBelow(dt, t); if (!low || shownLow !== low) drawAbove(dt, t); st.camera.up.copy(up); hud(rd, t); cardTags(rd); okFrame = true;

@@ -20,13 +20,14 @@ export class Net {
   }
   _open() { if (this.connected) return; this.connected = true; this.seqIn = {}; this.last = performance.now(); clearInterval(this._pi); this._pi = setInterval(() => { this.fast2ping(); if (performance.now() - this.last > 9000) this._close(); }, 1000); this.emit('@open'); }
   fast2ping() { this.send('@ping', performance.now()); }
-  _close() { if (!this.connected) return; this.connected = false; clearInterval(this._pi); this.emit('@close'); if (!this.isHost && !this.local) this._dial(); }
+  _close() { if (!this.connected) return; this.connected = false; clearInterval(this._pi); if (this.isHost && this.c) for (const k of ['rel', 'fast']) { try { this.c[k]?.close(); } catch {} } /* only the guest dials: hang up, so that it notices and calls again */ this.emit('@close'); if (!this.isHost && !this.local) this._dial(); }
 
   local_(role, room, lag) {
     this.local = true; this.isHost = role !== 'guest'; this.me = this.isHost ? 0 : 1;
     const ch = new BroadcastChannel('duo-' + this.game + room), from = this.me;
-    this._tx = (m) => { const s = JSON.stringify(m); setTimeout(() => ch.postMessage({ from, s }), lag + (lag ? Math.random() * lag * .3 : 0)); };
-    this._now = (m) => ch.postMessage({ from, s: JSON.stringify(m) }); let lastAt = 0; ch.onmessage = (e) => { if (e.data.from === from) return; if (e.data.hi) { if (!this.connected) { ch.postMessage({ from, hi: 1 }); this._open(); } return; } this._rx(JSON.parse(e.data.s)); };
+    let line = Promise.resolve(); // reliable messages keep their order, like the real channel
+    this._tx = (m, fast) => { const s = JSON.stringify(m), d = new Promise((r) => setTimeout(r, lag + (lag ? Math.random() * lag * .3 : 0))); if (fast) d.then(() => ch.postMessage({ from, s })); else line = Promise.all([line, d]).then(() => ch.postMessage({ from, s })); };
+    this._now = (m) => ch.postMessage({ from, s: JSON.stringify(m) }); ch.onmessage = (e) => { if (e.data.from === from) return; if (e.data.hi) { if (!this.connected) { ch.postMessage({ from, hi: 1 }); this._open(); } return; } this._rx(JSON.parse(e.data.s)); };
     const k = setInterval(() => { if (this.connected) clearInterval(k); else ch.postMessage({ from, hi: 1 }); }, 200);
   }
   // Host a room. Resolves with the code once the room is reachable.
@@ -45,7 +46,9 @@ export class Net {
     return new Promise((res, rej) => { const p = this.peer = new Peer(); let ok = false; p.on('open', () => { this._dial(); }); p.on('error', (e) => { this.emit('@error', e); if (!ok && e.type !== 'peer-unavailable') rej(e); else if (!this.connected) setTimeout(() => this._dial(), 2000); }); p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => p.reconnect(), 1500); }); this.on('@open', () => { ok = true; res(); }); });
   }
   _id(c) { return `brosduo-${this.game}-${c}`; }
-  _dial() { if (this.connected || !this.peer || this.peer.destroyed) return; const id = this._id(this.code); for (const label of ['rel', 'fast']) this._wire(this.peer.connect(id, { label, reliable: label === 'rel', serialization: 'json' })); clearTimeout(this._re); this._re = setTimeout(() => { if (!this.connected) this._dial(); }, 7000); }
+  _dial() { if (this.connected || !this.peer || this.peer.destroyed) return; const id = this._id(this.code), now = performance.now(); // Give up on calls nobody answered: a browser allows only so many, and a partner can be away for an hour.
+    this._calls = (this._calls || []).filter((x) => { if (x.c.open || now - x.at < 20000) return true; try { x.c.close(); } catch {} return false; });
+    for (const label of ['rel', 'fast']) { const c = this.peer.connect(id, { label, reliable: label === 'rel', serialization: 'json' }); if (c) { this._calls.push({ c, at: now }); this._wire(c); } } clearTimeout(this._re); this._re = setTimeout(() => { if (!this.connected) this._dial(); }, 7000); }
   _wire(c) {
     const slot = c.label; (this.c ??= {});
     c.on('open', () => {

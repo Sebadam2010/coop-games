@@ -9,6 +9,6 @@ export const saveRun = (g, data, text = '', mode = 'normal') => put('duoRun-' + 
 export const loadRun = (g) => { const r = get('duoRun-' + g); return r && r.v === 1 && Date.now() - r.at < 7 * 864e5 ? r : null; };
 export const clearRun = (g) => { try { delete localStorage['duoRun-' + g]; } catch {} };
 export const records = (g) => ({ runs: 0, wins: 0, best: {}, note: '', ...get('duoRec-' + g) });
-export const finish = (g, { id, won, mode = 'normal', note = '' }) => { const r = records(g); if (id && r.last === id) return r; r.last = id; r.runs++; if (won) { r.wins++; r.best[mode] = (r.best[mode] || 0) + 1; if (note) r.note = note; } put('duoRec-' + g, r); return r; };
+export const finish = (g, { id, won, mode = 'normal', note = '' }) => { const r = records(g); if (id && r.last === id) { if (won && !r.lastWon) { r.lastWon = true; r.wins++; r.best[mode] = (r.best[mode] || 0) + 1; if (note) r.note = note; put('duoRec-' + g, r); } return r; } /* lost, tried again and won: still one run */ r.last = id; r.lastWon = !!won; r.runs++; if (won) { r.wins++; r.best[mode] = (r.best[mode] || 0) + 1; if (note) r.note = note; } put('duoRec-' + g, r); return r; };
 export const room = { get: (g) => { const r = get('duoRoom-' + g); return r && Date.now() - r.at < 12 * 36e5 ? r.code : null; }, set: (g, code) => put('duoRoom-' + g, { code, at: Date.now() }) };
 export const live = { get: (g) => { try { return sessionStorage['duoLive-' + g] === '1'; } catch { return false; } }, set: (g) => { try { sessionStorage['duoLive-' + g] = '1'; } catch {} } };

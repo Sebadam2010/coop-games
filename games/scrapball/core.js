@@ -22,7 +22,7 @@ export class Core {
 
   // ---------- run and rooms (host) ----------
   // Everything needed to carry on after the host's page was closed. The room starts again, but broken machines, coins, ball size and the hearts it began with stay.
-  save() { const S = this.S; if (!this.host || !S || S.phase === 'win') return; const lost = S.phase === 'lose'; this.onSave({ id: S.id, room: S.room, tut: S.tut, phase: S.phase === 'pick' ? 'pick' : '', offer: S.offer, machines: lost ? null : S.machines, panels: lost ? null : S.panels, coins: S.coins, barrels: lost ? null : S.barrels, hearts: lost ? S.maxH : S.h0, maxH: S.maxH, mass: S.mass, best: S.best, purse: S.purse, ups: S.ups, st: S.st, conts: S.conts + (lost ? 1 : 0) }, `Room ${S.room + 1} of ${ROOMS.length}`, S.mode); }
+  save() { const S = this.S; if (!this.host || !S || S.phase === 'win') return; const lost = S.phase === 'lose'; this.onSave({ id: S.id, room: S.room, tut: S.tut, phase: S.phase === 'pick' ? 'pick' : '', offer: S.offer, machines: lost ? null : S.machines, panels: lost ? null : S.panels, coins: S.coins, barrels: lost ? null : S.barrels, hearts: lost ? S.maxH : Math.max(1, S.hearts), maxH: S.maxH, mass: S.mass, best: S.best, purse: S.purse, ups: S.ups, st: S.st, conts: S.conts + (lost ? 1 : 0) }, `Room ${S.room + 1} of ${ROOMS.length}`, S.mode); }
   load(d) { if (!ROOMS[d.room]) return false; this.newRun(d.room, { ...d, conts: (d.conts || 0) - 1 }, d); return true; }
   newRun(room = 0, keep, back) {
     const st = { kills: 0, passes: [0, 0], perfect: [0, 0], flats: [0, 0], early: [0, 0], hurts: [0, 0], machines: 0, coins: 0, time: 0, biggest: 1 };

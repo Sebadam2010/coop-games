@@ -90,7 +90,7 @@ export class Game {
   // ---- players ----
   cursor(p, x, z, cup) { const c = this.cur[p]; c.x = clamp(x, -7, 7); c.z = clamp(z, -5.6, 5.2); c.cup = cup ? 1 : 0; }
   act(p, type, d) {
-    const s = this.s; if (this.paused) return;
+    const s = this.s; if (this.paused && type !== 'drop') return; // letting go always counts, or the card would stick to the hand
     switch (type) {
       case 'vote': if (s.phase === 'plan' && (d === 0 || d === 1)) { if (d === 1 && !this.stakes().canLong) d = 0; if (s.votes[p] === d) return; s.votes[p] = d; this.emit('vote', { p, d }); this.bump(); if (s.votes[0] === s.votes[1]) s.t = Math.min(s.t, .9); } break;
       case 'star': if (s.phase === 'plan' && s.cs[d]?.at === LOOSE) { const a = s.stars[p], i = a.indexOf(d), max = s.tricks.includes('marked') ? 1 : 2; if (i >= 0) a.splice(i, 1); else { a.push(d); while (a.length > max) a.shift(); } this.emit('star', { p, id: d, on: i < 0 }); this.bump(); } break;

@@ -1,1 +1,0 @@
-import { duo } from '../../../tools/duo.mjs'; await duo('leave-it/_t', async ({ host, wait, log }) => { await wait(800); log(JSON.stringify(await host.evaluate(() => window.__s))); await host.bringToFront(); await host.screenshot({ path: 'shots/leave-it_models.jpg', type: 'jpeg', quality: 80 }); });

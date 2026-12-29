@@ -6,17 +6,19 @@ export const NAME = { teapot: 'TEAPOT', cat: 'CAT', goose: 'GOOSE', trampoline: 
 export const DOES = { teapot: 'Whistles off like a rocket when it is hit.', cat: 'Leaps out of the way. Usually onto something.', goose: 'Wanders about. Hit it and it charges.', trampoline: 'Throws anything that lands on it back up.', jukebox: 'Hit it and the whole house jumps.', piano: 'Rolls a long way and plays as it goes.', cow: 'Very easy to tip over.', hottub: 'Hit it and a wave sweeps the floor.', car: 'Hit it and it drives off on its own.', cannon: 'Swallows the ball. Then fires it.', helicopter: 'Hit it and it takes off indoors.', whale: 'Bouncy. Blows everything above it at the ceiling.', moon: 'Hangs over the house. Everything falls slower.' };
 export const rung = (k) => LADDER.indexOf(k), SHORT = (k) => (k === 'moon' ? 'the MOON' : (/^[aeiou]/i.test(NAME[k]) ? 'an ' : 'a ') + NAME[k]);
 export const MODE = {
-  relaxed: { name: 'Relaxed', vans: 9, candle: 18, least: 11, line: 3, pokes: 2, goal: -1 },
-  normal: { name: 'Normal', vans: 8, candle: 14, least: 7.5, line: 2, pokes: 1, goal: 0 },
-  nasty: { name: 'Nasty', vans: 7, candle: 10, least: 5, line: 1, pokes: 1, goal: 1 },
+  relaxed: { name: 'Relaxed', vans: 17, candle: 18, least: 11, line: 3, pokes: 2, goal: -1 },
+  normal: { name: 'Normal', vans: 16, candle: 14, least: 7.5, line: 1.6, pokes: 1, goal: 0 },
+  nasty: { name: 'Nasty', vans: 15, candle: 10, least: 5, line: 1, pokes: 1, goal: 1 },
 };
 export const candleFor = (mode, kicks) => { const m = MODE[mode]; return Math.max(m.least, m.candle - kicks * 1.6); };
 // Tonight's goal climbs with what you already own, and ends at the Moon.
-const GOALS = ['car', 'helicopter', 'whale', 'moon'];
-export function goalFor(house, mode) { if (house.items.moon) return 'moon2'; return GOALS[Math.max(0, Math.min(GOALS.length - 1, house.won + (house.won ? MODE[mode].goal : 0)))]; }
+// A goal is a number of big ones in one evening, so it is seldom settled before the last vans. The Moon only comes down for a house that has won three evenings.
+const GOALS = [['car', 4], ['helicopter', 4], ['whale', 3], ['moon', 1]], MOON_AT = 3;
+export function goalFor(house, mode) { const [k, n] = house.items.moon ? ['whale', 4] : GOALS[Math.min(GOALS.length - 1, house.won)]; return { goal: k, need: k === 'moon' ? 1 : Math.max(1, n + MODE[mode].goal) }; }
+export const topRung = (house) => house.won >= MOON_AT || house.items.moon ? LADDER.length - 1 : LADDER.length - 2;
 // Some vans bring a rule of their own.
 export const TWIST = { happy: ['HAPPY HOUR', 'Every call pays one step more'], slick: ['JUST POLISHED', 'Every floor is as slippery as ice'], rubber: ['RUBBER NIGHT', 'Everything bounces much harder'], float: ['LOW GRAVITY', 'Everything falls slowly'], none: null };
-export function twists(vans, rnd) { const bag = ['rubber', 'slick', 'float', 'happy'].sort(() => rnd() - .5), out = Array(vans).fill('none'); out[vans - 1] = 'happy'; const spots = [2, 4, 5].filter((i) => i < vans - 1); spots.forEach((i, n) => { out[i] = bag.filter((t) => t !== 'happy')[n % 3]; }); return out; }
+export function twists(vans, rnd) { const bag = ['rubber', 'slick', 'float', 'happy'].sort(() => rnd() - .5), out = Array(vans).fill('none'); out[vans - 1] = 'happy'; const spots = [3, 6, 9, 12].filter((i) => i < vans - 1); spots.forEach((i, n) => { out[i] = bag.filter((t) => t !== 'happy')[n % 3]; }); return out; }
 export const modsFor = (house, twist) => ({ moon: twist === 'float' || (house.items.moon && house.pull !== false) ? 1 : 0, slick: twist === 'slick' ? 1 : 0, rubber: twist === 'rubber' ? 1 : 0 });
 
 // ---------- the house you keep ----------

@@ -4,7 +4,7 @@
 export const RAD = .95, HX = 5.1, HZ = 7.9, LINE = 4.7, HOME = 6.35, COLS = [-3.5, -1.75, 0, 1.75, 3.5], ROWS = [-1.42, 0, 1.42], VMIN = 4.5, VMAX = 23;
 export const BX = 4.05; // how far to the side a ball can be placed
 export const AMAX = .36; // the furthest a roll can be aimed to the side, before the hand sways
-export const P = { g: 30, soft: 6, hard: 16.5, pass: .8, clean: .13, hz: 120 };
+export const P = { g: 30, soft: 6, hard: 16.5, pass: .8, clean: .05, hz: 120 };
 export const speedOf = (k) => VMIN + (VMAX - VMIN) * Math.max(0, Math.min(1, k)), pullOf = (v) => (v - VMIN) / (VMAX - VMIN);
 const STAND = 0x0002ffff, FALL = 0x0004fffb; // falling dice pass their push on by rule (guide), not by jamming against each other
 const len = (v) => Math.hypot(v.x, v.y, v.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));

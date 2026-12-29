@@ -4,8 +4,8 @@
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k;
 export const MODE = {
   relaxed: { cups: 8, sun: 330, win: 1.45, keep: .9, wind: .7 },
-  normal: { cups: 6, sun: 260, win: 1.12, keep: .88, wind: 1 },
-  nasty: { cups: 4, sun: 210, win: .85, keep: .87, wind: 1.35 },
+  normal: { cups: 5, sun: 260, win: 1.12, keep: .88, wind: 1 },
+  nasty: { cups: 3, sun: 210, win: .85, keep: .87, wind: 1.35 },
 };
 // r radius, m weight, up what two of them become, dn what it splits into on the grass
 export const ITEMS = {
@@ -13,7 +13,7 @@ export const ITEMS = {
   goose: { r: .95, m: 1, n: 'GOOSE', live: 1 }, sheep: { r: 1.15, m: 2.5, n: 'SHEEP', live: 1 }, cow: { r: 1.6, m: 6, n: 'COW', live: 1 },
   bigwhale: { r: 2.5, m: 10, dn: 'calf', n: 'WHALE', live: 1 }, calf: { r: 1.6, m: 5, up: 'bigwhale', n: 'HALF A WHALE', live: 1 },
   cake: { r: 1.5, m: 4, n: 'CAKE' }, tier: { r: .9, m: 1, n: 'TIER' },
-  cat: { r: .85, m: 1, n: 'CAT', live: 1, guest: 1 }, porter: { r: 1.15, m: 2, n: 'PORTER', live: 1, guest: 1 }, goosey: { r: .95, m: 1, n: 'GOOSE', live: 1, guest: 1 }, jukebox: { r: 1.3, m: 3, n: 'JUKEBOX', gold: 1 }, teapot: { r: .9, m: 1, n: 'TEAPOT', gold: 1 }, grand: { r: 1.6, m: 5, n: 'PIANO', gold: 1 },
+  cat: { r: .85, m: 1, n: 'CAT', live: 1, guest: 1 }, porter: { r: 1.15, m: 2, n: 'GUEST', live: 1, guest: 1 }, goosey: { r: .95, m: 1, n: 'GOOSE', live: 1, guest: 1 }, jukebox: { r: 1.3, m: 3, n: 'JUKEBOX', gold: 1 }, teapot: { r: .9, m: 1, n: 'TEAPOT', gold: 1 }, grand: { r: 1.6, m: 5, n: 'PIANO', gold: 1 },
   quarter: { r: 1.6, m: 4, up: 'half', n: 'BIT OF MOON' }, half: { r: 2.5, m: 8, up: 'moon', dn: 'quarter', n: 'HALF A MOON' }, moon: { r: 4, m: 16, dn: 'half', n: 'THE MOON' },
 };
 export const LADDER = ['toaster', 'tv', 'fridge', 'piano', 'car', 'whale'];
@@ -26,26 +26,26 @@ export const PERKS = {
   tea: { n: 'Flask of tea', d: 'Two more cups of tea, right now.' },
   tips: { n: 'Charming caps', d: 'All tips are worth half as much again.' },
 };
-export const TIP_CUP = 100; // every £100 in tips buys a fresh cup
+export const TIP_CUP = 100; // the first fresh cup costs £100 in tips, each next one £40 more
 
-const ROOFS = [[-20, 6, 0], [6, 17, 1.6], [17, 22, 0], [22, 36, 3.2], [36, 43, 0], [43, 52, 2.2], [52, 62, 4.6], [62, 71, 0], [71, 84, 3], [84, 100, 1.2], [100, 400, -3]];
+const ROOFS = [[-20, 6, 0], [6, 17, 1.6], [17, 22, 0], [22, 36, 3.2], [36, 43, 0], [43, 52, 2.2], [52, 62, 4.6], [62, 71, 0], [71, 84, 3], [84, 91, 0], [91, 105, 4.2], [105, 111, 0], [111, 124, 2.2], [124, 134, 5], [134, 150, 1.2], [150, 500, -3]];
 export const JOBS = [
   { id: 'street', name: 'The Chimney', place: 'Mill Street', x0: -11, x1: 12, w0: -17, w1: 20, mid: 0, g: 13,
     brief: ['Knock down the old chimney.', 'Twins slammed together in the air become the next bigger thing.', 'Aim by tilting: loads fly towards the LOWER man.'], greed: 'Throw what you have now, or risk one more join for a bigger tip?' },
-  { id: 'farm', name: 'Over the Spire', place: 'Nettle Farm', x0: -14, x1: 5, w0: -20, w1: 24, mid: -4, g: 13,
+  { id: 'farm', name: 'Over the Spire', place: 'Nettle Farm', x0: -14, x1: 7.6, w0: -20, w1: 24, mid: -4, g: 13,
     brief: ['Get the animals over the church and into the hay.', 'Pump high first, then tilt.', 'They KICK in the air. Hold one with the mouse button to calm it.'], greed: 'While something is flying, one of you can grab the golden cockerel off the spire.' },
-  { id: 'harbour', name: 'Whale to Sea', place: 'Crab Harbour', x0: -8, x1: 108, w0: -14, w1: 116, mid: 0, g: 12, scroll: 1,
+  { id: 'harbour', name: 'Whale to Sea', place: 'Crab Harbour', long: 1.3, x0: -12, x1: 158, w0: -19, w1: 166, mid: 0, g: 12, scroll: 1,
     brief: ['Bounce the whale over the rooftops to the sea.', 'Tilt right, then run underneath it.', 'If it splits, slam the halves together again.'], greed: 'Throw the whale through the golden fish: it eats them, you get the tips.' },
-  { id: 'wedding', name: 'The Cake', place: 'Lord Puddle\'s Lawn', x0: -8, x1: 84, w0: -14, w1: 92, mid: 0, g: 9, scroll: 1,
+  { id: 'wedding', name: 'The Cake', place: 'Lord Puddle\'s Lawn', x0: -8, x1: 96, w0: -14, w1: 104, mid: 0, g: 9, scroll: 1,
     brief: ['Catch the cake tiers on the sheet. They stack.', 'Walk the cake to the table. Do NOT snap!', 'If it leans left, lift the LEFT end. Wind pushes it.'], greed: 'Golden tiers fall on the way. Taller cake, bigger tip, much more wobble.' },
-  { id: 'hotel', name: 'Hotel Hot', place: 'Grand Hotel', x0: -11, x1: 11, w0: -19, w1: 19, mid: 0, g: 11,
+  { id: 'hotel', name: 'Hotel Hot', place: 'Grand Hotel', night: 1, x0: -11, x1: 11, w0: -19, w1: 19, mid: 0, g: 11,
     brief: ['The hotel is on fire. Catch everyone who jumps.', 'Tilt the sheet to tip them into a pool, left or right.', 'Join nothing. Drop nobody.'], greed: 'Golden furniture falls too. Worth a lot, if you can spare the sheet.' },
-  { id: 'moon', name: 'The Moon', place: 'Everywhere', x0: -26, x1: 26, w0: -32, w1: 32, mid: 0, g: 6.4,
+  { id: 'moon', name: 'The Moon', place: 'Everywhere', night: 1, x0: -26, x1: 26, w0: -32, w1: 32, mid: 0, g: 6.4,
     brief: ['The moon has fallen, in four pieces.', 'Slam the pieces together, then halves, then the whole moon.', 'Then bounce it back up where it belongs.'], greed: 'Falling stars: grab one for a tip, if you dare leave the sheet.' },
 ];
-export const CHIM = { x: 13, w: 2.6, h: 13.5, hp: 12 }, SPIRE = { x: 9, h: 14.5, body: 5.5 }, SEA = 100, TABLE = { x: 72, h: 2.1 }, POOL = 9.2, SKY = 46;
+export const CHIM = { x: 13, w: 2.6, h: 13.5, hp: 18 }, SPIRE = { x: 9, h: 14.5, body: 5.5 }, SEA = 150, TABLE = { x: 84, h: 2.1 }, POOL = 9.2, SKY = 46;
 const DMG = { toaster: 1, tv: 1, fridge: 2, piano: 4, car: 7, whale: 12 }, HITTIP = { toaster: 1, tv: 2, fridge: 5, piano: 12, car: 25, whale: 70 };
-export const FISH = [[11, 10], [20, 12.5], [29, 13], [39, 10.5], [47, 13], [57, 16], [66, 11], [77, 14], [88, 13]];
+export const FISH = [[11, 10], [20, 12.5], [29, 13], [39, 10.5], [47, 13], [57, 16], [66, 11], [77, 14], [88, 11], [98, 15.5], [108, 12], [118, 15], [129, 18], [141, 14]];
 
 export function ground(s, x) { const j = JOBS[s.job].id; if (j === 'harbour') { for (const [a, b, h] of ROOFS) if (x >= a && x < b) return h; return 0; } return 0; }
 export { ROOFS };
@@ -68,15 +68,16 @@ export function startJob(s) {
   if (J.scroll) s.j.cam = 3; if (J.id === 'street') Object.assign(s.j, { hp: CHIM.hp });
   if (J.id === 'farm') Object.assign(s.j, { q: ['goose', 'sheep', 'cow', 'goose', 'cow'], qi: 0, home: 0, need: 5, cock: 1 });
   if (J.id === 'harbour') Object.assign(s.j, { fish: FISH.map(() => 1), home: 0 });
-  if (J.id === 'wedding') Object.assign(s.j, { n: 0, wind: 0, wc: 7, gust: 0, drops: [[-1, 1], [2, 1], [5, 1], [22, 2], [38, 2], [54, 2]], di: 0 });
-  if (J.id === 'hotel') Object.assign(s.j, { left: 16, saved: 0, lostG: 0, warn: null, wave: 0 });
+  if (J.id === 'wedding') Object.assign(s.j, { n: 0, wind: 0, wc: 7, gust: 0, drops: [[-1, 1], [2, 1], [5, 1], [16, 2], [28, 2], [40, 2], [53, 2], [66, 2]], di: 0 });
+  if (J.id === 'hotel') Object.assign(s.j, { left: 22, saved: 0, lostG: 0, warn: null, wave: 0 });
   if (J.id === 'moon') Object.assign(s.j, { n: 0, star: null, sc: 9, ups: 0 });
   s.men.forEach((m, i) => { const x = J.mid + (i ? 4 : -4); if (s.t === 0) Object.assign(m, { x, y: 4, vx: 0, vy: 0, tx: x, ty: 4, g: 0 }); });
 }
-export function chord(s, a = s.men[0], b = s.men[1]) { let L = 0; if (a.x > b.x) { const t = a; a = b; b = t; L = 1; } let x0 = a.x, x1 = b.x; if (x1 - x0 < 2.8) { const m = (x0 + x1) / 2; x0 = m - 1.4; x1 = m + 1.4; } const dx = x1 - x0; return { L, x0, x1, y0: a.y, y1: b.y, dx, len: Math.hypot(dx, b.y - a.y), slope: (b.y - a.y) / dx, mid: (x0 + x1) / 2, my: (a.y + b.y) / 2, at(x) { return a.y + clamp((x - x0) / dx, 0, 1) * (b.y - a.y); }, vy(x) { return lerp(a.vy, b.vy, clamp((x - x0) / dx, 0, 1)); } }; }
+export function chord(s, a = s.men[0], b = s.men[1]) { let L = 0; if (a.x > b.x) { const t = a; a = b; b = t; L = 1; } let x0 = a.x, x1 = b.x; if (x1 - x0 < 2.8) { const m = (x0 + x1) / 2; x0 = m - 1.4; x1 = m + 1.4; } const dx = x1 - x0; return { L, x0, x1, y0: a.y, y1: b.y, dx, len: Math.hypot(dx, b.y - a.y), slope: (b.y - a.y) / Math.min(dx, 8), mid: (x0 + x1) / 2, my: (a.y + b.y) / 2, at(x) { return a.y + clamp((x - x0) / dx, 0, 1) * (b.y - a.y); }, vy(x) { return lerp(a.vy, b.vy, clamp((x - x0) / dx, 0, 1)); } }; }
 export const tension = (c) => clamp((c.len - 5) / 9, 0, 1);
 export const dur = (m) => .56 + .03 * Math.min(14, m); // seconds a load stays in the sheet; the bottom is half-way
-const TILT = .13; export const tiltOf = (sl) => Math.sign(sl) * Math.max(0, Math.min(1.1, Math.abs(sl)) - TILT);
+export const sunOf = (s) => MODE[s.mode].sun * (JOBS[s.job].long || 1); // seconds of daylight for this job
+const TILT = .15; export const tiltOf = (sl) => Math.sign(sl) * Math.max(0, Math.min(1.1, Math.abs(sl)) - TILT);
 export const G = (s) => JOBS[s.job].g;
 
 // How fast and which way a load leaves the sheet. sn: [quality 0..1 or null, ...]
@@ -85,32 +86,42 @@ export function throwOf(s, V, m, sn, tog, slope) {
   const keep = Math.min(.94, M.keep + (has(s, 'rubber') ? .04 : 0)), gain = ((moon ? 5 : 6) - .11 * Math.min(14, m)) * (has(s, 'rubber') ? 1.12 : 1) * Math.sqrt(G(s) / 13) * (moon ? 1.25 : 1);
   let v = Math.max(V * keep, moon ? 3.6 : 4.8) + gain * (a + b) / 2 * (tog ? 1.22 : 1); const t = tiltOf(slope);
   if (t) v = Math.max(v, moon ? 6 : 9); v = Math.min(v, 44);
-  return { v, vx: clamp(-t * v * .82, -15, 15), th: Math.abs(t) > .04 };
+  return { v, vx: clamp(-t * v * .9, -15, 15), th: Math.abs(t) > .04 };
+}
+// A tilted throw that nearly does the job is helped the last bit of the way. The dotted line already shows the helped throw, so nothing is hidden.
+export function aimHelp(s, x, y, rad, v, vx) {
+  const id = JOBS[s.job].id, g = G(s), when = (h, w = v) => { const d = w * w - 2 * g * (h - y); return d < 0 ? 0 : (w + Math.sqrt(d)) / g; }; if (Math.abs(vx) < 1) return { v, vx };
+  const pull = (X, h, lo, hi) => { const t = when(h); if (!t) return; const n = (X - x) / t; if (n / vx > lo && n / vx < hi) vx = n; };
+  if (id === 'farm' && vx > 0 && x < SPIRE.x - 1) { const h = SPIRE.h + rad * .8 + .8, n = Math.sqrt(Math.max(0, 2 * g * (h - y))) + .5; if (v < n && n - v < 2.6) v = n; pull(SPIRE.x + 1, h, 1, 1.7); }
+  if (id === 'street' && vx > 0 && x < CHIM.x - 2 && s.les < 0) { const top = chimTop(s.j.hp); pull(CHIM.x, Math.max(2, top - 1.5), .62, 1); pull(CHIM.x, 3, 1, 1.5); }
+  if (id === 'hotel') { const d = Math.sign(vx), X = x + vx * when(1); if (X * d > 4) { if (X * d < POOL + 1) pull(d * (POOL + 2.2), 1, 1, 2.4); else if (X * d > 17) pull(d * 15, 1, .2, 1); } }
+  return { v, vx: clamp(vx, -17, 17) };
 }
 const inSheet = (s) => s.o.filter((o) => o.s && ITEMS[o.k] && o.k !== 'cake');
 export const newObj = (s, k, x, y, vx = 0, vy = 0, e = {}) => { const o = { i: ++s.id, k, x, y, vx, vy, a: 0, w: (rnd(s) - .5) * 2, s: 0, u: .5, d: 0, V: 0, b: 0, nc: 0, th: 0, hx: 0, age: 0, kt: 0, ...e }; s.o.push(o); return o; };
-const tip = (s, n, x, y, ev, why) => { n = Math.round(n * (has(s, 'tips') ? 1.5 : 1)); if (n <= 0) return; s.tips += n; s.j.tips += n; ev.push(['tip', 't' + s.tips, { n, x, y, why }]); while (s.tips >= s.cupAt) { s.cupAt += TIP_CUP; s.cups++; ev.push(['cup', 'q' + s.cupAt, { x, y }]); } };
-function hurt(s, x, y, ev, why) { s.st.breaks++; if (s.les >= 0 || s.ph !== 'play') return; if (s.inv > 0) return; s.inv = 3; s.cups--; s.j.lost++; ev.push(['hurt', 'h' + s.cups + '_' + s.id, { x, y, why, left: s.cups }]); if (s.cups <= 0) { s.ph = 'lost'; s.pt = 0; s.slow = 0; ev.push(['lost', 'lost', {}]); } }
-export function finishJob(s, ev, text) { if (s.ph !== 'play') return; s.ph = 'done'; s.pt = 0; const star = 1 + (s.j.lost === 0 ? 1 : 0) + (s.j.greed ? 1 : 0); s.st.stars += star; s.res = { star, lost: s.j.lost, greed: s.j.greed, tips: s.j.tips, best: s.j.best, text }; ev.push(['done', 'd' + s.job, { star, text }]); }
+const tip = (s, n, x, y, ev, why) => { n = Math.round(n * (has(s, 'tips') ? 1.5 : 1)); if (n <= 0) return; s.tips += n; s.j.tips += n; ev.push(['tip', 't' + s.tips, { n, x, y, why }]); while (s.tips >= s.cupAt) { s.cn2 = (s.cn2 || 0) + 1; s.cupAt += TIP_CUP + 40 * s.cn2; s.cups = Math.min(12, s.cups + 1); ev.push(['cup', 'q' + s.cupAt, { x, y }]); } };
+function hurt(s, x, y, ev, why) { s.st.breaks++; if (s.les >= 0 || s.ph !== 'play') return; if (s.inv > 0) return; s.inv = 5; s.cups--; s.j.lost++; ev.push(['hurt', 'h' + s.cups + '_' + s.id, { x, y, why, left: s.cups }]); if (s.cups <= 0) { s.ph = 'lost'; s.pt = 0; s.slow = 0; ev.push(['lost', 'lost', {}]); } }
+export function finishJob(s, ev, text) { if (s.ph !== 'play') return; s.ph = 'done'; s.pt = 0; s.ok = [0, 0]; const star = 1 + (s.j.lost === 0 ? 1 : 0) + (s.j.greed ? 1 : 0); s.st.stars += star; s.res = { star, lost: s.j.lost, greed: s.j.greed, tips: s.j.tips, best: s.j.best, text }; ev.push(['done', 'd' + s.job, { star, text }]); }
 
 // The bang of a flick. `me` snapped bounce n with quality q (0..1) and timing error e (seconds, judged on his own screen). Late news still counts.
 export function applySnap(s, me, n, q, e, ev = []) {
   if (s.cr && s.cr.n === n) { if (q > (s.cr.sn[me] ?? 0)) { s.cr.sn[me] = q; s.cr.e[me] = e; } return ev; } // his best flick of the bounce counts: a hand that only moved to the load cannot spoil it
   const l = s.last; if (!l || l.n !== n || q <= (l.sn[me] ?? 0) || l.t > .75) return ev;
   l.sn[me] = q; l.e[me] = e; const was = l.v, tog = together(l), r = throwOf(s, l.V, l.m, l.sn, tog, l.sl); let hit = 0;
-  for (const i of l.ids) { const o = s.o.find((q) => q.i === i); if (!o || o.s || o.h) continue; const d = r.v - was, k = Math.max(0, 1 - l.t); o.vy += d; o.y += d * l.t * k; hit = 1; }
+  for (const i of l.ids) { const o = s.o.find((q) => q.i === i); if (!o || o.s || o.h) continue; const d = r.v - was, k = Math.max(0, 1 - l.t); o.vy += d; o.y += d * l.t * k; const z = was / r.v; if (!o.th) { o.vx *= z; if (o.ax) o.ax *= z * z; } hit = 1; }
   l.v = r.v; if (hit) snapEvent(s, l, r.v, ev, 1); return ev;
 }
 const together = (c) => c.sn[0] > 0 && c.sn[1] > 0 && Math.abs(c.e[0] - c.e[1]) < .11 * MODE[s0(c)].win; const s0 = (c) => c.md;
 function snapEvent(s, c, v, ev, late) {
   const both = c.sn[0] > 0 && c.sn[1] > 0, tog = together(c); if (both && !c.done) { c.done = 1; if (tog) { s.tog++; s.st.tog++; s.st.bestTog = Math.max(s.st.bestTog, s.tog); } else s.tog = 0; if (s.les === 1) s.ls.n = (s.ls.n || 0) + 1; }
-  ev.push(['snap', 'l' + c.n + (both ? 'b' : late ? 'x' : ''), { n: c.n, a: c.sn[0], b: c.sn[1], tog, v, x: c.x, y: c.y, m: c.m, run: s.tog, late }]);
+  ev.push(['snap', 'l' + c.n + (both ? 'b' : late ? 'x' : ''), { n: c.n, a: c.sn[0], b: c.sn[1], e: c.e, tog, v, x: c.x, y: c.y, m: c.m, run: s.tog, late }]);
 }
 
 export function step(s, dt, ev = []) {
   s.pt += dt; if (s.ph !== 'play' && s.ph !== 'done') { if (s.ph === 'intro' && (s.pt > 14 || (s.ok[0] && s.ok[1] && s.pt > .8))) { s.ph = 'play'; s.pt = 0; ev.push(['go', 'go' + s.job, {}]); } if (s.ph === 'pick') { const [a, b] = s.vote; if (a >= 0 && a === b) s.j.tm += dt; else if (a >= 0 && b >= 0) s.j.tm += dt * .16; else s.j.tm = 0; if (s.j.tm > 1.2) { const p = s.picks[a === b ? a : rnd(s) < .5 ? a : b]; takePerk(s, p, ev); } } return ev; }
   if (s.hs > 0) { s.hs -= dt; dt *= .04; } else if (s.slow > 0) { s.slow -= dt; dt *= .38; }
-  if (s.ph === 'done' && s.pt > 6.5) { nextJob(s, ev); return ev; }
+  if (s.ph === 'done' && s.pt > 10) { nextJob(s, ev); return ev; }
+  if (s.ff?.[0] && s.ff[1] && s.ph === 'play' && s.les < 0 && s.j.wt > 0 && !s.o.some((o) => !o.gone && !o.over && !o.out && o.k !== 'cake')) s.j.wt -= dt * 5; // both hold SPACE: the next load comes at once
   const J = JOBS[s.job], M = MODE[s.mode], c = chord(s), T = tension(c), g = G(s), men = s.men; s.inv = Math.max(0, s.inv - dt); if (s.ph === 'play') { if (s.les < 0) s.t += dt; s.st.time += dt; }
   // who is holding what
   for (const o of s.o) o.h = 0; men.forEach((m, i) => { if (!m.g) return; const o = s.o.find((q) => q.i === m.g); if (o && !o.s && !o.gone && o.k !== 'cake') o.h |= i + 1; });
@@ -129,12 +140,11 @@ export function step(s, dt, ev = []) {
     }
   }
   // flying things
-  if (J.scroll && s.ph === 'play') { const d = c.mid - s.j.cam, v = J.id === 'wedding' ? 2.6 : 7.5; s.j.cam = clamp(s.j.cam + clamp((Math.abs(d) < .8 ? 0 : d - Math.sign(d) * .8) * .9, -v, v) * dt, J.x0 + 11, J.x1 - 11); }
-  const mid = J.scroll || J.id === 'farm' ? c.mid : c.mid * .75 + J.mid * .25;
+  if (J.scroll && s.ph === 'play') { const d = c.mid - s.j.cam, v = J.id === 'wedding' ? 1.25 : 7.5; s.j.cam = clamp(s.j.cam + clamp((Math.abs(d) < .8 ? 0 : d - Math.sign(d) * .8) * .9, -v, v) * dt, J.x0 + 11, J.x1 - 11); }
   for (const o of s.o) { o.age += dt; o.nc = Math.max(0, o.nc - dt); if (o.s || o.gone) continue; const it = ITEMS[o.k];
     let gg = g * (o.gk || 1); if (o.vy < 0) gg *= (has(s, 'chute') ? .72 : 1); if (o.h) gg *= o.vy < 0 ? .5 : .85; o.vy -= gg * dt; if (o.vy < -26) o.vy = -26;
     if (o.h) { let F = 13 + 62 / it.m; if (has(s, 'gloves')) F *= 1.8; const n = o.h === 3 ? 2 : 1; let ax = 0, ay = 0; men.forEach((m, i) => { if (!(o.h & (i + 1))) return; ax += clamp((clamp((m.tx - o.x) * 5, -17, 17) - o.vx) * 9, -F, F) / n; ay += clamp((m.ty - o.y) * 2.2, -6, 6) / n; }); o.vx += ax * dt; o.vy += ay * dt; o.th = 0; }
-    else if (!o.th && !o.free) { const tx = mid + o.hx; o.vx += clamp((tx - o.x) * 1.5 - o.vx * 1.4, -4.5, 4.5) * dt; }
+    else if (o.ax) o.vx += o.ax * dt; // twins drift apart on the way up and back together on the way down, as planned at the launch
     if (it.live && o.kick !== undefined) kick(s, o, dt, ev);
     o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.w * dt; o.w *= 1 - dt * .3; if (it.live || it.guest) o.a -= o.a * dt * .8;
     if (o.x < J.w0 + R(o) && !o.out) { o.x = J.w0 + R(o); o.vx = Math.abs(o.vx) * .5; o.th = 0; } if (o.x > J.w1 - R(o) && !o.out) { o.x = J.w1 - R(o); o.vx = -Math.abs(o.vx) * .5; o.th = 0; }
@@ -148,12 +158,12 @@ export function step(s, dt, ev = []) {
   // into the sheet
   for (const o of s.o) { if (o.s || o.gone || o.h || o.nc > 0 || o.vy > 1 || o.k === 'cake') continue; if (o.x < c.x0 - 1.1 - (has(s, 'long') ? 1.2 : 0) || o.x > c.x1 + 1.1 + (has(s, 'long') ? 1.2 : 0)) continue; const top = c.at(o.x), bot = o.y - R(o) * .92, cv = c.vy(o.x); if (bot > top + .1 || bot < top - (any ? .6 : 2.1) - R(o) * .3 || o.vy - cv > 1 || cv > 9 || (top > flat(s, o.x) + (J.id === 'moon' ? 12.5 : 9.2) && (any || cv > 1.5 || o.vy > -2))) continue;
     if (J.id === 'wedding') { stack(s, o, c, ev); continue; }
-    land(s, o, c, Math.min(34, Math.max(3, -(o.vy - Math.min(0, cv)))), ev); }
+    land(s, o, c, Math.min(34, Math.max(3, -(o.vy - Math.min(0, cv)) * (has(s, 'chute') ? 1.18 : 1))), ev); }
   // onto the grass
   for (const o of [...s.o]) if (!o.s && !o.gone && o.k !== 'cake' && o.y - R(o) < ground(s, o.x)) { const gy = ground(s, o.x); if (o.y - R(o) < gy - 1.4 && J.id === 'harbour' && o.y < gy) { o.x -= Math.sign(o.vx || 1) * .3; o.vx *= -.4; o.y += .5; } touch(s, o, ev, false); }
   s.o = s.o.filter((o) => !o.gone && o.y > -9);
   if (s.ph === 'play') { if (s.les >= 0) lesson(s, dt, ev); else JOB[J.id](s, dt, ev, c);
-    if (s.les < 0 && s.ph === 'play' && s.t > M.sun) { s.j.over += dt; if (s.j.over > 18) { s.j.over = 0; s.inv = 0; hurt(s, c.mid, c.my + 2, ev, 'dark'); } } }
+    if (s.les < 0 && s.ph === 'play' && s.t > sunOf(s) && !J.night) { s.j.over += dt; if (s.j.over > 18) { s.j.over = 0; s.inv = 0; hurt(s, c.mid, c.my + 2, ev, 'dark'); } } }
   return ev;
 }
 export const R = (o) => ITEMS[o.k].r;
@@ -163,10 +173,13 @@ function land(s, o, c, V, ev) {
   if (o.fresh) { o.fresh = 0; if (s.les === 4) s.ls.c = 1; ev.push(['caught', 'k' + o.i, { k: o.k, x: o.x, y: o.y }]); if (o.k === 'whale' || o.k === 'moon') tip(s, 10, o.x, o.y, ev, 'catch'); }
   ev.push(['land', 'c' + s.cn + '_' + o.i, { k: o.k, V, m, x: o.x, y: o.y, n: s.cn }]);
 }
+// a level throw comes down near the middle, wherever it lay in the sheet
+const homeOf = (s, c, x) => { const J = JOBS[s.job], md = J.scroll || J.id === 'farm' ? c.mid : c.mid * .65 + J.mid * .35; return lerp(x, md, .85); };
 function launch(s, c, inn, ev) {
-  const cr = s.cr, tog = together(cr), r = throwOf(s, cr.V, cr.m, cr.sn, tog, c.slope), g = G(s), T = r.v / g, n = inn.length; s.cr = null; s.st.throws++;
+  const cr = s.cr, tog = together(cr), r = throwOf(s, cr.V + (inn[0].k === 'moon' ? Math.min(8, s.j.ups * .5) : 0), cr.m, cr.sn, tog, c.slope), g = G(s), T = r.v / g, n = inn.length; s.cr = null; s.st.throws++;
   const sm = (cr.sn[0] || 0) - (cr.sn[1] || 0), side = c.L ? -1 : 1, crook = (cr.sn[0] !== null || cr.sn[1] !== null) && Math.abs(sm) > .3 ? sm * side * 1.3 : 0; // a lonely snap drifts towards the man who missed it
-  inn.forEach((o, i) => { o.s = 0; o.nc = .28; o.vy = r.v; o.th = r.th ? 1 : 0; const idx = i - (n - 1) / 2; o.hx = r.th || n < 2 ? 0 : idx * (R(o) * 2 + .9); const home = r.th ? 0 : clamp((c.mid + o.hx - o.x) / (2 * T) * .8, -2.5, 2.5); let sep = 0; if (n > 1 && !r.th) sep = clamp((idx * (R(o) * 2 + 3.4) - (o.x - c.mid)) / T, -5, 5); o.vx = r.vx + crook + (n > 1 && !r.th ? sep : home) + (r.th && n > 1 ? idx * .8 : 0); o.w = (ITEMS[o.k].live ? .4 : 1) * (-o.vx * .16 + (rnd(s) - .5) * 1.6); if (o.kick !== undefined) o.kick = 0; o.h0 = 0; });
+  if (inn[0].k === 'moon') s.j.ups++;
+  inn.forEach((o, i) => { o.s = 0; o.nc = .28; o.vy = r.v; o.th = r.th ? 1 : 0; const idx = i - (n - 1) / 2; o.ax = 0; o.vx = r.vx + crook + (r.th ? idx * .8 : 0); if (r.th) { const q = aimHelp(s, o.x, o.y, R(o), r.v, o.vx); o.vy = q.v; o.vx = q.vx; } if (!r.th) { const e = homeOf(s, c, o.x) + (n > 1 ? idx * (R(o) * 2 + .9) : 0); if (n < 2) o.vx += clamp((e - o.x) / (2 * T), -4, 4); else { const S = (o.x + e) / 2 * .2 + (c.mid * .8 + idx * (R(o) * 2 + 3.6)) , a = clamp((e - 2 * S + o.x) / (T * T), -9, 9); o.ax = a; o.vx += clamp((e - o.x) / (2 * T) - a * T, -9, 9); } } o.w = (ITEMS[o.k].live ? .4 : 1) * (-o.vx * .16 + (rnd(s) - .5) * 1.6); if (o.kick !== undefined) o.kick = 0; o.h0 = 0; });
   s.last = { n: cr.n, t: 0, V: cr.V, m: cr.m, sn: cr.sn, e: cr.e, md: cr.md, sl: c.slope, v: r.v, ids: inn.map((o) => o.i), x: c.mid, y: c.my, done: cr.done }; snapEvent(s, s.last, r.v, ev, 0);
 }
 function merge(s, a, b, up, ev) {
@@ -181,7 +194,7 @@ function touch(s, o, ev, belly) {
   o.gone = 1; ev.push(['break', 'b' + o.i, { k: o.k, x, y: gy, m: it.m }]); if (it.gold) { s.st.breaks++; return; } if (it.guest) s.j.lostG++; hurt(s, x, gy + 1, ev, it.live ? 'live' : 'break');
 }
 function kick(s, o, dt, ev) { // animals brace for half a second, then kick sideways, unless a man holds them
-  if (o.kick === 0 && o.vy < 7 && o.y > 7) { o.kick = 2; o.kt = .75; ev.push(['brace', 'r' + o.i + '_' + s.cn, { i: o.i, x: o.x, y: o.y }]); }
+  if (o.kick === 0 && !o.th && o.vy < 7 && o.y > 7) { o.kick = 2; o.kt = .75; ev.push(['brace', 'r' + o.i + '_' + s.cn, { i: o.i, x: o.x, y: o.y }]); }
   if (o.kick === 2) { o.kt -= dt; if (o.h) { o.kick = 1; o.vy = Math.max(o.vy, 2) + 3; ev.push(['calm', 'a' + o.i + '_' + s.cn, { x: o.x, y: o.y, k: o.k }]); tip(s, 3, o.x, o.y, ev, 'calm'); } else if (o.kt <= 0) { o.kick = 1; const d = rnd(s) < .5 ? -1 : 1; o.vx += d * 3.4; o.w = d * 5; o.th = 1; ev.push(['kick', 'e' + o.i + '_' + s.cn, { x: o.x, y: o.y, k: o.k, d }]); } }
 }
 const arc = (s, k, x, y, tx, T, e = {}) => { const g = G(s), o = newObj(s, k, x, y, (tx - x) / T, (4 - y) / T + g * T / 2, { free: 1, ...e }); s.o.at(-1).w = 2; return o; };
@@ -208,36 +221,37 @@ const JOB = {
     const top = chimTop(j.hp); for (const o of live) { if (o.s || o.hitT > s.t || o.x + R(o) < CHIM.x || o.x - R(o) > CHIM.x + CHIM.w || o.y - R(o) > top) continue; const d = DMG[o.k]; j.hp = Math.max(0, j.hp - d); o.hitT = s.t + .8; const side = o.x < CHIM.x + CHIM.w / 2 ? -1 : 1; o.x = side < 0 ? Math.min(o.x, CHIM.x - R(o) * .6) : o.x; s.hs = .04 + .012 * ITEMS[o.k].m; ev.push(['chim', 'w' + o.i + '_' + j.hp, { d, x: CHIM.x, y: Math.min(o.y, top), k: o.k, hp: j.hp, m: ITEMS[o.k].m }]); tip(s, HITTIP[o.k], o.x, o.y, ev, 'hit');
       if (j.hp <= 0) { j.greed = o.k === 'whale' ? 1 : 0; o.out = 1; o.th = 1; o.vx = 9; o.vy = 6; s.slow = 1.4; finishJob(s, ev, { k: o.k }); } else { o.vx = side * -1 * -Math.max(5, Math.abs(o.vx) * .7) * 1; o.vx = side < 0 ? -Math.max(5, Math.abs(o.vx) * .8) : Math.abs(o.vx); o.vy = Math.max(5.5, o.vy * .4 + 5); o.th = 0; o.w = 5; } }
   },
-  farm(s, dt, ev, c) { const j = s.j, live = s.o.filter((o) => !o.gone && !o.over); j.wt -= dt;
-    if (j.wt <= 0 && j.qi < j.q.length && live.length < (j.qi >= 4 ? 2 : 1)) { spawn(s, j.q[j.qi++], -18, 1.5, c.mid, 2, ev, { kick: 1 }); j.wt = j.qi === 4 ? 2.6 : 2.2; }
+  farm(s, dt, ev, c) { const j = s.j, J = JOBS[1], live = s.o.filter((o) => !o.gone && !o.over); j.wt -= dt;
+    if (j.wt <= 0 && j.qi < j.q.length && live.length < (j.qi >= 3 ? 2 : 1)) { spawn(s, j.q[j.qi++], -18, 1.5, c.mid, 2, ev, { kick: 1 }); j.wt = j.qi >= 3 ? 5 : 2.2; }
     for (const o of s.o) { if (o.s || o.gone || o.over) continue; const h = Math.abs(o.x - SPIRE.x) < 1.1 ? SPIRE.h : 0, body = o.x > SPIRE.x - 4.5 ? SPIRE.body : 0, low = o.y - R(o) * .8;
-      if (o.x + R(o) * .6 > SPIRE.x - .5 && o.x < SPIRE.x && low < SPIRE.h || o.x + R(o) > SPIRE.x - 4.4 && low < SPIRE.body) { if (o.vx > 0 || o.x > SPIRE.x - 4.4) { o.vx = -Math.max(3.5, Math.abs(o.vx) * .7); o.th = 0; o.free = 0; o.x -= .15; ev.push(['bong', 'g' + o.i + '_' + s.cn, { x: o.x + R(o), y: o.y, k: o.k }]); } }
+      if (o.x + R(o) * .6 > SPIRE.x - .5 && o.x < SPIRE.x && low < SPIRE.h || o.x + R(o) > SPIRE.x - 4.4 && low < SPIRE.body) { if (o.vx > 0 || o.vy < 0) { const T = (8 + Math.sqrt(64 + 2 * J.g * Math.max(0, o.y - 5))) / J.g; o.vy = 8; o.vx = Math.min(-2.5, (c.mid - o.x) / T); o.th = 0; o.ax = 0; o.x -= .15; o.w = 4; ev.push(['bong', 'g' + o.i + '_' + s.cn, { x: o.x + R(o), y: o.y, k: o.k }]); } }
       else if (o.x > SPIRE.x) { o.over = 1; o.th = 1; o.out = 1; o.kick = 1; o.vx = Math.max(4, o.vx); o.gk = .8; const m = low - SPIRE.h; ev.push(['over', 'v' + o.i, { x: o.x, y: o.y, k: o.k, m }]); tip(s, 6 + ITEMS[o.k].m * 2 + (m < 1 ? 12 : 0), o.x, o.y, ev, m < 1 ? 'whisker' : 'over'); } }
-    if (j.cock && s.o.some((o) => !o.s && o.y > 6)) s.men.forEach((m, i) => { if (m.hb && j.cock && Math.hypot(m.x - SPIRE.x, m.y - SPIRE.h - 1) < 2.4) { j.cock = 0; j.greed = 1; s.st.solo[i]++; ev.push(['gold', 'cock', { x: SPIRE.x, y: SPIRE.h + 1, who: i }]); tip(s, 40, SPIRE.x, SPIRE.h + 1, ev, 'gold'); } });
+    if (j.cock && s.o.some((o) => !o.s && o.y > 6)) s.men.forEach((m, i) => { if (m.hb && j.cock && Math.hypot(m.x - SPIRE.x, m.y - SPIRE.h - 1) < 2.8) { j.cock = 0; j.greed = 1; s.st.solo[i]++; ev.push(['gold', 'cock', { x: SPIRE.x, y: SPIRE.h + 1, who: i }]); tip(s, 40, SPIRE.x, SPIRE.h + 1, ev, 'gold'); } });
     if (j.qi >= j.q.length && !s.o.length) finishJob(s, ev, { n: j.home });
   },
-  harbour(s, dt, ev, c) { const j = s.j, live = s.o.filter((o) => !o.gone && !o.wet); j.wt -= dt; if (!live.length && j.wt <= 0) { if (j.home > 0) return finishJob(s, ev, { n: j.home, h: j.splash }); const m = c.mid; spawn(s, j.fresh ? 'calf' : 'bigwhale', m - 9, flat(s, m) + 6, m, 1.8, ev, { kick: 1 }); if (j.fresh) spawn(s, 'calf', m + 9, flat(s, m) + 6, m + 2, 2.2, ev, { kick: 1 }); j.fresh = 1; j.wt = 3; }
-    FISH.forEach(([x, y], i) => { if (!j.fish[i]) return; const fy = y + Math.sin(s.t * 1.3 + i) * .8; for (const o of live) if (Math.hypot(o.x - x, o.y - fy) < R(o) + 1.3) { j.fish[i] = 0; j.ate = (j.ate || 0) + 1; if (j.ate >= 4) j.greed = 1; ev.push(['fish', 'f' + i, { x, y: fy, n: j.ate }]); tip(s, 8 + 2 * j.ate, x, y, ev, 'fish'); return; } });
+  harbour(s, dt, ev, c) { const j = s.j, live = s.o.filter((o) => !o.gone && !o.wet); j.wt -= dt; if (!live.length && j.wt <= 0) { if (j.home > 0) return finishJob(s, ev, { n: j.home, h: j.splash }); const m = c.mid; spawn(s, 'bigwhale', m - 9, flat(s, m) + 8, m, 2.1, ev, { kick: 1 }); j.fresh = 1; j.wt = 3; }
+    FISH.forEach(([x, y], i) => { if (!j.fish[i]) return; const fy = y + Math.sin(s.t * 1.3 + i) * .8; for (const o of live) if (Math.hypot(o.x - x, o.y - fy) < R(o) + 1.3) { j.fish[i] = 0; j.ate = (j.ate || 0) + 1; if (j.ate >= 6) j.greed = 1; ev.push(['fish', 'f' + i, { x, y: fy, n: j.ate }]); tip(s, 8 + 2 * j.ate, x, y, ev, 'fish'); return; } });
   },
   wedding(s, dt, ev, c) { const j = s.j, cake = s.o.find((o) => o.k === 'cake' && !o.gone); j.wt -= dt; const M = MODE[s.mode];
     j.wc -= dt; if (j.wc <= 0) { if (j.gust) { j.gust = 0; j.wc = 5 + rnd(s) * 3; } else { j.gust = (rnd(s) < .5 ? -1 : 1) * (.7 + rnd(s) * .5) * M.wind; j.wc = 3.4; ev.push(['gust', 'y' + Math.round(s.t * 10), { d: Math.sign(j.gust) }]); } } j.wind += ((j.gust && j.wc < 2.4 ? j.gust : 0) - j.wind) * dt * 2.2;
-    const need = j.drops[j.di]; if (need && j.wt <= 0 && !s.o.some((o) => o.k === 'tier') && (need[1] === 1 || c.mid > need[0] - 9)) { const gold = need[1] === 2, x = gold ? need[0] : clamp(c.mid + (rnd(s) - .5) * 7, -6, 12); newObj(s, 'tier', x, 21, 0, -1, { free: 1, th: 1, gk: .32, gold: gold ? 1 : 0, w: .2, dl: 1.6 }); ev.push(['spawn', 'n' + s.id, { k: 'tier', x, y: 21, gold }]); j.di++; j.wt = 3; }
+    const need = j.drops[j.di]; if (need && j.wt <= 0 && !s.o.some((o) => o.k === 'tier') && (need[1] === 1 || c.mid > need[0] - 6)) { const gold = need[1] === 2, x = gold ? need[0] : clamp(c.mid + (rnd(s) - .5) * 7, -6, TABLE.x); newObj(s, 'tier', x, 21, 0, -1, { free: 1, th: 1, gk: .32, gold: gold ? 1 : 0, w: .2, dl: 1.6 }); ev.push(['spawn', 'n' + s.id, { k: 'tier', x, y: 21, gold }]); j.di++; j.wt = 3; }
     if (!cake && j.di >= 3 && !s.o.length && j.wt <= 0 && j.n === 0) { j.di = Math.max(0, j.di - 1); j.drops.splice(j.di, 0, [0, 1]); j.wt = 1; }
     if (!cake) return; cake.age += 0; const acc = clamp((c.mid - (j.lm ?? c.mid)) / dt, -14, 14); j.mv = lerp(j.mv || 0, acc, Math.min(1, dt * 5)); j.lm = c.mid; const n = j.n, x = lerp(c.x0, c.x1, .5), T2 = tension(c);
     cake.d = lerp(cake.d, (.5 + n * .22) * (1.4 - T2 * .7), Math.min(1, dt * 8)); cake.x = x; cake.y = c.my - cake.d; cake.s = 1;
-    const wob = Math.abs(cake.a) < .035 ? 0 : cake.a, pull = -(clamp(c.slope, -1, 1)) * 5.2; cake.w += (wob * (.7 + n * .24) + pull + j.wind * (.32 + n * .09) - clamp(j.mv, -9, 9) * .05 - cake.w * 1.9) * dt; cake.a += cake.w * dt;
+    const wob = Math.abs(cake.a) < .035 ? 0 : cake.a, pull = -(clamp(c.slope, -1, 1)) * 4; cake.w += (wob * (.35 + n * .17) + pull + j.wind * (.24 + n * .07) - clamp(j.mv, -9, 9) * .035 - cake.w * 2.3) * dt; cake.a += cake.w * dt;
     if (cake.y < ground(s, x) + .05 && c.mid < TABLE.x - 4) { ev.push(['thud', 'uc' + Math.round(s.t), { k: 'cake', x, y: 0, m: 4 }]); cake.a += .5 * Math.sign(cake.a || 1); }
-    if (Math.abs(cake.a) > .62) { const d = Math.sign(cake.a), top = cake.y + 1 + n * 1.25; j.n--; const gold = j.gs?.pop() || 0; newObj(s, 'tier', x + Math.sin(cake.a) * n * 1.2 + d, top, d * 2.6, 5.5, { free: 1, th: 1, gk: .6, nc: .5, gold, w: -d * 2 }); cake.a *= .15; cake.w = -d * .3; ev.push(['slip', 'j' + s.id, { x, y: top, d }]); if (j.n <= 0) cake.gone = 1; }
+    if (j.n === 1) cake.a = clamp(cake.a, -.5, .5); if (Math.abs(cake.a) > .6) { const d = Math.sign(cake.a), top = cake.y + 1 + n * 1.25; j.n--; const gold = j.gs?.pop() || 0; newObj(s, 'tier', x + Math.sin(cake.a) * n * 1.2 + d, top, d * 2.2, 7.4, { free: 1, th: 1, gk: .5, nc: .5, gold, w: -d * 2 }); cake.a *= .15; cake.w = -d * .3; ev.push(['slip', 'j' + s.id, { x, y: top, d }]); if (j.n <= 0) cake.gone = 1; }
     if (j.n > 0 && c.mid > TABLE.x - 3.4 && c.mid < TABLE.x + 3.4) { j.near = 1; if (cake.y < TABLE.h + 1.1) { const g = (j.gs || []).filter(Boolean).length; j.greed = g >= 2 ? 1 : 0; tip(s, 12 * j.n + 15 * g, x, cake.y + 3, ev, 'cake'); cake.x = TABLE.x; cake.y = TABLE.h; cake.a = 0; cake.put = 1; finishJob(s, ev, { n: j.n }); } }
   },
-  hotel(s, dt, ev, c) { const j = s.j, live = s.o.filter((o) => !o.gone); j.wt -= dt; const done = 16 - j.left;
+  hotel(s, dt, ev, c) { const j = s.j, live = s.o.filter((o) => !o.gone); j.wt -= dt; const done = 22 - j.left;
     if (j.warn && (j.warn.t -= dt) <= 0) { const w = j.warn; j.warn = null; newObj(s, w.k, w.x, w.y, (rnd(s) - .5) * 1.2, 3.5, { free: 1, th: 1, w: (rnd(s) - .5) * 4, gk: .62 }); ev.push(['spawn', 'n' + s.id, { k: w.k, x: w.x, y: w.y }]); }
-    if (!j.warn && j.wt <= 0 && j.left > 0 && live.length < 4) { const gold = done > 2 && done % 4 === 3 && j.lg !== done; if (gold) j.lg = done; else j.left--; const pool = ['cat', 'porter', 'goosey', 'porter', 'cat'], gd = ['teapot', 'jukebox', 'grand']; const k = gold ? gd[(done >> 2) % 3] : pool[Math.floor(rnd(s) * 5)]; j.warn = { k, x: [-5.4, -1.8, 1.8, 5.4][Math.floor(rnd(s) * 4)], y: [12.2, 16, 19.8][Math.floor(rnd(s) * 3)], t: 1.15 }; j.wt = gold ? 1.9 : Math.max(2.5, 5.6 - done * .22) * (s.mode === 'nasty' ? .85 : s.mode === 'relaxed' ? 1.2 : 1); ev.push(['help', 'p' + s.id + '_' + j.left + gold, { ...j.warn }]); }
+    if (!j.warn && j.wt <= 0 && j.left > 0 && live.length < 4) { const gold = done > 2 && done % 4 === 3 && j.lg !== done; if (gold) j.lg = done; else j.left--; const pool = ['cat', 'porter', 'goosey', 'porter', 'cat'], gd = ['teapot', 'jukebox', 'grand']; const k = gold ? gd[(done >> 2) % 3] : pool[Math.floor(rnd(s) * 5)]; j.warn = { k, x: [-5.4, -1.8, 1.8, 5.4][Math.floor(rnd(s) * 4)], y: [12.2, 16, 19.8][Math.floor(rnd(s) * 3)], t: 1.15 }; j.wt = gold ? 1.9 : Math.max(2.2, 5.2 - done * .17) * (s.mode === 'nasty' ? .85 : s.mode === 'relaxed' ? 1.2 : 1); ev.push(['help', 'p' + s.id + '_' + j.left + gold, { ...j.warn }]); }
     if (j.left <= 0 && !j.warn && !live.length) { j.greed = (j.gold || 0) >= 2 ? 1 : 0; finishJob(s, ev, { n: j.saved }); }
   },
   moon(s, dt, ev, c) { const j = s.j, live = s.o.filter((o) => !o.gone); j.wt -= dt; const mass = live.reduce((a, o) => a + ({ quarter: 1, half: 2, moon: 4 }[o.k] || 0), 0);
-    if (mass < 4 && j.wt <= 0 && live.length < 3) { const x = [-9, 9, -5, 5][j.n++ % 4]; newObj(s, 'quarter', clamp(c.mid + x * .55, -14, 14), 30, 0, -2, { free: 1, gk: .5, w: 1 }); ev.push(['spawn', 'n' + s.id, { k: 'quarter', x, y: 30 }]); j.wt = 4.2; }
-    const m = live.find((o) => o.k === 'moon'); if (m && !m.s && m.y > SKY) { m.out = 1; m.gone = 1; j.greed = j.greed || 0; tip(s, 100, m.x, m.y, ev, 'moon'); finishJob(s, ev, { k: 'moon' }); return; }
+    const up = live.find((o) => !o.s && !o.h), li = up ? landIn(s, up) : 0;
+    if (mass < 4 && j.wt <= 0 && live.length < 3 && (!live.length || li > 3.1 && li < 3.8 || j.wt < -7)) { const x = [-9, 9, -5, 5][j.n++ % 4]; newObj(s, 'quarter', clamp(c.mid + x * .55, -14, 14), 30, 0, -2, { free: 1, gk: .5, w: 1 }); ev.push(['spawn', 'n' + s.id, { k: 'quarter', x, y: 30 }]); j.wt = 4.2; }
+    const m = live.find((o) => o.k === 'moon'); if (m && !m.s && m.y > SKY && j.ups >= 2) { m.out = 1; m.gone = 1; j.greed = j.greed || 0; tip(s, 100, m.x, m.y, ev, 'moon'); finishJob(s, ev, { k: 'moon' }); return; }
     j.sc -= dt; if (!j.star && j.sc <= 0) { const d = rnd(s) < .5 ? 1 : -1; j.star = { x: -d * 20, y: 13 + rnd(s) * 6, vx: d * 6.5, vy: 1.2 }; ev.push(['star', 'st' + Math.round(s.t), {}]); } if (j.star) { const q = j.star; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= .35 * dt; s.men.forEach((a, i) => { if (j.star && a.hb && Math.hypot(a.x - q.x, a.y - q.y) < 2.6) { s.st.solo[i]++; j.ns = (j.ns || 0) + 1; if (j.ns >= 2) j.greed = 1; ev.push(['gold', 'sg' + j.ns, { x: q.x, y: q.y, who: i }]); tip(s, 20, q.x, q.y, ev, 'star'); j.star = null; j.sc = 9; } }); if (j.star && Math.abs(q.x) > 24) { j.star = null; j.sc = 8; } }
   },
 };
@@ -257,11 +271,11 @@ export function skipTo(s, job) { s.job = job; s.les = -1; startJob(s); }
 
 // What a player may ask the host for
 export function act(s, me, a, ev = []) {
-  if (a.a === 'ok' && s.ph === 'intro') s.ok[me] = 1; if (a.a === 'vote' && s.ph === 'pick' && a.i >= 0 && a.i < s.picks.length) s.vote[me] = a.i; if (a.a === 'skip') skipLesson(s, ev);
+  if (a.a === 'ff') (s.ff ??= [0, 0])[me] = a.on ? 1 : 0; if (a.a === 'ok' && s.ph === 'intro') s.ok[me] = 1; if (a.a === 'vote' && s.ph === 'pick' && a.i >= 0 && a.i < s.picks.length) s.vote[me] = a.i; if (a.a === 'skip') skipLesson(s, ev);
   if (a.a === 'ok' && s.ph === 'done' && s.pt > 1.6) { s.ok[me] = 1; if (s.ok[0] && s.ok[1]) { s.pt = 99; } } return ev;
 }
 // Where the load in the sheet will go if both snap well (guess) or as things stand. Returns points for the faint arc.
 export function arcOf(s, c, q = null) {
-  if (!s.cr) return null; const cr = s.cr, sn = q === null ? cr.sn : [cr.sn[0] ?? q, cr.sn[1] ?? q], r = throwOf(s, cr.V, cr.m, sn, false, c.slope), g = G(s), inn = inSheet(s); if (!inn.length) return null; const x0 = inn.length === 1 ? inn[0].x : c.mid, y0 = lerp(c.my, c.at(x0), .5), rr = Math.max(...inn.map(R)), pts = []; const home = r.th ? 0 : clamp((c.mid - x0) / (2 * r.v / g) * .8, -2.5, 2.5);
+  if (!s.cr) return null; const cr = s.cr, sn = q === null ? cr.sn : [cr.sn[0] ?? q, cr.sn[1] ?? q], r = throwOf(s, cr.V, cr.m, sn, false, c.slope), g = G(s), inn = inSheet(s); if (!inn.length) return null; const x0 = inn.length === 1 ? inn[0].x : c.mid, y0 = lerp(c.my, c.at(x0), .5), rr = Math.max(...inn.map(R)), pts = []; if (r.th) Object.assign(r, aimHelp(s, x0, y0 + rr, rr, r.v, r.vx)); const home = r.th ? 0 : clamp((homeOf(s, c, x0) - x0) / (2 * r.v / g), -4, 4);
   for (let t = 0; t < 7; t += .09) { const x = x0 + (r.vx + home) * t, y = y0 + rr + r.v * t - g * t * t / 2; pts.push([x, y]); if (y < ground(s, x) + rr || t > .3 && y < c.my + rr && Math.abs(x - c.mid) < c.dx / 2 && !r.th) break; } return { pts, th: r.th, v: r.v, r: rr };
 }

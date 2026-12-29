@@ -1,0 +1,3 @@
+// node tools/pairs.mjs out.jpg width shot1 shot2...   One row per shot name (without _host.jpg): host left, guest right
+import sharp from 'sharp'; import fs from 'node:fs'; const [out, w, ...n] = process.argv.slice(2), W = +w, H = Math.round(W * 9 / 16); const c = []; for (let i = 0; i < n.length; i++) for (const [j, r] of ['host', 'guest'].entries()) { const f = `shots/${n[i]}_${r}.jpg`; if (fs.existsSync(f)) c.push({ input: await sharp(f).resize(W, H, { fit: 'fill' }).toBuffer(), left: j * (W + 6), top: i * (H + 6) }); }
+await sharp({ create: { width: 2 * W + 6, height: n.length * (H + 6), channels: 3, background: '#f0f' } }).composite(c).jpeg({ quality: 84 }).toFile(out);

@@ -1,1 +1,0 @@
-import fs from 'node:fs'; export const ed=(f,...r)=>{ let s=fs.readFileSync(f,'utf8'); for(const [a,b] of r){ if(!s.includes(a)) console.log('NOT FOUND in',f,':',a.slice(0,80)); s=s.replace(a,()=>b); } fs.writeFileSync(f,s); };

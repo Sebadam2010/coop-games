@@ -3,9 +3,9 @@ import { deck, card, rankOf, suitOf, evaluate } from '../../kit/cards.js';
 export { evaluate, rankOf, suitOf, card };
 
 export const BOSSES = [
-  { id: 'pit', model: 'boss_pit', name: 'THE PIT BOSS', rule: 'He grabs the best card he can SEE, even off your mats.', short: 10, long: 16, first: 6, gap: 6, pull: 1.6, bank: 600, stake: [50, 100], col: '#ff5a3c' },
-  { id: 'lady', model: 'boss_lady', name: 'THE BLIND LADY', rule: 'She cannot see. She grabs the card that MOVED the most.', short: 9, long: 15, first: 5.4, gap: 6, pull: 1.4, bank: 1400, stake: [100, 200], col: '#3ddc97' },
-  { id: 'magic', model: 'boss_magician', name: 'THE MAGICIAN', rule: 'He swaps one of your cards in the dark. Follow the purple sparks!', short: 9, long: 15, first: 5.6, gap: 5.8, pull: 1.25, extra: 1, bank: 3200, stake: [200, 400], col: '#b36bff' },
+  { id: 'pit', model: 'boss_pit', name: 'THE PIT BOSS', rule: 'He grabs the best card you LIGHT, even off your mats if the flame is over them.', short: 10, long: 16, first: 6, gap: 6, pull: 1.6, bank: 600, stake: [50, 100], col: '#ff5a3c' },
+  { id: 'lady', model: 'boss_lady', name: 'THE BLIND LADY', rule: 'She cannot see. She grabs the card that MOVED the most.', short: 9, long: 15, first: 5.4, gap: 6, pull: 1.4, extra: 1, bank: 1400, stake: [100, 200], col: '#3ddc97' },
+  { id: 'magic', model: 'boss_magician', name: 'THE MAGICIAN', rule: 'He swaps one of your cards in the dark. Follow the purple sparks!', short: 9, long: 15, first: 5.6, gap: 5.8, pull: 1.25, extra: 2, bank: 3400, stake: [200, 400], col: '#b36bff' },
 ];
 export const TRICKS = {
   rubber: { name: 'Rubber hand', good: 'Press E in the dark: his next grab takes a fake hand. Once per dark.', bad: 'Every dark is 2 seconds shorter.', icon: '🧤' },
@@ -20,7 +20,7 @@ export const START_BANK = 600, R_LIGHT = 2.0, R_CUP = 1.0, CW = 1.2, CH = 1.68;
 export const LOOSE = 0, FIST = 3, BOSS = 20, MAT = 30, BOARD = 100;
 export const isMat = (a) => a >= MAT && a < MAT + 10, matOf = (a) => (a - MAT) / 5 | 0, slotOf = (a) => (a - MAT) % 5;
 const SX = [[-4.15, -2.75, -5.36], [2.75, 4.15, 5.36]];
-export function posOf(at) { if (at >= BOARD) return [-3 + (at - BOARD) * 1.5, -2.35]; if (isMat(at)) return [SX[matOf(at)][slotOf(at)], slotOf(at) === 2 ? 2.45 : 3.55]; if (at >= BOSS) { const i = at - BOSS; return i < 2 ? [-.72 + i * 1.44, -4.45] : [2.35 + (i - 2) * 1.34, -4.35]; } return [0, .6]; }
+export function posOf(at) { if (at >= BOARD) return [-3 + (at - BOARD) * 1.5, -2.35]; if (isMat(at)) return [SX[matOf(at)][slotOf(at)], slotOf(at) === 2 ? 2.45 : 3.55]; if (at >= BOSS) { const i = at - BOSS; return [-1.9 + i * 1.27, -4.45]; } return [0, .6]; }
 export const AREA = { x: 5.7, z0: -.55, z1: 1.75 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
@@ -159,7 +159,7 @@ export class Game {
     const s = this.s, loose = s.cs.filter((k) => k.at === LOOSE), top = (a, f) => a.reduce((b, k) => !b || f(k) > f(b) ? k : b, null), like = (k) => bossLikes(s, k.c);
     if (s.rub === 1) return { rub: 1 };
     if (this.B.id === 'lady') { const m = top(s.cs.filter((k) => k.at === LOOSE || k.at === 1 || k.at === 2), (k) => k.noise); return m && m.noise > .35 ? m : top(loose, like); }
-    const lit = s.cs.filter((k) => (k.at === LOOSE || this.B.id === 'pit' && !s.tut && isMat(k.at)) && this.lit(k)); return top(lit, like) || top(loose, like);
+    const lit = s.cs.filter((k) => (k.at === LOOSE || this.B.id === 'pit' && !s.tut && isMat(k.at) && dist(k.x, k.z, this.l.x, this.l.z) < 1.25) && this.lit(k)) /* mats count only when the flame is right over them */; return top(lit, like) || top(loose, like);
   }
   fav() { return this.s.cs.filter((k) => k.at === LOOSE).reduce((b, k) => !b || bossLikes(this.s, k.c) > bossLikes(this.s, b.c) ? k : b, null); }
   p_dark(dt) {

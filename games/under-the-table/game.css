@@ -25,3 +25,5 @@
 #big div,#card{will-change:transform}
 #coach.lo{top:14px;bottom:auto;max-width:min(640px,48%)}#big.top{top:30%}
 #ui.low #card{top:31%;padding:14px 30px;zoom:.86}
+
+#ctags{position:fixed;inset:0;z-index:8;pointer-events:none}.ctag{transition:transform .09s linear;position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;gap:.12em;background:#fffaf0;border:3px solid var(--gold);border-radius:.38em;box-shadow:0 4px 14px #000c;line-height:1}.ctag b{font:400 1em/1 Bungee}.ctag i{font:400 1.1em/1 "Segoe UI Symbol",Arial;font-style:normal}.ctag s{position:absolute;left:50%;top:50%;z-index:-1;transform-origin:0 50%;background:var(--gold);border-radius:9px}

@@ -4,8 +4,8 @@
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k;
 export const MODE = {
   // ask: how much work a job is; tea: what the first fresh cup costs in tips, each next one costs more; clean: a job with nothing broken earns a cup
-  relaxed: { cups: 5, sun: 330, win: 1.45, keep: .9, wind: .85, ask: 1.2, tea: 1200, clean: 1 },
-  normal: { cups: 4, sun: 280, win: 1.12, keep: .88, wind: 1, ask: 1.7, tea: 900, clean: 1 },
+  relaxed: { cups: 5, sun: 330, win: 1.45, keep: .9, wind: .85, ask: 1.35, tea: 1500, clean: 1 },
+  normal: { cups: 4, sun: 280, win: 1.12, keep: .88, wind: 1, ask: 1.8, tea: 950, clean: 1 },
   nasty: { cups: 3, sun: 240, win: .85, keep: .87, wind: 1.35, ask: 2, tea: 900, clean: 0 },
 };
 // r radius, m weight, up what two of them become, dn what it splits into on the grass

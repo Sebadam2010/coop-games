@@ -3,7 +3,8 @@
 // host / guest are Playwright pages. shot('name') saves shots/<game>_name_host.jpg and _guest.jpg. Fails on any page error.
 import { chromium } from 'playwright-core'; import fs from 'node:fs'; import { server } from './serve.mjs'; import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..'), LOCK = path.join(ROOT, 'tools/.browser.lock'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function lock() { for (let i = 0; ; i++) { try { fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); return; } catch { try { const pid = +fs.readFileSync(LOCK, 'utf8'); if (pid) try { process.kill(pid, 0); } catch { fs.unlinkSync(LOCK); continue; } } catch {} if (i === 0) console.log('waiting for the browser slot...'); await sleep(700); } } }
+export const unlock = () => { try { fs.unlinkSync(LOCK); } catch {} };
+export async function lock() { for (let i = 0; ; i++) { try { fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); return; } catch { try { const pid = +fs.readFileSync(LOCK, 'utf8'); if (pid) try { process.kill(pid, 0); } catch { fs.unlinkSync(LOCK); continue; } } catch {} if (i === 0) console.log('waiting for the browser slot...'); await sleep(700); } } }
 export async function duo(game, fn, { lag = 80, max = 60, w = 1120, h = 630, query = '' } = {}) {
   await lock(); const errs = []; let b, ok = false; const t0 = Date.now();
   try { await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}/games/${game}/`; b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });

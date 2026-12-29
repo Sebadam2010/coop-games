@@ -46,7 +46,10 @@ export class Net {
   _dial() { if (this.connected || !this.peer || this.peer.destroyed) return; const id = this._id(this.code); for (const label of ['rel', 'fast']) this._wire(this.peer.connect(id, { label, reliable: label === 'rel', serialization: 'json' })); clearTimeout(this._re); this._re = setTimeout(() => { if (!this.connected) this._dial(); }, 7000); }
   _wire(c) {
     const slot = c.label; (this.c ??= {});
-    c.on('open', () => { this.c[slot]?.close?.(); this.c[slot] = c; this._tx = (m, f) => { const k = f && this.c.fast?.open ? this.c.fast : this.c.rel; if (!k?.open) return; if (f && k.dataChannel?.bufferedAmount > 60000) return; k.send(m); }; if (this.c.rel?.open && this.c.fast?.open) this._open(); });
+    c.on('open', () => {
+      // A refreshed partner arrives on new channels while the old ones may still look open: drop both old ones and start clean, or packet numbers restart and get ignored.
+      const old = this.c[slot]; if (old && old !== c) { for (const k of ['rel', 'fast']) { const o = this.c[k]; if (o && (k === slot || o.peer !== c.peer || o.open === false)) { this.c[k] = null; try { o.close(); } catch {} } } if (this.connected) { this.connected = false; clearInterval(this._pi); this.emit('@close'); } }
+      this.c[slot] = c; this._tx = (m, f) => { const k = f && this.c.fast?.open ? this.c.fast : this.c.rel; if (!k?.open) return; if (f && k.dataChannel?.bufferedAmount > 60000) return; k.send(m); }; if (this.c.rel?.open && this.c.fast?.open && this.c.rel.peer === this.c.fast.peer) this._open(); });
     c.on('data', (m) => this._rx(m)); c.on('close', () => { if (this.c[slot] === c) this._close(); }); c.on('error', () => {});
   }
 }

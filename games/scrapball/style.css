@@ -17,3 +17,4 @@
 #edge{position:fixed;inset:0;z-index:15;pointer-events:none;box-shadow:inset 0 0 140px 30px #ff2030;opacity:0}
 #hudmini{z-index:50}
 #skip[hidden]{display:none}#strip b{margin:0 2px}
+.ic{width:66px;height:66px;display:block;margin:0 auto 10px}.up{min-height:236px;text-align:center}

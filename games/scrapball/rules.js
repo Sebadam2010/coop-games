@@ -7,7 +7,7 @@ export const sizeOf = (mass) => Math.max(1, Math.floor(mass + 1e-6));
 export const has = (S, u) => S.ups.includes(u);
 
 // Robot types: 0 grunt, 1 shield, 2 runner (thief), 3 magnet
-export const RSPD = [2.3, 1.9, 5.2, 1.5], RWORTH = [1, 2, 1.5, 3];
+export const RSPD = [2.7, 2.1, 5.2, 1.6], RWORTH = [1, 2, 1.5, 3];
 export const UPS = {
   hungry: ['Hungry ball', 'Robots add a third more scrap to the ball.'],
   hands: ['Easy hands', 'The time to let go is 40% longer.'],

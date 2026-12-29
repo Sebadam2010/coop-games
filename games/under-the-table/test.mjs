@@ -1,6 +1,6 @@
 // node games/under-the-table/test.mjs [lesson|boss|tables|show|end|refresh]
 import { duo } from '../../tools/duo.mjs'; const what = process.argv[2] || 'lesson';
-const S = (p) => p.evaluate(() => __game.state()), until = (p, f, a, t = 15000) => p.waitForFunction(f, a, { timeout: t, polling: 60 });
+const S = (p) => p.evaluate(() => __game.state()), until = (p, f, a, t = 15000) => p.waitForFunction(f, a, { timeout: t, polling: 60 }).catch(async (e) => { const s = await S(p); throw new Error(`${String(f).slice(0, 90)} (${a}): stuck in phase ${s.phase}, table ${s.table}, t ${s.t}, clock ${s.clock}, me ${await p.evaluate(() => __game.me)}, connected ${await p.evaluate(() => __net.connected)}`); });
 export async function duckDown(p) { await p.bringToFront(); await p.keyboard.down('Space'); await until(p, () => __game.low() && __game.state().duck[__game.me]); await p.waitForTimeout(420); }
 export async function sitUp(p) { await p.bringToFront(); await p.keyboard.up('Space'); await until(p, () => !__game.low()); }
 export async function flick(p, c, shotName) { await p.bringToFront(); const a = await p.evaluate((c) => __game.card(c), c), h = await p.evaluate(() => { const b = __game.shoe(); return b; }); const x = a.x, y = a.y; await p.mouse.move(x, y); await p.mouse.down(); const dx = (h.x - x) * -.42, dy = innerH * .2; await p.mouse.move(x + dx * .5, y + dy * .5, { steps: 4 }); await p.mouse.move(x + dx, y + dy, { steps: 6 }); if (shotName) { await p.waitForTimeout(160); await shotName(); } await p.mouse.up(); }
@@ -38,4 +38,4 @@ await duo('under-the-table', async ({ host, guest, shot, wait, log }) => {
     await phase(host, 'play'); await guest.reload(); await wait(300); await host.evaluate(() => __net._close()); /* local test transport never notices a reload */ await until(guest, () => window.__game?.ok() && __game.state().phase === 'play', null, 25000); const a = await S(host), b = await S(guest); log('after refresh same hand', JSON.stringify(a.hands) === JSON.stringify(b.hands)); await duckDown(guest); await flick(guest, b.hands[1][0]); await until(host, () => __game.state().stats.flicks[1] === 1); await wait(900); await shot('r1'); log('guest can still play');
   }
   const fps = (p) => p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t > 1500 ? r(Math.round(n / 1.5)) : requestAnimationFrame(f); }; f(); })); await host.bringToFront(); log('frames per second (host page in front)', await fps(host));
-}, { lag: 80, max: 75, ...(process.env.BIG ? { w: 1920, h: 1080 } : {}) });
+}, { lag: +(process.env.LAG || 80), max: 75, ...(process.env.BIG ? { w: 1920, h: 1080 } : {}) });

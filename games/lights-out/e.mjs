@@ -1,2 +1,3 @@
 import { ed } from './ed.mjs';
-ed('test-more.mjs',["await guest.reload(); await wait(11000);","await guest.reload(); for (let i = 0; i < 12; i++) { await wait(1500); console.log(i, await guest.evaluate(() => [window.__net?.connected, document.querySelector('.st')?.textContent, document.querySelector('#lobby')?.dataset.load, !!window.__game].join('|')), await host.evaluate(() => [__net.connected, __game.state().phase, __game.state().t].join('|'))); }"]);
+ed('view.js',["this.delay -= dt; if (this.delay > 0) return;","this.delay -= dt; if (this.delay > 0) { this.g.visible = false; return; }"]);
+ed('main.js',["<button class=\"btn alt\" data-a=\"play\" data-v=\"0\">","<button class=\"btn ${o.win < .25 ? '' : 'alt'}\" data-a=\"play\" data-v=\"0\">"],["<button class=\"btn\" data-a=\"play\" data-v=\"1\">","<button class=\"btn ${o.win < .25 ? 'alt' : ''}\" data-a=\"play\" data-v=\"1\">"]);

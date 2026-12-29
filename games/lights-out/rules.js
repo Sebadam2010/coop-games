@@ -3,9 +3,9 @@ import { deck, card, rankOf, suitOf, evaluate } from '../../kit/cards.js';
 export { evaluate, rankOf, suitOf, card };
 
 export const BOSSES = [
-  { id: 'pit', model: 'boss_pit', name: 'THE PIT BOSS', rule: 'He grabs the best card he can SEE, even off your mats.', short: 9, long: 15, first: 5.4, gap: 6, pull: 1.6, bank: 600, stake: [50, 100], col: '#ff5a3c' },
-  { id: 'lady', model: 'boss_lady', name: 'THE BLIND LADY', rule: 'She cannot see. She grabs the card that MOVED the most.', short: 8.5, long: 14.5, first: 5.2, gap: 6, pull: 1.4, bank: 1400, stake: [100, 200], col: '#3ddc97' },
-  { id: 'magic', model: 'boss_magician', name: 'THE MAGICIAN', rule: 'He swaps one of your cards in the dark. Follow the purple sparks!', short: 8.5, long: 14.5, first: 5.4, gap: 5.8, pull: 1.25, extra: 1, bank: 3200, stake: [200, 400], col: '#b36bff' },
+  { id: 'pit', model: 'boss_pit', name: 'THE PIT BOSS', rule: 'He grabs the best card he can SEE, even off your mats.', short: 10, long: 16, first: 6, gap: 6, pull: 1.6, bank: 600, stake: [50, 100], col: '#ff5a3c' },
+  { id: 'lady', model: 'boss_lady', name: 'THE BLIND LADY', rule: 'She cannot see. She grabs the card that MOVED the most.', short: 9, long: 15, first: 5.4, gap: 6, pull: 1.4, bank: 1400, stake: [100, 200], col: '#3ddc97' },
+  { id: 'magic', model: 'boss_magician', name: 'THE MAGICIAN', rule: 'He swaps one of your cards in the dark. Follow the purple sparks!', short: 9, long: 15, first: 5.6, gap: 5.8, pull: 1.25, extra: 1, bank: 3200, stake: [200, 400], col: '#b36bff' },
 ];
 export const TRICKS = {
   rubber: { name: 'Rubber hand', good: 'Press E in the dark: his next grab takes a fake hand. Once per dark.', bad: 'Every dark is 1 second shorter.', icon: '🧤' },
@@ -19,8 +19,8 @@ export const START_BANK = 600, R_LIGHT = 2.0, R_CUP = 1.0, CW = 1.2, CH = 1.68;
 // Places a card can be ("at"): 0 loose, 1/2 held by player 0/1, 3 in the boss's fist, 20+i boss card, 30+5p+s mat slot, 100+i board, -1 gone
 export const LOOSE = 0, FIST = 3, BOSS = 20, MAT = 30, BOARD = 100;
 export const isMat = (a) => a >= MAT && a < MAT + 10, matOf = (a) => (a - MAT) / 5 | 0, slotOf = (a) => (a - MAT) % 5;
-const SX = [[-4.15, -2.75, -5.55], [2.75, 4.15, 5.55]];
-export function posOf(at) { if (at >= BOARD) return [-3 + (at - BOARD) * 1.5, -2.35]; if (isMat(at)) return [SX[matOf(at)][slotOf(at)], 3.55]; if (at >= BOSS) { const i = at - BOSS; return i < 2 ? [-.72 + i * 1.44, -4.45] : [2.35 + (i - 2) * 1.34, -4.35]; } return [0, .6]; }
+const SX = [[-4.15, -2.75, -5.36], [2.75, 4.15, 5.36]];
+export function posOf(at) { if (at >= BOARD) return [-3 + (at - BOARD) * 1.5, -2.35]; if (isMat(at)) return [SX[matOf(at)][slotOf(at)], slotOf(at) === 2 ? 2.45 : 3.55]; if (at >= BOSS) { const i = at - BOSS; return i < 2 ? [-.72 + i * 1.44, -4.45] : [2.35 + (i - 2) * 1.34, -4.35]; } return [0, .6]; }
 export const AREA = { x: 5.7, z0: -.55, z1: 1.75 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
@@ -140,9 +140,9 @@ export class Game {
     this.grabs = s.tut ? [] : [B.first, ...(s.long ? [B.first + B.gap] : [])]; this.swaps = B.id === 'magic' ? s.long ? [1.7, 8.2] : [1.7] : []; this.arm.st = 0; s.warned = 0; this.lastSteal = null; for (const k of s.cs) k.noise = 0; this.go('dark', s.tut ? 999 : T); this.emit('dark', {});
   }
   phys(dt) {
-    const s = this.s, fr = Math.exp(-(s.tricks.includes('grease') ? 1.9 : 3.4) * dt), L = s.cs.filter((k) => k.at === LOOSE), wall = Math.min(1, dt * 14);
+    const s = this.s, fr = Math.exp(-(s.tricks.includes('grease') ? 1.9 : 3.4) * dt), L = s.cs.filter((k) => k.at === LOOSE), wall = Math.min(1, dt * 14), W = slotCount(s) > 2 ? 4.5 : AREA.x;
     for (const k of L) { k.x += k.vx * dt; k.z += k.vz * dt; k.r += k.vr * dt; k.vx *= fr; k.vz *= fr; k.vr *= fr; if (Math.abs(k.vr) < .6) k.r += (Math.round(k.r / 6.2832) * 6.2832 - k.r) * Math.min(1, dt * 4); const v = Math.hypot(k.vx, k.vz); if (v > 1.5) k.noise += v * dt;
-      if (k.x < -AREA.x) { k.x += (-AREA.x - k.x) * wall; k.vx = Math.abs(k.vx) * .5; } if (k.x > AREA.x) { k.x += (AREA.x - k.x) * wall; k.vx = -Math.abs(k.vx) * .5; } if (k.z < AREA.z0) { k.z += (AREA.z0 - k.z) * wall; k.vz = Math.abs(k.vz) * .5; } if (k.z > AREA.z1) { k.z += (AREA.z1 - k.z) * wall; k.vz = -Math.abs(k.vz) * .5; } }
+      if (k.x < -W) { k.x += (-W - k.x) * wall; k.vx = Math.abs(k.vx) * .5; } if (k.x > W) { k.x += (W - k.x) * wall; k.vx = -Math.abs(k.vx) * .5; } if (k.z < AREA.z0) { k.z += (AREA.z0 - k.z) * wall; k.vz = Math.abs(k.vz) * .5; } if (k.z > AREA.z1) { k.z += (AREA.z1 - k.z) * wall; k.vz = -Math.abs(k.vz) * .5; } }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, ox = 1.24 - Math.abs(dx), oz = 1.68 - Math.abs(dz); if (ox > 0 && oz > 0) { const f = Math.min(1, dt * 9) * .5; if (ox < oz) { const q = (dx < 0 ? -1 : 1) * ox * f; a.x -= q; b.x += q; } else { const q = (dz < 0 ? -1 : 1) * oz * f; a.z -= q; b.z += q; } } }
     for (const k of s.cs) k.noise *= Math.exp(-1.5 * dt);
   }

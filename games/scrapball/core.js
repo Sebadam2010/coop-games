@@ -130,7 +130,7 @@ export class Core {
   stepBall(dt) {
     const b = this.b, S = this.S, me = this.pl[this.me], pv = { x: b.x, z: b.z }; const tr = radius(S.mass); b.r += (tr - b.r) * (1 - Math.exp(-dt * 7));
     // pull it if it is free
-    if (me.h && this.allowed(this.me) && me.cool <= 0 && (b.m === 'idle' || b.m === 'carry' && !(b.last === this.me && b.t < .9 && !b.dud))) this.startPull();
+    if (me.h && this.allowed(this.me) && me.cool <= 0 && (b.m === 'idle' || b.m === 'carry' && !(b.ca?.lock && !b.dud && b.t < 1.2) && !(b.last === this.me && b.t < .9 && !b.dud))) this.startPull();
     b.t += dt;
     if (b.auth === this.me) this.moveBall(dt, true); else this.followBall(dt);
     const key = b.auth + ':' + this.ghost + ':' + b.q, v = this.vb, e = this.err; if (key !== this.src) { this.src = key; if (H(v.x - b.x, v.z - b.z) < 40 && S.phase === 'play') { e.x = v.x - b.x; e.y = v.y - b.y; e.z = v.z - b.z; } else e.x = e.y = e.z = 0; } else if (H(b.x - pv.x, b.z - pv.z) > .55) { e.x += pv.x - b.x; e.z += pv.z - b.z; } // a push out of a wall or machine glides instead of snapping
@@ -191,7 +191,7 @@ export class Core {
     if (S.fire <= 0) for (const l of this.lanes) if (l.t > l.tel && this.inLane(b, l, b.r)) { this.ev({ k: 'fire', x: b.x, z: b.z }); break; }
   }
   carry(b, ux, uz, d0, from, dud = 0) { b.m = 'carry'; b.last = from; b.p = -1; b.t = 0; b.dud = dud; const V = dud ? 7 : Math.max(13, b.V * 1.12); b.ca = { ux, uz, s: 0, L: dud ? 0 : 2 * d0, V, range: dud ? (this.R.ice ? 5.5 : 3.2) : d0 + (this.R.ice ? 14 : 10.5) }; b.wh = null; }
-  handsOff(b, ax, az, ux, uz, from) { const S = this.S, i = aimAt(S, ax, az, ux, uz, b.r); if (i >= 0) { const m = S.machines[i], x = m.x - b.x, z = m.z - b.z, l = H(x, z) || 1; ux = x / l; uz = z / l; } this.carry(b, ux, uz, H(b.x - ax, b.z - az), from); }
+  handsOff(b, ax, az, ux, uz, from) { const S = this.S, i = aimAt(S, ax, az, ux, uz, b.r); if (i >= 0) { const m = S.machines[i], x = m.x - b.x, z = m.z - b.z, l = H(x, z) || 1; ux = x / l; uz = z / l; } this.carry(b, ux, uz, H(b.x - ax, b.z - az), from); b.ca.lock = i >= 0 && sizeOf(S.mass) >= S.machines[i].n ? 1 : 0; } // locked: a ball on its way to a smash cannot be called back
   release() {
     const b = this.b, S = this.S, p = this.pl[this.me], bro = this.pl[1 - this.me], dx = p.x - b.x, dz = p.z - b.z, d = H(dx, dz) || 1, ux = dx / d, uz = dz / d, eta = b.eta;
     if (eta > windowOf(S)) { if (!b.armed || b.wind && b.t < .4) { b.m = 'carry'; this.carry(b, b.dx, b.dz, 0, this.me, 1); b.ca.V = 3; b.ca.range = 1; this.claim(this.me); return; } this.ev({ k: 'early', p: this.me, x: b.x, z: b.z, eta: +eta.toFixed(2) }); this.carry(b, b.dx, b.dz, 0, this.me, 1); b.ca.V = 9; b.ca.range = 4; p.cool = .5; this.claim(this.me); return; }

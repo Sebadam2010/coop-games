@@ -51,7 +51,7 @@ export class Floor {
   get(c) { const k = this.cards.get(c); if (!k) return null; const t = k.body.translation(); return { x: t.x, z: t.z, pin: k.pin, from: k.from }; }
   list() { return [...this.cards.keys()]; }
   pinned(p) { return [...this.cards.values()].filter((k) => k.pin === p).map((k) => k.c); }
-  moving() { for (const k of this.cards.values()) { const v = k.body.linvel(); if (k.pin < 0 && Math.hypot(v.x, v.z) > .5) return true; } return false; }
+  moving() { for (const k of this.cards.values()) { const v = k.body.linvel(); if (k.pin < 0 && Math.hypot(v.x, v.z) > 1.7) return true; } return false; }
   rescue(p) { for (const k of this.cards.values()) { const t = k.body.translation(), v = k.body.linvel(); if (k.pin < 0 && Math.abs(t.z) < 1.3 && Math.hypot(v.x, v.z) < .2) { const to = k.from >= 0 ? 1 - k.from : p, L = Math.hypot(t.x, SEAT), s = to ? -1 : 1; k.from = 1 - to; k.t = 0; k.body.setLinvel({ x: -t.x / L * 10, y: 0, z: s * 10 }, true); } } } // first hand only: frees a card stuck in the middle
   tilt(t = 0) { return this.f.tilt ? Math.sin((this.T + t) * .55) * this.f.tilt : 0; }
   // shoes: [{x,z,r}]: where each brother's shoe is and how wide it catches
@@ -63,6 +63,7 @@ export class Floor {
       const t = k.body.translation(), v = k.body.linvel(); k.t += dt; if (k.pin >= 0) { const s = shoes[k.pin]; k.body.setTranslation({ x: t.x + (s.x - t.x) * .25, y: 0, z: t.z + (s.z - t.z) * .25 }, true); k.body.setLinvel({ x: 0, y: 0, z: 0 }, true); continue; }
       let { x: vx, z: vz } = v; const sp = Math.hypot(vx, vz), dec = this.f.mu * (Math.abs(t.z) > 5 ? 2 : 1) * dt;
       if (sp > dec || slide) { const m = sp > 0 ? Math.max(0, sp - dec) / sp : 0; vx = vx * m + (sp > .3 || slide ? tx * dt : 0); vz *= m; } else vx = vz = 0;
+      if (Math.abs(t.z) > 3.9 && sp < 1.6) vz = -Math.sign(t.z) * 1.5; // cards behind a chair creep back into view
       if (k.from >= 0) { const p = 1 - k.from, s = shoes[p], dx = s.x - t.x, dz = s.z - t.z, d = Math.hypot(dx, dz);
         if (d < s.r) { const q = 1 - Math.exp(-dt * 16), w = Math.max(5, sp * .85); vx += (dx / (d || 1) * w - vx) * q; vz += (dz / (d || 1) * w - vz) * q; if (d < .6) { k.pin = p; k.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.on('catch', { p, c: k.c, hits: k.hits, near: k.near, sp, t: k.t }); continue; } }
         else if (sp > 7 && !k.near) for (const o of this.obs) { if (o.gone) continue; const nx = o.x - t.x, nz = o.z - t.z, n = Math.hypot(nx, nz), g = n - o.r - CR; if (g > 0 && g < .13 && Math.abs(nx * vx + nz * vz) / (n * sp) < .25) { k.near = 1; this.slow = .3; this.on('near', { c: k.c, x: t.x, z: t.z }); break; } } }

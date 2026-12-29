@@ -20,7 +20,7 @@ export const TOOLS = {
   brandy: { name: 'Boss\'s Brandy', text: 'The pit boss turns round much more slowly.' }, talk: { name: 'Big Talker', text: 'Every raise is twice as big.' },
   badge: { name: 'Fake Badge', text: 'The first time you are caught at each table, he lets you go.' }, mirror: { name: 'Toe Mirror', text: 'Under the table you can see who the boss is looking at.' },
 };
-export const START_BANK = 150;
+export const START_BANK = 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const best2 = (cs, board) => { let b = null; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const e = evaluate([cs[i], cs[j], ...board]); if (!b || e.score > b.e.score) b = { e, cs: [cs[i], cs[j]] }; } return b; };
 // How good can the two brothers get with these cards? Used to rig the strays and by the bots.
@@ -94,6 +94,7 @@ export class Game {
     if (S.phase === 'play') {
       if (!S.hold) S.clock -= dt * (S.ff ? 16 : 1); else { this.holdT = (this.holdT || 0) + dt; if (this.holdT > 150) S.hold = 0; } const f = 1 - S.clock / S.len, need = f > .68 ? 5 : f > .34 ? 4 : 3;
       if (S.shown < need) { S.shown = Math.min(need, S.shown + 1); S.raised = 0; if (!S.ff) this.floor.shift(this.T().shift); this.tap(); this.on('street', { n: S.shown }); if (S.table > 0 && !S.ff && !this.bumped && S.canRaise) { const i = S.marks.findIndex((m) => !m.out && !m.folded && MARKS[m.id].trait === 'bluffer'); if (i >= 0 && this.rand() < .45) { this.bumped = 1; S.stake += Math.round(this.T().raise / 10) * 5; this.on('bump', { m: i, stake: S.stake }); } } this.dirty = true; }
+      if (S.lessonHand && (this.resc = (this.resc || 0) + dt) > 1.6) { this.resc = 0; this.floor.rescue?.(0); }
       this.boss(dt); for (const p of [0, 1]) if (this.stun[p] > 0) this.stun[p] -= dt; this.floor.step(dt, this.sh()); if (S.phase === 'play' && S.clock <= 0) this.settle(); return;
     }
     if (S.phase === 'settle') { this.settleT += dt; this.floor.step(dt, this.sh()); if (this.settleT > 2.6 || this.settleT > .35 && !this.floor.moving()) this.resolve(); return; }
@@ -118,8 +119,8 @@ export class Game {
     for (const { m, i } of act) { const b = this.markBest(m); ev.push({ who: i, bro: 0, use: b.cs, ...b.e }); } ev.sort((a, b) => b.score - a.score || b.bro - a.bro);
     const bros = ev.filter((e) => e.bro), mk = ev.filter((e) => !e.bro), top = mk[0]?.score ?? -1, fold = !act.length, win = bros.length ? bros[0].score >= top : fold, dbl = win && bros.length === 2 && !fold && bros[1].score >= top;
     const cat = win && bros.length && !fold ? bros[0].cat : 0, mult = MULT[cat] * (dbl ? 2 : 1), R = { win, dbl, fold, cat, mult, ev, notes, stake: S.stake, bank0: S.bank, pay: S.marks.map(() => 0), bust: [], total: 0, who: ev[0]?.who ?? 0, bro: win, name: win ? bros[0]?.name || '' : mk[0]?.name || '', detail: (win ? bros[0] : mk[0])?.detail || '' };
-    if (win) { for (const { m, i } of live) { const x = Math.min(m.stack, m.folded ? m.put : S.stake * mult); R.pay[i] = x; m.stack -= x; R.total += x; if (m.stack <= 0) { m.out = 1; R.bust.push(i); } } S.bank += R.total; st.won++; st.stolen += R.total; st.bigPay = Math.max(st.bigPay, R.total); if (dbl) st.doubles++; if (bros[0] && (cat > st.bestCat)) { st.bestCat = cat; st.bestName = bros[0].name + ' ' + bros[0].detail; } if (dbl && !S.first.dbl) { S.first.dbl = 1; R.firstDbl = 1; } }
-    else { const w = mk[0]?.who ?? act[0]?.i ?? 0, x = Math.min(S.bank, 2 * S.stake); R.total = -x; R.who = w; S.bank -= x; S.marks[w].stack = Math.min(S.marks[w].max * 1.5, S.marks[w].stack + x); }
+    if (win) { for (const { m, i } of live) { const x = Math.min(m.stack, m.folded ? m.put : S.stake * mult); R.pay[i] = x; m.stack -= x; R.total += x; if (m.stack <= 0) { m.out = 1; R.bust.push(i); } } S.bank += R.total; st.won++; st.stolen += R.total; st.bigPay = Math.max(st.bigPay, R.total); if (dbl) st.doubles++; if (bros[0] && (cat > st.bestCat)) { st.bestCat = cat; st.bestName = bros[0].name + ' ' + bros[0].detail; } if (dbl && !S.first.dbl) { S.first.dbl = 1; if (S.lesson) R.firstDbl = 1; } }
+    else { const w = mk[0]?.who ?? act[0]?.i ?? 0, lm = MULT[mk[0]?.cat ?? 0], x = Math.min(S.bank, 2 * S.stake * lm); R.mult = lm; R.total = -x; R.who = w; S.bank -= x; S.marks[w].stack = Math.min(S.marks[w].max * 1.5, S.marks[w].stack + x); }
     R.clear = S.marks.every((m) => m.out); S.R = R; S.phase = 'show'; S.showLen = win ? (fold ? 5 : 8.4 + (dbl ? .8 : 0) + (R.firstDbl ? 2.5 : 0) + (R.bust.length ? 1.2 : 0) + (cat >= 4 ? .8 : 0)) : 7.4; S.skipAt = win && !fold ? 6.5 : 3.5; S.t = S.showLen; S.ready = [0, 0]; this.dirty = true; this.on('show', {});
   }
   after() {

@@ -5,7 +5,7 @@ export const LOOKS = [
   { floor: '#454b5c', dark: '#2c3140', acc: '#ffb02e', key: '#ffd7a0', hemi: ['#6f8fd0', '#3a2a20'], bg: '#0e1424', lamp: '#ffb050' },
   { floor: '#54403a', dark: '#33241f', acc: '#ff6a2a', key: '#ffbf90', hemi: ['#b06a5a', '#401808'], bg: '#1a0c0c', lamp: '#ff7a30' },
   { floor: '#465040', dark: '#2a3228', acc: '#d9ef3a', key: '#f4ffcf', hemi: ['#7fae86', '#26301a'], bg: '#0b1510', lamp: '#d8ff60' },
-  { floor: '#7793a8', dark: '#48637a', acc: '#5fe3ff', key: '#dcf4ff', hemi: ['#8fc4ff', '#2a4458'], bg: '#081828', lamp: '#8fe6ff' },
+  { floor: '#4c6b84', dark: '#30485e', acc: '#5fe3ff', key: '#dcf4ff', hemi: ['#8fc4ff', '#2a4458'], bg: '#081828', lamp: '#8fe6ff' },
   { floor: '#4b3f66', dark: '#2d2544', acc: '#e96cff', key: '#f0d4ff', hemi: ['#8a70d8', '#2c1838'], bg: '#120a22', lamp: '#d880ff' },
   { floor: '#574a36', dark: '#352b1e', acc: '#ffcf3a', key: '#ffe6b0', hemi: ['#b09a70', '#3a2208'], bg: '#170f08', lamp: '#ffd060' }];
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

@@ -45,7 +45,7 @@ export async function buildAbove(st, me) {
   // smoke wisps
   A.smoke = []; for (let i = 0; i < 9; i++) { const s = glow('#ffd2a0', rnd(5, 9), .02); s.position.set(rnd(-7, 7), rnd(2.4, 5), rnd(-8, 1)); G.add(s); A.smoke.push(s); }
   // boss + stare
-  const boss = A.boss = new THREE.Group(); boss.add(await loadModel('boss_pit', { height: 5.6 })); G.add(boss); A.bossHome = new V(sg * 7.5, -1, -3.8); boss.position.copy(A.bossHome);
+  const boss = A.boss = new THREE.Group(); boss.add(await loadModel('boss_pit', { height: 5.6 })); G.add(boss); A.bossHome = new V(sg * 7.4, -1.5, -3.8); boss.position.copy(A.bossHome);
   const cg = new THREE.CylinderGeometry(.16, 1, 1, 40, 1, true); cg.translate(0, -.5, 0); cg.rotateX(-Math.PI / 2); const cm = A.coneM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() }, a: { value: 0 } }, vertexShader: 'varying float h;varying vec3 n,v;void main(){h=position.z;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 c;uniform float a;varying float h;varying vec3 n,v;void main(){float f=pow(abs(dot(normalize(n),v)),1.6);gl_FragColor=vec4(c*a*f*(1.15-.75*h),1.);}' });
   const cone = A.cone = new THREE.Mesh(cg, cm); cone.frustumCulled = false; G.add(cone); A.pool = disc('#ffffff', 2.6, 1); A.pool.position.y = .06; G.add(A.pool); const spot = A.spot = new THREE.SpotLight('#ffd070', 0, 24, .3, .6, 1.6); G.add(spot, spot.target); A.eye = new V();
   // brother

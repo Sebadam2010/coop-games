@@ -1,3 +1,2 @@
 import { ed } from './ed.mjs';
-ed('main.js',["else if (S.phase === 'plan' && hover >= 0) act('star', hover);","else if (S.phase === 'plan') { const k = R.pickAt(seen(), mouse.x, mouse.z, .1); if (k?.at === LOOSE) act('star', k.id); }"]);
-ed('test.mjs',["ok(s.cs[12].at === 22, 'boss took the junk that was lit: ' + s.cs.findIndex((c) => c.at === 22))","ok(s.stats.junk === 1, 'boss took junk that was lit: ' + s.cs.findIndex((c) => c.at === 22))"]);
+ed('test-more.mjs',["await guest.reload(); await wait(11000);","await guest.reload(); for (let i = 0; i < 12; i++) { await wait(1500); console.log(i, await guest.evaluate(() => [window.__net?.connected, document.querySelector('.st')?.textContent, document.querySelector('#lobby')?.dataset.load, !!window.__game].join('|')), await host.evaluate(() => [__net.connected, __game.state().phase, __game.state().t].join('|'))); }"]);

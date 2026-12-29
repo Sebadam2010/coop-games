@@ -32,9 +32,9 @@ export const ROOMS = [
 export const BOSS_N = [6, 8, 10], PANEL_SIZE = 6, SHIELD_SIZE = 8;
 export const machR = (m) => m.boss ? 2.7 : MR;
 export const perRobot = (S, mass) => (has(S, 'hungry') ? 1.34 : 1) / (8 + 1.6 * Math.max(0, mass - 1));
-export const windowOf = (S) => (S.room === 0 && S.tut < 5 ? .5 : .36) * (has(S, 'hands') ? 1.4 : 1);
+export const windowOf = (S) => (S.room === 0 && S.tut < 5 ? .5 : [.46, .42, .39, .36, .36, .36][S.room]) * (has(S, 'hands') ? 1.4 : 1);
 export const PERFECT = .125, GRACE = .07;
-export const speedFor = (S) => S.room === 0 && S.tut < 3 ? 8.5 : S.room === 0 && S.tut < 5 ? 10 : Math.min(20, 12.5 + S.streak * .33);
+export const speedFor = (S) => S.room === 0 && S.tut < 3 ? 8.5 : S.room === 0 && S.tut < 5 ? 10 : Math.min(20, 12.5 + S.streak * .33) * [.85, .88, .94, 1, 1, 1][S.room];
 export const HEART_COINS = 20;
 
 // Changes that a ball event makes to the shared state. Run by the host for real, and by the guest as a prediction.

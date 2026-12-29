@@ -52,6 +52,7 @@ export class Floor {
   list() { return [...this.cards.keys()]; }
   pinned(p) { return [...this.cards.values()].filter((k) => k.pin === p).map((k) => k.c); }
   moving() { for (const k of this.cards.values()) { const v = k.body.linvel(); if (k.pin < 0 && Math.hypot(v.x, v.z) > .5) return true; } return false; }
+  rescue(p) { for (const k of this.cards.values()) { const t = k.body.translation(), v = k.body.linvel(); if (k.pin < 0 && Math.abs(t.z) < 1.3 && Math.hypot(v.x, v.z) < .2) { const to = k.from >= 0 ? 1 - k.from : p, L = Math.hypot(t.x, SEAT), s = to ? -1 : 1; k.from = 1 - to; k.t = 0; k.body.setLinvel({ x: -t.x / L * 10, y: 0, z: s * 10 }, true); } } } // first hand only: frees a card stuck in the middle
   tilt(t = 0) { return this.f.tilt ? Math.sin((this.T + t) * .55) * this.f.tilt : 0; }
   // shoes: [{x,z,r}]: where each brother's shoe is and how wide it catches
   step(dt, shoes) {

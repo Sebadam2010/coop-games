@@ -24,3 +24,4 @@
 @keyframes pop{30%{transform:scale(1.22)}}@keyframes slam{0%{transform:scale(1.7);opacity:0}60%{opacity:1}}#card{--x:0}@keyframes wob{25%{rotate:.8deg}75%{rotate:-.8deg}}
 #big div,#card{will-change:transform}
 #coach.lo{top:14px;bottom:auto;max-width:min(640px,48%)}#big.top{top:30%}
+#ui.low #card{top:31%;padding:14px 30px;zoom:.86}

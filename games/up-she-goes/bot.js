@@ -2,17 +2,17 @@
 import { chord, JOBS, ITEMS, CHIM, SPIRE, SEA, TABLE, POOL, FISH, R, G, dur, clamp, cap, ground, throwOf, aimHelp } from './rules.js';
 const N = () => { let a = 0; for (let i = 0; i < 6; i++) a += Math.random(); return (a - 3) / .7; };
 export class Bot {
-  constructor(me, skill = .6) { this.me = me; this.k = skill; this.x = me ? 4 : -4; this.y = 4; this.fn = 0; this.err = 0; this.wob = 0; this.wt = 0; this.want = null; this.hold = false; this.t = 0; }
+  constructor(me, skill = .6, h = null) { this.h = h; /* h: how a person plays: { sig timing spread in s, pos hand spread in m, tilt aiming spread in m, miss chance of not flicking } */ this.me = me; this.k = skill; this.x = me ? 4 : -4; this.y = 4; this.fn = 0; this.err = 0; this.wob = 0; this.wt = 0; this.want = null; this.hold = false; this.t = 0; }
   // returns { x, y, hold }: where the hand is now
   think(s, dt) {
-    this.t += dt; const me = this.me, side = me ? 1 : -1, J = JOBS[s.job], bad = 1 - this.k; if ((this.wt -= dt) < 0) { this.wt = .5 + Math.random() * .8; this.wob = N() * bad * 1.1; }
+    this.t += dt; const me = this.me, side = me ? 1 : -1, J = JOBS[s.job], bad = 1 - this.k; if ((this.wt -= dt) < 0) { this.wt = .5 + Math.random() * .8; this.wob = N() * (this.h ? this.h.pos : bad * 1.1); }
     const c = chord(s), g = G(s), fl = s.o.filter((o) => !o.s && !o.gone && !o.over && !o.out), inn = s.o.filter((o) => o.s && o.k !== 'cake'), cap0 = cap(s, c.mid) - 3.2; let w = J.id === 'moon' ? 4.4 : 3.5, mx = J.scroll ? c.mid : J.mid, y = 4.3 + (J.id === 'harbour' ? Math.max(0, ground(s, c.mid - 4), ground(s, c.mid), ground(s, c.mid + 4)) : 0), tilt = 0, hold = false, tx, ty, fast = 24 + this.k * 14;
-    const goal = this.aim(s, c, inn); if (goal) tilt = goal;
+    const goal = this.aim(s, c, inn); if (goal) tilt = goal + (this.te || 0);
     // the next thing to come down
     let low = null, lt = 9; for (const o of fl) { if (o.h && o.y > 9 || o.th && (J.id === 'street' || J.id === 'hotel' && o.age > 3 || J.id === 'farm') && Math.abs(o.vx) > 2.5) continue; const h = o.y - R(o) - y, t = (o.vy + Math.sqrt(Math.max(0, o.vy * o.vy + 2 * g * (o.gk || 1) * Math.max(0, h)))) / (g * (o.gk || 1)); if (t < lt) { lt = t; low = o; } }
     if (inn.length) { mx = c.mid; } else if (low) { const same = fl.filter((o) => Math.abs(o.y - low.y) < 4 && Math.abs(o.x - low.x) < 9); mx = (lt < 1 || same.length < 2 ? low.x + low.vx * lt * .8 : same.reduce((a, o) => a + o.x, 0) / same.length); if (low.b) w = 3; }
     const heavy = s.cr ? s.cr.m : low ? ITEMS[low.k].m : 1; if (heavy > 7) { w += .6; y += 1.5; }
-    if (s.cr) { const cr = s.cr; if (this.fn !== cr.n) { this.fn = cr.n; this.err = N() * (.025 + bad * .17); this.skip = Math.random() < bad * .28; } const left = cr.D / 2 - cr.t; if (!this.skip && left + this.err < .05) { w += 3.4; y += .5; fast = 60; } }
+    if (s.cr) { const cr = s.cr; if (this.fn !== cr.n) { this.fn = cr.n; this.err = N() * (this.h ? this.h.sig : .025 + bad * .17); this.skip = Math.random() < (this.h ? this.h.miss : bad * .28); this.te = this.h ? N() * this.h.tilt : 0; } const left = cr.D / 2 - cr.t; if (!this.skip && left + this.err < .05) { w += 3.4; y += .5; fast = 60; } }
     else if (s.last && s.last.t < .12 && !this.skip) { w += 3.4; fast = 60; }
     y = Math.min(y, cap0 + 3); tx = clamp(mx, J.x0 + w, J.x1 - w) + side * w + this.wob * .7; ty = y + side * tilt + this.wob * .5;
     if (J.id === 'wedding') { const cake = s.o.find((o) => o.k === 'cake'), tier = fl.find((o) => o.k === 'tier' && (!o.gold || this.k > .5)); let m2 = c.mid; const j = s.j; if (tier && Math.abs(tier.x - c.mid) < 16) m2 += clamp(tier.x - c.mid, -3, 3); else if (cake && (j.di >= 3) && !fl.length) m2 += j.wait > 0 ? 0 : clamp(TABLE.x - c.mid, -1.5, 1.5 + this.k); (this.see ??= []).push([this.t, cake ? cake.a : 0, cake ? cake.w : 0]); while (this.see.length > 1 && this.t - this.see[0][0] > .2 + bad * .3) this.see.shift(); const [, a0, w0] = this.see[0]; if ((this.lt = (this.lt || 0) - dt) < 0) { this.lt = .12 + bad * .3; this.ln = a0 * (4 + N() * bad * 1.5) + w0 * 2.6 * this.k + N() * bad * .5; } let lean = cake ? this.ln : 0; lean = clamp(lean, -2.4, 2.4); w = 4.2; tx = m2 + side * w; ty = 4.8 + side * lean; if (j.near && Math.abs(c.mid - TABLE.x) < 2.6) ty = 2.6 + side * lean; fast = 14; }

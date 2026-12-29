@@ -4,7 +4,7 @@
 <div class="g"><a href="games/lights-out/"><div class="pic" style="background-image:url(assets/thumb-lights-out.jpg)"></div><h2>Lights Out</h2><span>Hold'em against the boss. Then the lights go out and everyone cheats.</span></a>
 <a href="games/under-the-table/"><div class="pic" style="background-image:url(assets/thumb-under-the-table.jpg)"></div><h2>Under the Table</h2><span>Pretend to be strangers. Flick cards to each other between everybody's shoes.</span></a>
 <a href="games/scrapball/"><div class="pic" style="background-image:url(assets/thumb-scrapball.jpg)"></div><h2>Scrapball</h2><span>Two magnets, one wrecking ball, a lot of robots. Let go before it hits you.</span></a>
-<a href="games/leave-it/" style="display:none"><b class="new">New</b><div class="pic" style="background-image:url(assets/thumb-leave-it.jpg)"></div><h2>Leave It!</h2><span>Call trick shots around your own house. Take the prize, or risk it on one more kick.</span></a></div>
+<a href="games/leave-it/"><b class="new">New</b><div class="pic" style="background-image:url(assets/thumb-leave-it.jpg)"></div><h2>Leave It!</h2><span>Call trick shots around your own house. Take the prize, or risk it on one more kick.</span></a></div>
 <script type="module">import { records, loadRun } from './kit/save.js';
 const N = { relaxed: 'Relaxed', normal: 'Normal', nasty: 'Nasty' };
 for (const a of document.querySelectorAll('.g a')) { const g = a.getAttribute('href').split('/')[1], r = records(g), run = loadRun(g), d = document.createElement('div'); d.className = 'rec'; const top = ['nasty', 'normal', 'relaxed'].filter((m) => r.best[m]).map((m) => N[m] + ' x' + r.best[m]).join(', ');

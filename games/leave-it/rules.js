@@ -14,7 +14,7 @@ export const candleFor = (mode, kicks) => { const m = MODE[mode]; return Math.ma
 // Tonight's goal climbs with what you already own, and ends at the Moon.
 // A goal is a number of big ones in one evening, so it is seldom settled before the last vans. The Moon only comes down for a house that has won three evenings.
 const GOALS = [['car', 4], ['helicopter', 4], ['whale', 3], ['moon', 1]], MOON_AT = 3;
-export function goalFor(house, mode) { const [k, n] = house.items.moon ? ['whale', 4] : GOALS[Math.min(GOALS.length - 1, house.won)]; return { goal: k, need: k === 'moon' ? 1 : Math.max(1, n + MODE[mode].goal) }; }
+export function goalFor(house, mode) { const [k, n] = house.items.moon ? ['whale', 2] : GOALS[Math.min(GOALS.length - 1, house.won)]; return { goal: k, need: k === 'moon' ? 1 : Math.max(1, n + MODE[mode].goal) }; }
 export const topRung = (house) => house.won >= MOON_AT || house.items.moon ? LADDER.length - 1 : LADDER.length - 2;
 // Some vans bring a rule of their own.
 export const TWIST = { happy: ['HAPPY HOUR', 'Every call pays one step more'], slick: ['JUST POLISHED', 'Every floor is as slippery as ice'], rubber: ['RUBBER NIGHT', 'Everything bounces much harder'], float: ['LOW GRAVITY', 'Everything falls slowly'], none: null };

@@ -13,4 +13,4 @@ const T = {
 };
 const extra = await import('./test-more.mjs').then((m) => m.default({ S, phase, at, drag, roll, both, still, turnTo, ok })).catch((e) => { if (!/Cannot find/.test(e.message)) throw e; return {}; }); Object.assign(T, extra, (await import('./test-run.mjs')).default({ S, ok }));
 if (!T[mode]) throw new Error('unknown test ' + mode); await new Promise((r) => setTimeout(r, 12000)); // let other builders have the slot first
-await duo('ten-kings', T[mode], { lag: 80, max: T[mode].max || 44, ...(process.argv[3] === 'hd' ? { w: 1920, h: 1080 } : {}), query: ['first', 'lesson2'].includes(mode) ? '&lesson=1' : '&notut=1' + (T[mode].query || '') }); if (bad) { console.log(bad + ' checks FAILED'); process.exitCode = 1; }
+await duo('ten-kings', T[mode], { lag: 80, max: T[mode].max || 44, ...(process.argv[3] === 'hd' ? { w: 1920, h: 1080 } : {}), query: ['first', 'lesson2', 'cancel'].includes(mode) ? '&lesson=1' : '&notut=1' + (T[mode].query || '') }); if (bad) { console.log(bad + ' checks FAILED'); process.exitCode = 1; }

@@ -1,3 +1,3 @@
 import { ed } from './ed.mjs';
-ed('view.js',["this.delay -= dt; if (this.delay > 0) return;","this.delay -= dt; if (this.delay > 0) { this.g.visible = false; return; }"]);
-ed('main.js',["<button class=\"btn alt\" data-a=\"play\" data-v=\"0\">","<button class=\"btn ${o.win < .25 ? '' : 'alt'}\" data-a=\"play\" data-v=\"0\">"],["<button class=\"btn\" data-a=\"play\" data-v=\"1\">","<button class=\"btn ${o.win < .25 ? 'alt' : ''}\" data-a=\"play\" data-v=\"1\">"]);
+ed('rules.js',["bad: 'Every dark is 1 second shorter.'","bad: 'Every dark is 2 seconds shorter.'"],["- (has('rubber') ? 1 : 0)","- (has('rubber') ? 2 : 0)"]);
+ed('main.js',["- (S.tricks.includes('rubber') ? 1 : 0)","- (S.tricks.includes('rubber') ? 2 : 0)"]);

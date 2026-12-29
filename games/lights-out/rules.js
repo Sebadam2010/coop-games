@@ -8,7 +8,7 @@ export const BOSSES = [
   { id: 'magic', model: 'boss_magician', name: 'THE MAGICIAN', rule: 'He swaps one of your cards in the dark. Follow the purple sparks!', short: 9, long: 15, first: 5.6, gap: 5.8, pull: 1.25, extra: 1, bank: 3200, stake: [200, 400], col: '#b36bff' },
 ];
 export const TRICKS = {
-  rubber: { name: 'Rubber hand', good: 'Press E in the dark: his next grab takes a fake hand. Once per dark.', bad: 'Every dark is 1 second shorter.', icon: '🧤' },
+  rubber: { name: 'Rubber hand', good: 'Press E in the dark: his next grab takes a fake hand. Once per dark.', bad: 'Every dark is 2 seconds shorter.', icon: '🧤' },
   flame: { name: 'Big flame', good: 'The lighter shows 40% more table.', bad: 'It gets hot 40% faster.', icon: '🔥' },
   sleeve: { name: 'Deep sleeve', good: 'Both mats get a third slot. A third card is a bonus, not a must.', bad: 'Every deal costs you half a short stake.', icon: '👔' },
   grease: { name: 'Greasy table', good: 'His grip slips: you get twice as long to snatch a card back.', bad: 'Cards slide a lot further.', icon: '🧈' },
@@ -128,7 +128,7 @@ export class Game {
     s.lastBank = s.bank; if (s.tricks.includes('sleeve')) { s.fee = Math.min(this.B.stake[0] / 2, Math.max(0, s.bank - 20)); s.bank -= s.fee; }
     s.last = this.stakes().short < this.B.stake[0] ? 1 : 0; this.go('deal', 2.1); this.emit('deal', {});
   }
-  p_deal() { if (this.s.t <= 0) { this.go('plan', this.s.tut ? 75 : 45); this.emit('plan', {}); } }
+  p_deal() { if (this.s.t <= 0) { this.go('plan', this.s.tut ? 90 : 60); this.emit('plan', {}); } }
   p_plan() {
     const s = this.s; if (s.t > 0) return; const st = this.stakes(), [a, b] = s.votes; s.long = st.canLong && (a === 1 && b !== 0 || b === 1 && a !== 0) ? 1 : 0;
     s.stake = s.long ? st.long : st.short; s.bank -= s.stake * 2; s.bet = [s.stake, s.stake]; this.go('slam', 2.1); this.emit('ante', { long: s.long }); this.slammed = false; Object.assign(this.l, { h: s.holder, heat: 0, out: 0, air: null, cup: 0, x: this.cur[s.holder].x, z: this.cur[s.holder].z });
@@ -136,7 +136,7 @@ export class Game {
   p_slam(dt) {
     const s = this.s; if (!this.slammed && s.t < 1.05) { this.slammed = true; for (const k of s.cs) if (k.at === LOOSE) { const a = this.rand() * 6.28, v = 7 + this.rand() * 9; k.vx = Math.cos(a) * v * 1.5; k.vz = Math.sin(a) * v; k.vr = (this.rand() - .5) * 22; } this.emit('slam', {}); }
     this.phys(dt); this.light(dt, false); if (s.t > 0) return;
-    const B = this.B, has = (t) => s.tricks.includes(t), T = (s.long ? B.long : B.short) + (has('fuse') ? 3 : 0) - (has('rubber') ? 1 : 0); this.e = 0; this.dt = 0;
+    const B = this.B, has = (t) => s.tricks.includes(t), T = (s.long ? B.long : B.short) + (has('fuse') ? 3 : 0) - (has('rubber') ? 2 : 0); this.e = 0; this.dt = 0;
     this.grabs = s.tut ? [] : [B.first, ...(s.long ? [B.first + B.gap] : [])]; this.swaps = B.id === 'magic' ? s.long ? [1.7, 8.2] : [1.7] : []; this.arm.st = 0; s.warned = 0; this.lastSteal = null; for (const k of s.cs) k.noise = 0; this.go('dark', s.tut ? 999 : T); this.emit('dark', {});
   }
   phys(dt) {
@@ -231,7 +231,7 @@ export class Game {
     const pool = Object.keys(TRICKS).filter((k) => !(s.shown || []).includes(k)), pull = () => pool.splice(this.rand() * pool.length | 0, 1)[0]; s.offer = [pull(), pull()]; s.shown = [...(s.shown || []), ...s.offer]; this.go('trick', 40); this.emit('trick', {});
   }
   p_trick() {
-    const s = this.s; if (s.t > 0) return; const [a, b] = s.votes, v = a === b && a != null ? a : a == null && b != null ? b : b == null && a != null ? a : this.rand() < .5 ? 0 : 1; s.got = s.offer[v]; s.tricks.push(s.got); s.boss++; s.bossHand = 0; s.bossBank = this.B.bank; s.cs = []; s.votes = [null, null]; s.offer = null; this.go('intro', 7); this.emit('boss', { i: s.boss, got: s.got });
+    const s = this.s; if (s.t > 0) return; const [a, b] = s.votes, v = a === b && a != null ? a : a == null && b != null ? b : b == null && a != null ? a : this.rand() < .5 ? 0 : 1; s.got = s.offer[v]; s.tricks.push(s.got); s.boss++; s.bossHand = 0; s.bossBank = this.B.bank; s.cs = []; s.stars = [[], []]; s.votes = [null, null]; s.offer = null; this.go('intro', 7); this.emit('boss', { i: s.boss, got: s.got });
   }
   // ---- network ----
   full() { return { ...this.s, l: { ...this.l }, rev: this.rev }; }

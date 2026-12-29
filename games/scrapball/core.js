@@ -108,7 +108,7 @@ export class Core {
   }
   allowed(p) { const S = this.S; return S.phase === 'play' && !(S.tut === 0 || S.tut === 1 && p === 1 || S.tut === 2 && p === 0); }
   stepMe(dt) {
-    const p = this.pl[this.me], S = this.S, R = this.R, i = this.input; p.flat = Math.max(0, p.flat - dt); p.inv = Math.max(0, p.inv - dt); p.cool = Math.max(0, p.cool - dt);
+    const p = this.pl[this.me], S = this.S, R = this.R, i = this.input; p.flat = Math.max(0, p.flat - dt); p.inv = Math.max(0, p.inv - dt); p.cool = Math.max(0, p.cool - dt); p.turn = this.b.last === 1 - this.me || this.pl[1 - this.me].flat > 0 || S.tut < 3 ? 0 : Math.max(0, (p.turn || 0) - dt); // after my throw it is my brother's turn for a moment
     if (!i.hold) p.lock = 0; const h = i.hold && !p.lock && p.flat <= 0 && S.phase === 'play' ? 1 : 0; if (h !== p.h) { p.h = h; p.hc++; this.send('h', { h, c: p.hc }); }
     const cl = S.cling[this.me] || 0, swarmed = cl >= SWARM, stuck = p.flat > 0 || S.phase === 'pick' || S.phase === 'lose' || S.phase === 'win'; let l = H(i.mx, i.mz) || 1; if (l < 1) l = 1;
     const v = (p.h ? 5 : 8.6) * (has(S, 'boots') ? 1.25 : 1) * (1 - Math.min(cl, SWARM) * .08), tx = stuck ? 0 : i.mx / l * v, tz = stuck ? 0 : i.mz / l * v, k = 1 - Math.exp(-dt * (R.ice && !stuck ? 2.4 : 16));
@@ -130,7 +130,7 @@ export class Core {
   stepBall(dt) {
     const b = this.b, S = this.S, me = this.pl[this.me], pv = { x: b.x, z: b.z }; const tr = radius(S.mass); b.r += (tr - b.r) * (1 - Math.exp(-dt * 7));
     // pull it if it is free
-    if (me.h && this.allowed(this.me) && me.cool <= 0 && (b.m === 'idle' || b.m === 'carry' && !(b.ca?.lock && !b.dud && b.t < 1.2) && !(b.last === this.me && b.t < .9 && !b.dud))) this.startPull();
+    if (me.h && this.allowed(this.me) && me.cool <= 0 && !(me.turn > 0) && (b.m === 'idle' || b.m === 'carry' && !(b.ca?.lock && !b.dud && b.t < 1.2) && !(b.last === this.me && b.t < .9 && !b.dud))) this.startPull();
     b.t += dt;
     if (b.auth === this.me) this.moveBall(dt, true); else this.followBall(dt);
     const key = b.auth + ':' + this.ghost + ':' + b.q, v = this.vb, e = this.err; if (key !== this.src) { this.src = key; if (H(v.x - b.x, v.z - b.z) < 40 && S.phase === 'play') { e.x = v.x - b.x; e.y = v.y - b.y; e.z = v.z - b.z; } else e.x = e.y = e.z = 0; } else if (H(b.x - pv.x, b.z - pv.z) > .55) { e.x += pv.x - b.x; e.z += pv.z - b.z; } // a push out of a wall or machine glides instead of snapping
@@ -195,7 +195,7 @@ export class Core {
   release() {
     const b = this.b, S = this.S, p = this.pl[this.me], bro = this.pl[1 - this.me], dx = p.x - b.x, dz = p.z - b.z, d = H(dx, dz) || 1, ux = dx / d, uz = dz / d, eta = b.eta;
     if (eta > windowOf(S)) { if (!b.armed || b.wind && b.t < .4) { b.m = 'carry'; this.carry(b, b.dx, b.dz, 0, this.me, 1); b.ca.V = 3; b.ca.range = 1; this.claim(this.me); return; } this.ev({ k: 'early', p: this.me, x: b.x, z: b.z, eta: +eta.toFixed(2) }); this.carry(b, b.dx, b.dz, 0, this.me, 1); b.ca.V = 9; b.ca.range = 4; p.cool = .5; this.claim(this.me); return; }
-    const perf = eta <= PERFECT ? 1 : 0; p.cool = .35; b.perf = perf; this.ev({ k: 'rel', p: this.me, perf, eta: +eta.toFixed(3), x: p.x, z: p.z, to: bro.h ? 1 - this.me : -1, sz: this.size }); b.V = speedFor(S) * (perf ? 1.14 : 1); b.last = this.me;
+    const perf = eta <= PERFECT ? 1 : 0; p.cool = .35; p.turn = 2.6; b.perf = perf; this.ev({ k: 'rel', p: this.me, perf, eta: +eta.toFixed(3), x: p.x, z: p.z, to: bro.h ? 1 - this.me : -1, sz: this.size }); b.V = speedFor(S) * (perf ? 1.14 : 1); b.last = this.me;
     if (bro.h && bro.flat <= 0 && this.allowed(1 - this.me)) {
       const th = Math.atan2(b.z - p.z, b.x - p.x), tb = Math.atan2(bro.z - p.z, bro.x - p.x); let best = null; for (const s of [1, -1]) { let sw = wrap(s * (tb - s * Math.PI / 2 - th)); if (sw < .9) sw += Math.PI * 2; if (!best || sw < best.sw) best = { s, sw }; }
       const T = .24 + .28 * best.sw / 4.7 - Math.min(.1, this.rtt * .3); b.wh = { ax: p.x, az: p.z, th, s: best.s, sweep: best.sw, d0: d, r1: b.r * .5 + 1.35, T, from: this.me, to: 1 - this.me, ux, uz }; b.m = 'whip'; b.t = 0; b.p = 1 - this.me; this.claim(1 - this.me); b.wh = { ...b.wh, T: T + this.rtt + .06 }; // stretched on my screen only

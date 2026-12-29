@@ -1,0 +1,6 @@
+// node tools/rig-model.mjs <key> [height]   Gives a Meshy character (made by gen-models.mjs) a skeleton: assets/_raw/<key>.glb is replaced by the rigged one.
+import fs from 'node:fs'; import { meshy } from './keys.mjs';
+const H = { Authorization: 'Bearer ' + meshy(), 'Content-Type': 'application/json' }, API = 'https://api.meshy.ai/openapi/v1', SF = 'assets/_raw/state.json', [k, h = '1.6'] = process.argv.slice(2), st = JSON.parse(fs.readFileSync(SF));
+const call = async (m, u, b) => { const r = await fetch(API + u, { method: m, headers: H, body: b && JSON.stringify(b), signal: AbortSignal.timeout(60000) }), t = await r.text(); if (!r.ok) throw new Error(`${u} ${r.status} ${t.slice(0, 300)}`); return JSON.parse(t); };
+if (!st[k].rig) { st[k].rig = (await call('POST', '/rigging', { input_task_id: st[k].model, height_meters: +h })).result; fs.writeFileSync(SF, JSON.stringify(st, null, 1)); }
+for (;;) { const t = await call('GET', '/rigging/' + st[k].rig); if (/FAILED|CANCELED/.test(t.status)) throw new Error(JSON.stringify(t.task_error)); if (t.status === 'SUCCEEDED') { const u = t.result.rigged_character_glb_url; fs.writeFileSync(`assets/_raw/${k}.glb`, Buffer.from(await (await fetch(u)).arrayBuffer())); console.log('rigged', k, 'balance', (await call('GET', '/balance')).balance); break; } await new Promise((r) => setTimeout(r, 4000)); }

@@ -1,6 +1,6 @@
 // node tools/gen-models.mjs concept|model [keys...]   Hard cap: stops when the Meshy balance falls below FLOOR.
 import fs from 'node:fs'; import { meshy, pool } from './keys.mjs';
-const H = { Authorization: 'Bearer ' + meshy(), 'Content-Type': 'application/json' }, API = 'https://api.meshy.ai/openapi/v1', FLOOR = 330, SF = 'assets/_raw/state.json';
+const H = { Authorization: 'Bearer ' + meshy(), 'Content-Type': 'application/json' }, API = 'https://api.meshy.ai/openapi/v1', FLOOR = 285, SF = 'assets/_raw/state.json';
 fs.mkdirSync('assets/_raw', { recursive: true }); const st = fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF)) : {}; const save = () => fs.writeFileSync(SF, JSON.stringify(st, null, 1));
 const S = '. Stylised chunky 3D animated film look, exaggerated shapes, rich saturated colours, clean readable silhouette, single isolated subject, full view, three quarter front angle, plain light grey background, no text';
 const bust = ', from the waist up only, cut flat at the waist, both arms resting down at the sides, facing forward';
@@ -27,6 +27,7 @@ const A = {
   helicopter: ['A tiny round yellow helicopter with a glass bubble cockpit, side view', 9000],
   jukebox: ['A glowing 1950s jukebox with a rounded top, chrome and coloured light tubes', 7000],
   teapot: ['A round blue and white porcelain teapot with a gold lid knob', 4000],
+  gymnast: ['A cheerful athletic cartoon trampoline gymnast with a slightly big head, short tidy brown hair, big friendly eyes, a plain white long-sleeved leotard with one wide white stripe, plain white gymnastics trousers and white socks, no logo, standing in a strict T-pose, arms straight out to the sides, hands open flat, legs straight and slightly apart, front view, full body', 14000],
   cat: ['A smug fat ginger cat walking with its tail up, side view', 7000],
 };
 const call = async (m, u, b) => { const r = await fetch(API + u, { method: m, headers: H, body: b && JSON.stringify(b), signal: AbortSignal.timeout(60000) }); const t = await r.text(); if (!r.ok) throw new Error(`${u} ${r.status} ${t.slice(0, 200)}`); return JSON.parse(t); };

@@ -1,0 +1,46 @@
+# DOUBLE BOUNCE (working title)
+
+A two-player trampoline game in the spirit of an old freeware classic the owner loves (Walaber's Trampoline, 2006): a real trampoline simulation, few keys, huge skill ceiling, funny falls. Our own name, characters, places, art, words and music. Never copy its names, texts, characters or files. Same feel, better: online for two, fine control, clear teaching.
+
+## What made the original great, and what we must match
+- You feel the bed: you sink in, it throws you out. Height is earned bounce by bounce with timing.
+- Rotation is loaded BEFORE take-off (hold left/right, the longer the more) and leaves the bed with you. In the air nothing can add rotation: tuck spins fast, pike medium, straight slow. The skill is WHEN to open.
+- Half twists on tap, and a twist changes how the somersault runs.
+- Lean on landing and you travel. Drift to the edge and you are in trouble.
+- Landing on your feet, body straight, keeps the height. Seat, back and front landings are legal moves. Heads and springs are not: you crumple, and that is funny.
+What players disliked: brutal learning curve, no fine control of rotation, constant resets, feet stuck in the bed, body exploding when landing off the bed. Fix all of these.
+
+## Keys (both players, own PC)
+Space hold: push for height (early = weak, on time = strong). S tuck, D pike, F straight, nothing held: loose, natural body. Left/Right: hold on the bed to load backward/forward rotation; in the air, a small lean of head and arms: fine control, a few per cent of spin, never free rotation. Up/Down: half twist one way or the other, each tap one more. R: back to the middle (costs a combo). Q: point/shout. Option: auto push. H, M are used by the shared bar; full screen is on G here.
+
+## Physics (physics.js, no DOM, no three.js; runs in node and in the page)
+- Metres, kg, seconds, y up. Bed about 4.3 x 2.15 m at height 1.15, long side along x, somersaults in the x-y plane seen from the side. Real numbers: 55-65 kg, 1.6 m, flight times 0.8 s (beginner) to 2.0 s (master).
+- Gymnast: a body of 11-15 segments with real masses and lengths whose JOINT ANGLES are driven by muscles towards the pose asked for (rate and torque limited), and whose whole-body motion is honest physics: linear and angular momentum conserved in flight, inertia tensor from the current shape, internal movement included. Somersault speed-up in the tuck, the twist from an arm/hip tilt and its return must come out of that, in 3D. This is how sport scientists simulate trampolinists (Yeadon).
+- Bed: a real sheet of springs (grid of masses, spring edge) that takes contact forces at feet, knees, seat, back, front, hands and head, stays stable at any impact, and throws you back with real losses. Two gymnasts can load the same bed. Pads and springs around it, floor mats beyond.
+- Muscles on the bed: pushing at the right moment adds energy, bending at the bottom kills it (a "check").
+- Bad landing: muscles go limp (ragdoll of the same body, same momentum), later they get up by themselves within 1.5 s or on a key.
+- Fixed step, deterministic for equal input, never NaN, never explodes, feet never stuck. Cost under 1 ms per 1/60 s for two gymnasts and beds.
+- An assist layer that is honest: small corrections (a few per cent of spin, slight self-centring) by difficulty level, none on the hardest.
+
+## Tricks (tricks.js, no DOM)
+Counts quarter somersaults, half twists and their placing, shape, take-off and landing part (feet, seat, back, front). Gives real names (Barani, Rudy, Half-in half-out, Full-in, Cody, Swivel hips...), difficulty (real scoring: 0.1 per quarter somersault and half twist, bonuses), execution (shape held, open in time, landing upright, travel), flight time, combo.
+
+## Modes
+- **Together: the Tour (co-op, the main thing).** Six places from a back garden to a stadium and a silly last one. Each place asks for jumps the two do together: SYNCHRO (two beds side by side, same trick, same moment: count down on the voice chat), LAUNCH (one bed: one lands at the right time and gives his brother a double bounce to a height nobody reaches alone; ring a bell, catch a thing, clear a bar), RELAY (he starts a trick list, you finish it). Medals, skills to level up for both gymnasts (height, spin, twist, landing), kept across evenings.
+- **Against each other:** COPYCAT (do a trick, he must copy it or takes a letter), SHOW-OFF (ten bounces each, judges), LAST MAN BOUNCING (one bed, steal each other's bounce, stay on).
+- **Practice:** free bouncing with "show me" for each trick; also alone while waiting for the brother.
+
+## Online
+Each player's PC simulates his own gymnast at once, without waiting, and sends its state 30 times a second; the other PC shows it about 100 ms behind. The bed takes both. Double bounces are agreed by event so that both see the same boost: judged on what the launcher and the flyer each felt, never on delayed pictures. Host owns rules, scores, saves (kit/save.js) and random numbers.
+
+## Interface between the parts
+physics.js
+  new World({ beds: [{ x, z }], seed })            step(dt = 1/240 inside; call step60())
+  world.add({ bed, assist, skill }) -> Gymnast
+  gym.input = { push, tuck, pike, straight, lean: -1..1, twist: taps so far (signed), reset }
+  gym.state()  -> compact array of numbers for the net: root position, root rotation, joint angles, speeds, flags;   gym.load(array, mix)
+  gym.seg      -> [{ name, p: [x,y,z], q: [x,y,z,w] }] world transforms of segments, for drawing
+     names: pelvis, chest, head, armUL, armLL, armUR, armLR, handL, handR, legUL, legLL, footL, legUR, legLR, footR. Origin at the joint nearest the pelvis, bone along local -y (chest, head: +y), body faces local +x, his left is local -z.
+  gym.info     -> { phase: 'bed'|'air'|'down', part, flight, height, som, twist, tilt, spin, lean, L: [..], energy, centre: [x,z] }
+  world.beds[i].h -> Float32Array of heights, nx, nz, for drawing;   world.events -> [{ t, k: 'land'|'leave'|'push'|'crash'|'spring', ... }] emptied by the caller
+tricks.js   new Judge(); judge.step(gym.info, events) -> finished tricks { name, quarters, halves, shape, from, to, diff, exec, flight, travel }

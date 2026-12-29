@@ -11,6 +11,8 @@ export async function lobby({ game, title, tag, how = [], load }) {
   const mini = $('<div id="hudmini"><span class="ping"></span><label>Volume <input type="range" min="0" max="1" step=".05"></label></div>'); document.body.append(mini); const vol = mini.querySelector('input'); vol.value = localStorage.duoVol ?? .8; vol.oninput = () => sound.setVolume(+vol.value); setInterval(() => { mini.querySelector('.ping').textContent = net.connected ? `${Math.round(net.rtt)} ms` : ''; }, 1000);
   let started = false; net.on('@close', () => { if (started) lost.style.display = 'grid'; else say('Your partner left. Waiting for them to come back...'); }); net.on('@open', () => { lost.style.display = 'none'; });
   const loading = Promise.resolve(load?.((s) => { el.dataset.load = s; })).catch((e) => { console.error(e); say('Loading failed: ' + e.message); throw e; }); let loaded = false; loading.then(() => { loaded = true; });
+  // Listen before connecting: a partner who is already playing answers a refreshed page at once.
+  let mine = false, theirs = false, upd2 = () => {}; net.on('@ready', () => { theirs = true; upd2(); }); net.on('@open', () => { if (mine) net.send('@ready', 1); });
   if (q.get('net') === 'local') { net.local_(q.get('role') || 'host', q.get('room') || 'T', +(q.get('lag') || 0)); }
   else {
     if (!window.Peer) await new Promise((r, j) => { const s = document.createElement('script'); s.src = new URL('../vendor/peerjs.min.js', import.meta.url); s.onload = r; s.onerror = j; document.head.append(s); });
@@ -23,7 +25,7 @@ export async function lobby({ game, title, tag, how = [], load }) {
     });
   }
   if (!net.connected) await new Promise((r) => net.on('@open', r));
-  let mine = false, theirs = false; const upd = () => say(!loaded && mine ? 'Loading...' : mine && !theirs ? 'Ready! Waiting for your partner...' : theirs ? 'Your partner is ready!' : 'Connected! Press Ready.'); net.on('@ready', () => { theirs = true; upd(); }); net.on('@open', () => { if (mine) net.send('@ready', 1); });
+  const upd = () => say(!loaded && mine ? 'Loading...' : mine && !theirs ? 'Ready! Waiting for your partner...' : theirs ? 'Your partner is ready!' : 'Connected! Press Ready.'); upd2 = upd;
   act.innerHTML = ''; const b = $('<button class="btn" id="ready">Ready</button>'); act.append(b); upd(); await new Promise((r) => { b.onclick = () => { sound.init(); r(); }; if (q.get('auto')) b.click(); }); b.disabled = true; mine = true; upd(); await loading; net.send('@ready', 1); upd();
   if (!theirs) await new Promise((r) => { const k = setInterval(() => { if (theirs) { clearInterval(k); r(); } }, 60); }); started = true; sound.play('ready'); el.style.opacity = 0; setTimeout(() => el.remove(), 450); return { net, me: net.me };
 }

@@ -1,0 +1,19 @@
+// Players made of code, for tuning (sim.mjs) and for the page test. They only use what people can see: the lights, the dotted line, the outlines.
+import { KIND, film, at, fit, lowest, parts, without, inside } from './phys.js';
+const size = (k, a) => { const d = KIND[k]; if (d.r) return [d.r * 2, d.r * 2]; return Math.abs(Math.sin(a)) > .7 ? [d.h, d.w] : [d.w, d.h]; };
+// Height of the giant's underside above x (9 = he is not above it), and the top of whatever lies below that.
+export function gapAt(H, x, skip) { const o = H.b[0], L = lowest(o).y; let y = Math.max(.05, L - .3); while (y < 9 && inside(o, x, y) > .06) y += .08; if (y >= 9) return null; let g = y - .1; const others = H.b.slice(1).filter((b) => !skip?.has(b.id)); while (g > 0 && !others.some((b) => inside(b, x, g) < .02)) g -= .08; return { top: y, floor: Math.max(0, g) }; }
+// Good places for one thing from the cart, best first: right under him, on something solid, on the side where he comes down.
+export function places(H, ghost, cart, { n = 6, sides = true } = {}) {
+  const o = H.b[0], g = ghost?.b?.[0] || o, tilt = g.a - o.a, L = lowest(g), out = [], fly = new Set(ghost?.b ? H.b.filter((b) => { const e = ghost.b.find((q) => q.id === b.id); return !e || Math.hypot(e.x - b.x, e.y - b.y) > .3; }).map((b) => b.id) : []); for (let x = o.x - 5.6; x <= o.x + 5.8; x += .4) { const G = gapAt(H, x, fly); if (!G || G.top - G.floor < .3) continue;
+    for (const c of cart) for (const a of KIND[c.k].r ? [0] : [0, Math.PI / 2]) { const [w, h] = size(c.k, a), room = G.top - G.floor; if (h > room + .25) continue; const f = fit(H.b, c.k, x, G.floor + h / 2 + .02, a); if (!f.ok) continue; const left = room - h; // air left above it
+      const down = L.x - o.x, side = sides ? Math.abs(x - L.x) * .16 : 0, sink = Math.max(0, -(g.y - o.y) - tilt * (x - o.x)); out.push({ s: left * 1.1 + side + Math.abs(f.y - (G.floor + h / 2)) * 1.5 - w * .22 - Math.min(1, sink) * .5 - (Math.abs(x - o.x) < 3 ? .1 : 0) + (KIND[c.k].gold ? .5 : 0) + (KIND[c.k].r ? .15 : 0), id: c.id, k: c.k, x: f.x, y: f.y, a, down }); } }
+  out.sort((p, q) => p.s - q.s); const best = [], per = {}; for (const p of out) { if ((per[p.id] || 0) >= n) continue; if (best.some((b) => b.id === p.id && Math.abs(b.x - p.x) < .7)) continue; per[p.id] = (per[p.id] || 0) + 1; best.push(p); } return best;
+}
+// The tug: push the falling thing that is under him further under him, or push him up on the side where he comes down.
+export function tug(H, ghost, r) { const o = H.b[0], g = ghost.b[0], tilt = g.a - o.a; if (Math.abs(tilt) < .02 && g.y > o.y - .1) return null; const loose = H.b.slice(1).filter((b) => { const e = ghost.b.find((x) => x.id === b.id); return e && Math.hypot(e.x - b.x, e.y - b.y) > .35 && b.y < o.y && Math.abs(b.x - o.x) > 2; }); if (loose.length && r() < .5) { const b = loose[Math.floor(r() * loose.length)]; return { id: b.id, a: b.x > o.x ? Math.PI : 0, p: .8 }; } return { id: 0, a: Math.PI / 2 + (g.x > o.x ? .7 : -.7), p: 1 }; }
+// Which thing to pull. sense 0..1
+export function choose(R, H, r, { sense = 1, lights = null, cart = 3 } = {}) {
+  const list = []; for (const b of H.b.slice(1)) { const d = KIND[b.k]; if (sense < .3) { list.push({ id: b.id, a: b.x > .4 ? 0 : Math.PI, p: r(), s: r() + (d.gold ? .4 : 0) }); continue; } const L = lights?.[b.id] || without(R, H, b.id), giant = L.ids.includes(0); let s = (d.gold ? 2.2 : 0) - (giant ? .7 : 0) - L.ids.length * .12 + r() * .8; for (const a of [b.x > .4 ? 0 : Math.PI, b.x > .4 ? Math.PI : 0]) for (const p of [.95]) list.push({ id: b.id, a, p, s: s - (a === (b.x > .4 ? 0 : Math.PI) ? 0 : .6), giant }); }
+  list.sort((x, y) => y.s - x.s); if (sense < .3) return list[0]; for (const c of list.slice(0, 6)) { const F = film(R, H, { pull: c, sec: 2.5, look: 1 }); if (F.out > 0) return c; } return list[0];
+}

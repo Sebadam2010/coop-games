@@ -10,3 +10,6 @@ One brother stands in a lift (dark corridor, slow doors), the other watches four
 Tests: `checks.txt`. Pictures of chosen moments: `node games/is-that-you/dev/tour.mjs`; figures in the game's light: `dev/look.mjs`; lesson pictures: `dev/pics.mjs`. Raw figures are in `assets/_raw/ity` (not published); `dev/models.mjs`, `dev/sounds.mjs` made them.
 
 Open: nobody has played it with two people yet. Ask: score out of 10, how scary, too easy to describe? Then perhaps more nights, another building, the brother's own walk to the lift, more figures.
+
+Known: the shared `kit/net.js` can leave a returning host with one channel only (it answers pings but is not connected, so the guest never dials again). `main.js` hangs up after 3 s and the guest calls anew; about 1 in 3 comebacks needed it. The same could hit other games; the real fix belongs in the kit.
+Next round of figures: Blender 5.2 is on this PC and runs without a window (blinking, a jaw that opens too far, baked shadows).

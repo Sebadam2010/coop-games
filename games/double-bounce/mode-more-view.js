@@ -8,7 +8,7 @@
 //   .key(code)       KeyU silly drawer toggle + intro paging / Enter shortcuts
 //   .frame(dt, s)    every frame (even when !MM.on(s)): routine strip, Silly Settings UI, 3D silly effects
 //   .afterCam(dt, s) after cam.update: smooth camera flip for silly.flip
-import * as MM from './mode-more.js';
+import { ex } from './names.js'; import * as MM from './mode-more.js';
 import { tile, HIDE, PLUS, heart, icon } from './mode-more-pics.js';
 
 export const SFX = [
@@ -571,7 +571,7 @@ export class MoreView {
       const ks = cur ? MM.keysOf(cur, face) : [];
       const title = g.kind === 'day' ? MM.KINDS.day.name : 'Perform Together';
       const line = `Trick <b>${Math.min(h.i + 1, g.list.length)}</b> of ${g.list.length}` +
-        (cur ? `<br><b>${esc(cur.n)}</b>` : '') +
+        (cur ? `<br><b>${esc(cur.n)}</b>${ex(cur.n) ? `<small class="ex">${esc(ex(cur.n))}</small>` : ''}` : '') +
         (ks.length ? `<div class="mmKeys">${ks.map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</div>` : '');
       const checks = `<div class="mmChecks">${[0, 1].map((i) => {
         const v = h.got?.[i] || 0;
@@ -646,7 +646,7 @@ export class MoreView {
       ].filter(Boolean).join(' ');
       const mark = done ? (res === 0 ? '✕' : res === 2 ? '★' : '✓') : '';
       const ks = now && vis && g.step !== 'watch' ? MM.keysOf(t, face) : [];
-      return `<div class="${cls}"><i>${i + 1}</i>${mark ? `<em>${mark}</em>` : ''}${vis ? tile(t) : HIDE}<span>${vis ? esc(t.n) : '?'}</span>${ks.length ? `<div class="mmTk">${ks.map((k) => `<b>${esc(k)}</b>`).join('')}</div>` : ''}</div>`;
+      return `<div class="${cls}"><i>${i + 1}</i>${mark ? `<em>${mark}</em>` : ''}${vis ? tile(t) : HIDE}<span>${vis ? esc(t.n) : '?'}</span>${vis && now && ex(t.n) ? `<small class="ex">${esc(ex(t.n))}</small>` : ''}${ks.length ? `<div class="mmTk">${ks.map((k) => `<b>${esc(k)}</b>`).join('')}</div>` : ''}</div>`;
     }).join('');
 
     if (g.step === 'play' && list.length < MM.TUNE.max) {

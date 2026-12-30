@@ -9,15 +9,15 @@ export const STEPS = [
   { t: 'Combo', l: 'Do <b>4 tricks</b>. Do not stop running.', pic: 'combo', x: 1, ok: (e) => e.n >= 4 },
 ];
 export const fresh = (lesson = true) => ({ v: 1, ph: 'cards', step: 0, lesson, done: [0, 0], ready: [false, false], total: [0, 0], best: 0, most: 0, tog: 0, falls: [0, 0], got: {} });
-export const label = (s) => (s.ph === 'cards' ? 'Start' : s.ph === 'lesson' ? `Lesson ${s.step + 1} of ${STEPS.length}` : `${s.total[0] + s.total[1]} points`);
+export const label = (s) => (s.ph === 'cards' ? 'Start' : s.ph === 'lesson' ? `Lesson ${s.step + 1} of ${STEPS.length}` : M.of(s) ? M.of(s).name : `${s.total[0] + s.total[1]} points`);
 export const spawn = (s, who) => M.spawn(s, who) || { x: s.ph === 'lesson' ? STEPS[s.step].x : 0, lane: s.ph === 'lesson' && s.step === 3 ? who + 1 : who + (s.ph === 'lesson' && s.step ? 0 : 1), dir: 1 };
 function next(s, out) { s.ready = [false, false]; if (s.ph === 'cards') { s.ph = s.lesson ? 'lesson' : 'free'; s.step = 0; } else if (s.ph === 'lesson') { s.done = [0, 0]; if (++s.step >= STEPS.length) { s.ph = 'free'; s.step = 0; out.push({ k: 'ready' }); } } out.push({ k: 'stage' }); }
-export function act(s, who, a, out) { if (M.act(s, who, a, out)) return; if (a === 'next' && (s.ph === 'cards' || s.ph === 'lesson')) { s.ready[who] = !s.ready[who]; if (s.ready[0] && s.ready[1]) next(s, out); } else if (a === 'lesson') { s.ph = 'lesson'; s.step = 0; s.done = [0, 0]; s.ready = [false, false]; out.push({ k: 'stage' }); } else if (typeof a === 'string' && a.startsWith('mode:')) { const m = M.MODES.find((q) => q.KINDS?.[a.slice(5)]); if (m) { m.start(s, a.slice(5)); out.push({ k: 'stage' }); } } }
+export function act(s, who, a, out) { if (M.act(s, who, a, out)) return; if (a === 'next' && (s.ph === 'cards' || s.ph === 'lesson')) { s.ready[who] = !s.ready[who]; if (s.ready[0] && s.ready[1]) next(s, out); } else if (a === 'lesson') { delete s.m; s.ph = 'lesson'; s.step = 0; s.done = [0, 0]; s.ready = [false, false]; out.push({ k: 'stage' }); } }
 // the same trick by both within TOG seconds: both PCs tell the host at once, so the line's delay (up to .25 s) is part of the window
 export const TOG = .9;
 export function feel(s, who, e, out, t = 0, mem = {}) {
   M.feel(s, who, e, out); if (e.k === 'fall') s.falls[who]++; if (e.k === 'cash') { s.total[who] += e.sum; s.best = Math.max(s.best, e.sum); s.most = Math.max(s.most, e.n); }
   if (e.k !== 'trick') return; if (e.q > 0) { s.got ??= {}; s.got[e.id] = (s.got[e.id] || 0) | (1 << who); } if (s.ph === 'lesson' && !s.done[who] && STEPS[s.step].ok(e)) { s.done[who] = 1; out.push({ k: 'did', who, step: s.step }); if (s.done[0] && s.done[1]) s.go = 1.4; }
-  const o = mem[1 - who]; if (o && t - o.t < TOG && o.id === e.id && Math.abs(o.x - e.x) < 9 && e.id !== 'roll') { const p = 50; s.total[0] += p; s.total[1] += p; s.tog++; out.push({ k: 'together', name: e.name, p, id: e.id }); mem[1 - who] = null; mem[who] = null; } else mem[who] = { id: e.id, x: e.x, t };
+  if (s.m && s.ph !== 'roof') return; const o = mem[1 - who]; if (o && t - o.t < TOG && o.id === e.id && Math.abs(o.x - e.x) < 9 && e.id !== 'roll') { const p = 50; s.total[0] += p; s.total[1] += p; s.tog++; M.of(s)?.together?.(s); out.push({ k: 'together', name: e.name, p, id: e.id }); mem[1 - who] = null; mem[who] = null; } else mem[who] = { id: e.id, x: e.x, t };
 }
-export function step(s, dt, out) { M.step(s, dt, out); if (s.go > 0 && (s.go -= dt) <= 0) { delete s.go; next(s, out); return true; } return false; }
+export function step(s, dt, out) { if (M.step(s, dt, out)) return true; if (s.go > 0 && (s.go -= dt) <= 0) { delete s.go; next(s, out); return true; } return false; }

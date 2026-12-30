@@ -28,7 +28,7 @@ body:has(#screen:not([hidden])) #tags, body:has(#screen:not([hidden]):not(.soft)
 .perk { padding-bottom: 38px; }
 
 /* ---- cards, hearts, what to do, what happened ---- */
-.pic { display: block; width: 100%; height: auto; border-radius: 14px; } #lobby .how, #helpbox .how { grid-template-columns: repeat(3, 1fr) !important; } #lobby .how div, #helpbox .how div { grid-column: auto !important; padding: 8px !important; text-align: center; font: 700 16px/1.2 Outfit; } #lobby .how .pic, #helpbox .how .pic { margin-bottom: 6px; border-radius: 9px; } [data-pic] { display: block; min-height: 40px; } #helpbox .hb { width: min(860px, 94vw); }
+.pic { display: block; width: 100%; height: auto; border-radius: 14px; } #lobby .how, #helpbox .how { grid-template-columns: repeat(4, 1fr) !important; } #lobby .how div, #helpbox .how div { grid-column: auto !important; padding: 8px !important; text-align: center; font: 700 16px/1.2 Outfit; } #lobby .how .pic, #helpbox .how .pic { margin-bottom: 6px; border-radius: 9px; } [data-pic] { display: block; min-height: 40px; } #helpbox .hb { width: min(860px, 94vw); }
 #hearts { display: flex; align-items: center; gap: 8px; } #hearts span { font: 700 16px Outfit; } #cups { gap: 3px; max-width: 220px; } .cup { width: 30px; height: 30px; }
 #purse { grid-template-columns: auto 100px; column-gap: 12px; margin-top: 5px; } #purse b { font-size: 25px; }
 #bonus { font: 700 16px/1.2 Outfit; max-width: 210px; margin-top: 5px; color: #ffe08a; text-align: right; } #bonus[hidden] { display: none; } #bonus b { font: 400 16px Bungee; } #bonus.ok { color: #8affa0; } #high b { font-size: 30px; }

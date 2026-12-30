@@ -1,10 +1,14 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Leave It!</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../../kit/ui.css"><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
 <div id="hud" hidden>
+  <div id="ols"></div><div id="tags"></div>
+  <div id="now"></div><button class="btn alt" id="leave" hidden></button>
+  <div id="top"><div id="steps"></div><div id="do"></div><div id="sub"></div><div id="why"></div></div>
+  <div id="van"></div>
+  <div id="cand" hidden><i></i><b></b></div>
   <div id="ladder"></div>
-  <div id="cand"><svg viewBox="0 0 90 190"><g id="flame"><path d="M45 6C60 28 64 38 64 48a19 19 0 0 1-38 0C26 38 32 30 45 6z" fill="#ff9a2a"/><path d="M45 24c8 12 10 18 10 25a10 10 0 0 1-20 0c0-7 4-13 10-25z" fill="#fff2b0"/></g><path d="M45 62v14" stroke="#33222a" stroke-width="4"/><g id="wax"><path d="M27 76h36v96H27z" fill="#fff1d6"/><path d="M27 76h36v12c-4 8-8 2-10 9s-7 3-9-4-6 3-9-2-7 0-8-5z" fill="#ffd9a0"/></g><path d="M10 172h70l-10 14H20z" fill="#c8963c"/></svg><b></b></div>
-  <div id="role"></div><div id="van"></div><div id="tags"></div><div id="prompt"><div class="k"></div><div class="s"></div></div>
-  <div id="btns"><button class="btn" id="take" hidden>TAKE IT! <small>SPACE</small></button><button class="btn alt" id="leave" hidden>LEAVE IT <small>L</small></button><button class="btn" id="drop" hidden>DROP IT! <small>SPACE</small></button><button class="btn alt" id="roof" hidden>PUT IT ON THE ROOF</button></div>
+  <div id="choose" hidden></div>
+  <div id="btns"><button class="btn" id="take" hidden>YES, BOTH! <kbd>SPACE</kbd></button><button class="btn" id="next" hidden></button><button class="btn" id="drop" hidden>DROP IT <kbd>SPACE</kbd></button><button class="btn alt" id="roof" hidden>PUT IT ON THE ROOF</button></div>
 </div>
 <svg id="cur" viewBox="0 0 40 48" hidden><path d="M6 3l27 24-13 1 8 15-7 3-7-15-9 9z" fill="var(--c)" stroke="#140a18" stroke-width="3" stroke-linejoin="round"/></svg>
-<div id="big"></div><div id="screen" hidden></div><div id="tip" hidden></div><div id="ff" hidden></div><div id="pow" hidden><i></i><b></b></div><div id="hush"></div><div id="frost"></div><div id="back" hidden><div>Your brother is coming back...<br><small>The game waits. Keep this page open.</small></div></div>
+<div id="big"></div><div id="screen" hidden></div><div id="tip" hidden></div><div id="pow" hidden><i></i><b></b></div><div id="hush"></div><div id="back" hidden><div>Your brother is away.<br><small>The game waits. Keep this page open.</small></div></div>
 <script type="module" src="main.js"></script></html>

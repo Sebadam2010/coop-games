@@ -1,0 +1,4 @@
+check2.mjs
+test3.mjs look
+test3.mjs play china 1
+test3.mjs refresh house 0

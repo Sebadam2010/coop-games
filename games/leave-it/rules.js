@@ -7,14 +7,18 @@ export const DOES = { teapot: 'Hit it: it flies off.', cat: 'It jumps away from 
 export const rung = (k) => LADDER.indexOf(k), SHORT = (k) => (k === 'moon' ? 'the MOON' : (/^[aeiou]/i.test(NAME[k]) ? 'an ' : 'a ') + NAME[k]);
 export const MODE = {
   // candle 0 = no clock at all: nobody is ever hurried. Only Nasty has one.
-  relaxed: { name: 'Relaxed', vans: 13, candle: 0, least: 0, line: 5, pokes: 2, goal: -1 },
-  normal: { name: 'Normal', vans: 12, candle: 0, least: 0, line: 3, pokes: 1, goal: 0 },
-  nasty: { name: 'Nasty', vans: 11, candle: 24, least: 14, line: 1.6, pokes: 1, goal: 1 },
+  relaxed: { name: 'Relaxed', vans: 13, candle: 0, least: 0, see: [4, 2.2], pokes: 2, goal: 0, from: 0, rise: .03, step: .3, most: 1 },
+  normal: { name: 'Normal', vans: 12, candle: 0, least: 0, see: [1.6, .4], pokes: 1, goal: 0, from: .15, rise: .09, step: .55, most: 2 },
+  nasty: { name: 'Nasty', vans: 11, candle: 24, least: 14, see: [1.2, .4], pokes: 1, goal: 0, from: .4, rise: .07, step: .7, most: 2 },
 };
+// The dealer gets harder to please: how many things the ball must touch before the target. It rises inside a van and from van to van.
+export const needFor = (mode, van, kicks) => { const m = MODE[mode]; return Math.max(0, Math.min(m.most, Math.floor(m.from + (van - 1) * m.rise + kicks * m.step))); };
+// How far the dotted line goes on after the first bounce: shorter from van to van.
+export const sight = (mode, van) => { const [a, b] = MODE[mode].see; return Math.round((a + (b - a) * Math.min(1, Math.max(0, van - 1) / 9)) * 10) / 10; };
 export const candleFor = (mode, kicks) => { const m = MODE[mode]; return m.candle ? Math.max(m.least, m.candle - kicks * 2) : null; };
 // Tonight's goal climbs with what you already own, and ends at the Moon.
 // A goal is a number of big ones in one evening, so it is seldom settled before the last vans. The Moon only comes down for a house that has won three evenings.
-const GOALS = [['car', 3], ['helicopter', 3], ['whale', 2], ['moon', 1]], MOON_AT = 3;
+const GOALS = [['car', 3], ['helicopter', 2], ['whale', 2], ['moon', 1]], MOON_AT = 3;
 export function goalFor(house, mode) { const [k, n] = house.items.moon ? ['whale', 2] : GOALS[Math.min(GOALS.length - 1, house.won)]; return { goal: k, need: k === 'moon' ? 1 : Math.max(1, n + MODE[mode].goal) }; }
 export const topRung = (house) => house.won >= MOON_AT || house.items.moon ? LADDER.length - 1 : LADDER.length - 2;
 // Some vans bring a rule of their own.
@@ -41,6 +45,11 @@ const HOWMANY = ['', 'once', 'twice', 'three times', 'four times'], BY = { floor
 // chain: who hit whom, from the ball to the target. walls: how often the ball bounced before it touched anything.
 export function whyHit(l) { const c = l.chain || [], t = thing(l.call); if (c[0] === 'floor') return `${cap(t)} fell down.`; if (c.length > 2) return c.slice(0, -1).map((k, i) => `${i ? cap(thing(k)) : cap(k === 'ball' ? 'the ball' : thing(k))} hit ${thing(c[i + 1])}`).slice(-3).join('. ') + '.'; return l.walls ? `The ball bounced ${HOWMANY[Math.min(4, l.walls)]} and hit ${t}.` : `The ball hit ${t}.`; }
 export function whyMiss(l) { const t = thing(l.call); if (l.half) return `${cap(thing(l.half === 1 ? l.call : l.and))} was hit, ${thing(l.half === 1 ? l.and : l.call)} was not.`; if (l.near === undefined || l.near > 6) return `The ball never got near ${t}.`; return l.near < .2 ? `So close! The ball just missed ${t}.` : `The ball missed ${t} by ${l.near < 1 ? Math.round(l.near * 100) + ' cm' : l.near.toFixed(1) + ' m'}.`; }
+
+// ---------- trick shots ----------
+// [name, how]. The house remembers which ones were ever landed.
+export const TRICK = { bank: ['BANK SHOT', 'off a wall'], ceiling: ['CEILING SHOT', 'off the ceiling'], ricochet: ['RICOCHET', 'off another thing'], double: ['DOUBLE BOUNCE', '2 touches first'], pinball: ['PINBALL', '3 touches or more'], domino: ['DOMINO', 'another thing hits it'], chain: ['CHAIN REACTION', '2 things in between'], bender: ['BENDER', 'spin, long flight, no bounce'], yoyo: ['YO-YO', 'back spin, the ball comes back'], above: ['FROM ABOVE', 'falls right on top'] };
+export const needText = (n) => n ? `Touch ${n} ${n > 1 ? 'things' : 'thing'} first. Walls count, the floor does not.` : '';
 
 // ---------- the ending ----------
 export const newStats = () => ({ kicks: [0, 0], good: [0, 0], calls: [0, 0], came: [0, 0], pokes: 0, saves: 0, silly: 0, needless: 0, ands: 0, took: 0, doubles: 0, longest: 0, lost: [], won: [], hits: {}, broke: 0, brink: 0, top: '' });

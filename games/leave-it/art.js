@@ -20,8 +20,11 @@ export const CARDS = [
   ['One picks a target', pic(vase(60, 146, 1.25) + lamp(200, 74, 1.35) + ring(200, 70, 46) + hand(222, 86, 1.25) + ball(125, 134, .95)), 'Click a thing in the house.'],
   ['The other kicks', pic(boot(74, 128, 1.05, 18) + ball(122, 133, 1.1) + dots([[146, 124], [165, 114], [184, 105], [203, 97], [222, 90]]) + lamp(256, 74, 1.3) + arrow(66, 84, 205, '#ffd23a', 1.05) + mouse(26, 60, .95)), 'Hold the mouse, pull back, let go.'],
   ['Hit: a better prize', pic(star(52, 70, 1.05) + lamp(52, 70, .95, 14) + teapot(134, 112, 1.35) + arrow(186, 104, 0, '#8dff9a', .95) + cat(248, 112, 1.6), 0), 'Miss: you lose the prize.'],
+  ['Later: bounce first', pic(ball(52, 134, 1) + dots([[74, 120], [102, 100], [130, 80], [158, 60], [178, 48]]) + star(190, 40, .62) + dots([[204, 56], [216, 74], [227, 92]]) + '<path d="M196 0V60" stroke="#1a1020" stroke-width="12"/>' + vase(244, 146, 1.15) + ring(244, 122, 38)), 'Touch a wall or a thing first. The floor does not count.'],
   ['Then: keep or risk?', pic(`<rect x="14" y="40" width="138" height="98" rx="14" fill="#1f8a4a" stroke="#fff" stroke-width="4"/><rect x="168" y="40" width="138" height="98" rx="14" fill="#c8642a" stroke="#fff" stroke-width="4"/>` + cat(83, 112, 1.1) + goose(240, 118, .95) + txt(83, 66, 'KEEP') + txt(237, 66, 'RISK'), 1), 'You both choose. Then you swap jobs.'],
 ];
 // inline icons for the text
 const ic = (h, w = 30) => `<svg class="ic" viewBox="-20 -26 40 52" style="width:${w * .8}px;height:${w}px">${h}</svg>`;
+// The demand as a picture: the ball, one star for every touch, the target.
+export const TOUCH = (n) => `<svg class="tc" viewBox="0 0 ${70 + n * 34} 34">${ball(17, 17, .85)}${Array.from({ length: n }, (_, i) => star(52 + i * 34, 19, .42)).join('')}<circle cx="${53 + n * 34}" cy="17" r="12" fill="none" stroke="#fff" stroke-width="7"/><circle cx="${53 + n * 34}" cy="17" r="12" fill="none" stroke="#ff3d63" stroke-width="4"/></svg>`;
 export const MOUSE = ic(mouse(0, 0)), MOUSE_R = ic(mouse(0, 0, 1, 0)), KBD = (k) => `<kbd>${k}</kbd>`, WHEEL = ic(`<rect x="-15" y="-22" width="30" height="44" rx="15" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="-4" y="-15" width="8" height="15" rx="4" fill="#ff3d63" stroke="${INK}" stroke-width="2.5"/>`);

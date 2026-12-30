@@ -1,0 +1,3 @@
+// every trick once, with numbers: how far hands and feet are from where they should stand, slip, and depth inside things
+import { Runner } from '../physics.js'; import { PLACES } from '../place.js'; import { BALLS, ballAt } from '../body.js'; import { SETS, play } from './sets.mjs';
+const only = process.argv[2]; for (const s of SETS) { if (only && !s.n.includes(only)) continue; const m = play(s); console.log(s.n.padEnd(11), 'pin', (m.pin * 100).toFixed(1).padStart(5), m.pinW.padEnd(8), 'deep', (m.deep * 100).toFixed(1).padStart(5), m.deepW.padEnd(26), 'acc', m.acc.toFixed(0).padStart(4), 'v', m.v0.toFixed(1), '>', m.v1.toFixed(1), '|', m.ev); }

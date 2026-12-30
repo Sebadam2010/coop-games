@@ -1,0 +1,6 @@
+# what tools/release.sh runs in this folder before publishing: one script with its arguments per line
+sim.mjs people
+sim.mjs keys
+sim.mjs random
+rules-check.mjs
+test.mjs 150

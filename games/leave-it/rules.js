@@ -33,7 +33,7 @@ export const owned = (h) => LADDER.filter((k) => h.items[k]);
 // A second one of the same thing is not wasted: yours turns to gold, and gold survives being lost once.
 export function win(h, kind, place) { const had = h.items[kind]; if (had) { had.gold = 1; h.rev++; return 'gold'; } h.items[kind] = kind === 'moon' ? { out: 1 } : place ? { x: place.x, f: place.f } : { out: 1 }; h.kept++; if (rung(kind) > rung(h.best)) h.best = kind; h.rev++; return place ? 'in' : 'out'; }
 export function lose(h, kind) { if (!h.items[kind]) return; if (h.items[kind].gold) delete h.items[kind].gold; else delete h.items[kind]; h.lost++; h.rev++; }
-export const placeFor = (h, kind, x, f) => kind === 'moon' ? null : snapPlace(kind, x, f, h.items);
+export const placeFor = (h, kind, x, f, room) => kind === 'moon' ? null : snapPlace(kind, x, f, h.items, room?.things);
 
 // ---------- what happened, in one plain line ----------
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);

@@ -1,0 +1,3 @@
+import { chromium } from 'playwright-core'; import { lock, unlock } from './duo.mjs'; await lock(); process.on('exit', unlock);
+const b = await chromium.launch({ channel: 'chrome', headless: true }), errs = []; const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => errs.push(e.message)); p.on('response', (r) => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
+await p.goto('https://sebadam2010.github.io/coop-games/', { waitUntil: 'networkidle' }); await p.screenshot({ path: 'shots/live_menu.jpg', type: 'jpeg' }); console.log('links', JSON.stringify(await p.$$eval('a', (a) => a.map((x) => x.getAttribute('href')))), errs.length ? errs : 'no errors'); await b.close(); process.exit();

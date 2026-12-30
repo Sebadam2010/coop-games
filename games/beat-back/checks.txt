@@ -1,0 +1,4 @@
+# see games/double-bounce/checks.txt
+sim.mjs
+sound.mjs
+test.mjs song

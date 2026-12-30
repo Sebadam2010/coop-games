@@ -1,0 +1,44 @@
+# Co-op games for two: how to work here
+
+One chat per game. Work only in `games/<yours>/`; other chats may be working on theirs in this same folder. Read this file, then the game's `PLAN.md` if there is one. Read `KIT.md` only before building something new. Do not read other games "to get an overview".
+
+## What the owner wants
+- For two brothers in two houses, on voice chat, 80 to 250 ms apart. Teamwork first, versus is fine too. Quality before quantity: one thing done really well beats four quick ones (eight quick modes were thrown out as "not very well made or fun").
+- Timers long or none, with NEXT / skip. Super simple instructions, with pictures. It must feel satisfying: sound, motion, physics.
+- New ideas: let one separate harsh critic (a single short agent run) score them first; build only what is honestly 8/10. Then ask the owner to play and give a score before building more on top.
+- Tell the owner in short, plain words what is live, with the link, and what nobody has tried yet.
+
+## Low usage, high quality
+- One builder at a time in total, and none for small things: under about an hour of changes, do it yourself. For more, keep one builder and send it further work instead of starting new ones. Opus for design, feel and main code; a cheaper model (Sonnet) for mechanical work such as screenshots, test runs, file moves.
+- Never save on: the critic, the tests, looking at your own screenshots of both players.
+- Few wake-ups: put tests, publishing and the live check into ONE background command (below) and write to the owner when it is live or broken, not after every step. No polling.
+- Short outputs (`| tail`, `cut -c1-200`), read only the lines you need, no whole files twice. Few, well-chosen screenshots (2 or 3 per check).
+- Keep `games/<game>/PLAN.md` short and true (state, open points, how to test), so that the next chat starts cheaply. A finished topic: suggest a new chat.
+
+## Publish: one command, in the background
+`bash tools/release.sh <game> "what is new" [index.html assets/thumb-x.jpg ...]` tests a clean copy (the lines of `games/<game>/checks.txt`, then load, refresh, rejoin, bar in two pages), pushes only if all pass, then plays the public copy. It answers with a line or two. `CHECK=1` tests only. `SKIP="folder"` leaves things out. A failure is never pushed around: find the cause, also when it "is only the bot".
+- The site: https://sebadam2010.github.io/coop-games/ . Cards of the games: `index.html` in the main folder (shared: change only your card).
+- The clean copy is `../_publish`; never work or stash there. Never push from this folder by hand.
+- This repository is public: no names, mail addresses, keys or private notes in any file or commit. Keys are read at run time by `tools/keys.mjs`; sound and model credits only after asking the owner.
+
+## This PC
+16 GB, often 2 to 4 GB free. Browsers only through `tools/duo.mjs` (it queues); heavy node scripts through `node tools/run.mjs <script>`, about a minute each, at most 3 at a time. No Python: use node. Stop only what you started.
+
+## Known traps
+- Save the run from the very first card, or a refresh of the host gets stuck.
+- Each PC judges its own player; the host waits for the other one's message before it decides who was first.
+- A test bot that repeats a harmless move for ever looks like a stalled game: let bots think again after a while.
+- Double Bounce: `tricks.js` decides what counts (`e.real`). Getting up never counts, failed tricks do not count, clean landings on back, front or (meant) seat do. Names with their meaning: `names.js`.
+
+## State, 30 December
+| Game | Open points |
+|---|---|
+| double-bounce | two trick races being built (first to land it, race the list); wait for scores of I Can Do That and Target Blitz |
+| beat-back | first try is live; nobody has listened yet. Next after their verdict: versus, more styles, album |
+| send-it (parkour) | not published. Movement, tricks, a page and online code exist and need checking; then modes (rooftop run together, race, tag, HORSE) |
+| leave-it | the game they like most: spin, named tricks, new balls and houses, shorter waiting |
+| up-she-goes | only one job; more jobs on the real sheet physics if they like it |
+| lights-out, scrapball, under-the-table, ten-kings | half-finished local changes: no rushing, picture instructions. Check, finish, publish |
+| let-him-sleep | careful play pays no more than greedy play |
+| one-more-bounce | diver clips; the goal may be too easy |
+| bigger-fish, sweep | wait for a score. Sweep: the broom alone can win |

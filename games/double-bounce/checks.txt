@@ -1,0 +1,14 @@
+# what tools/release.sh runs in this folder before publishing: one script with its arguments per line
+counts-check.mjs
+versus-check.mjs
+mode-more-check.mjs
+mode-bid-check.mjs parts
+mode-bid-check.mjs play 150 5
+mode-bid-check.mjs refresh
+mode-blitz-check.mjs parts
+mode-blitz-check.mjs play 150 5
+mode-blitz-check.mjs refresh
+rules-check.mjs lesson
+rules-check.mjs shared
+rules-check.mjs tour 1
+rules-check.mjs copy

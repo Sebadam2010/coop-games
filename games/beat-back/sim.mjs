@@ -1,0 +1,17 @@
+// node tools/run.mjs games/beat-back/sim.mjs : how often do people copy a beat, how many songs get finished, does anything hang?
+import * as R from './rules.js'; import SONG from './songs/street.js';
+const bar = 240 / SONG.bpm, st = bar / 16, at = (n) => n.s * st + (n.s % 2 ? SONG.swing * st : 0) + (n.o || 0) / 1000;
+// timing spread (s), own bias, forgets a note, wrong thing, extra hit. Assumed, not measured on people; tight notes make each worse.
+const SK = { beginner: [.046, .022, .035, .045, .02], medium: [.03, .014, .015, .02, .008], good: [.017, .008, .005, .007, .003] };
+const r = R.rng(7), gs = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.283 * r());
+const beat = (n, grid, lanes = 4) => { const p = []; let g = 0; while (p.length < n && g++ < 400) { const s = Math.floor(r() * 16 / grid) * grid, l = Math.floor(r() * lanes); if (!p.some((q) => q.s === s)) p.push({ s, l }); } return p.sort((a, b) => a.s - b.s); };
+function copy(pat, k, win) { const [sd, bi, om, wr, ex] = SK[k], J = new R.Judge(pat, win, at), b = gs() * bi, h = []; for (const n of pat) { const hard = pat.some((m) => m !== n && Math.abs(m.s - n.s) < 2) ? 2.2 : n.s % 2 ? 1.6 : 1; if (r() < om * hard) continue; h.push([at(n) + b + gs() * sd * (hard > 1 ? 1.15 : 1), r() < wr * hard ? Math.floor(r() * 4) : n.l]); } if (r() < ex * 2) h.push([r() * bar, Math.floor(r() * 4)]); h.sort((a, c) => a[0] - c[0]).forEach(([t, l]) => J.hit(l, t)); return J.end(); }
+const KIND = { easy: () => beat(4, 4, 2), middle: () => beat(6, 2), hard: () => beat(9, 1) };
+for (const mode of ['relaxed', 'normal', 'nasty']) for (const k in SK) console.log(mode.padEnd(8), k.padEnd(9), Object.keys(KIND).map((d) => { let ok = 0; for (let i = 0; i < 3000; i++) ok += copy(KIND[d](), k, R.MODE[mode].win).ok; return `${d} ${(ok / 30).toFixed(0)}%`; }).join('  '));
+// whole songs, played the way the host does it: bar by bar, messages arrive late, sometimes very late
+for (const k in SK) { let won = 0, bars = 0, hang = 0, dare = 0; const N = 1500; for (let g = 0; g < N; g++) { const G = R.newSong({ seed: g + 1, first: g % 2 }); let x = .1, i = 0, q = []; R.space(G, 0, x); R.space(G, 1, x);
+    for (; i < 400; i++) { const b = Math.floor(x), s = R.segAt(G, b); if (s.ph === 'end' || s.ph === 'over') break; const late = () => r() < .02 ? 1 + r() * 3 : .1; 
+      if (s.ph === 'prep' && G.segs.at(-1).ph === 'prep') R.space(G, G.who, x); if (s.ph === 'make' && G.mk === b) { let p, n = 0; do { p = beat(G.layers.length < 3 ? 4 : 5 + Math.floor(r() * 3), 2, 1 + Math.floor(r() * 4)); if (G.dare === 'both') p[1].s = p[0].s, p[1].l = (p[0].l + 1) % 4; } while (R.check(G, p) && n++ < 300); if (n > 300) dare++; q.push([x + 1 + late(), 'made', G.who, { b, pat: p }]); }
+      if (s.ph === 'copy') q.push([x + 1 + late(), 'verdict', 1 - G.who, G.cur ? { b, ...copy(G.cur, k, R.MODE.normal.win + (G.tr - 1) * .015) } : { b, none: 1 }]);
+      for (const f of [.2, .3, .6, .9]) { q = q.filter(([t, a, p, d]) => t > b + f || (R[a](G, p, d, b + f), 0)); R.tick(G, b + f); } x = b + 1.1; }
+    if (i >= 400) { hang++; if (hang < 2) console.log('HUNG', JSON.stringify({ segs: G.segs, x, who: G.who, mk: G.mk, tr: G.tr, res: G.res, cur: !!G.cur, dare: G.dare, L: G.layers.length })); } bars += i; won += G.layers.length >= 8; } console.log('song', k.padEnd(9), `finished ${(won / N * 100).toFixed(0)}%`, `bars ${(bars / N).toFixed(0)}`, `hung ${hang}`, `impossible dares ${dare}`); }

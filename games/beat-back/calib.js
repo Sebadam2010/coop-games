@@ -1,0 +1,13 @@
+// "Tap with the sound", 8 taps. Finds how late this PC (and this player) is, stored on this PC only.
+import { hand } from './art.js'; const KEY = 'beatBackCal', BEAT = .625;
+export const loadCal = () => { const v = parseFloat(localStorage[KEY]); return Number.isFinite(v) ? v : null; }, saveCal = (v) => { try { localStorage[KEY] = v; } catch {} };
+export function calibrate(engine, clock, onHit) {
+  const el = document.createElement('div'); el.id = 'calib'; el.innerHTML = `<div class="box"><h2>Tap SPACE with the sound</h2><div class="pic"><div class="pulse"></div>${hand}</div><div class="dots">${'<i></i>'.repeat(8)}</div><p>8 taps. Go on until all are green.</p><button class="btn alt">Skip</button></div>`; document.body.append(el);
+  const pulse = el.querySelector('.pulse'), dots = [...el.querySelectorAll('.dots i')], line = el.querySelector('p'), ctx = engine.ctx; let next = null, first, taps = [], all = 0, over = false;
+  return new Promise((done) => {
+    const fin = (v) => { if (over) return; over = true; clearInterval(k); removeEventListener('keydown', key, true); el.remove(); if (v !== null) saveCal(v); done(v ?? loadCal() ?? 0); };
+    const k = setInterval(() => { clock.sample(); if (ctx.state !== 'running') { line.textContent = 'Press any key for sound.'; return; } if (next === null || next < ctx.currentTime - 1) { next = ctx.currentTime + .5; first = next; } while (next < ctx.currentTime + .15) { const at = next, w = (at - clock.off) * 1000 - performance.now(), n = Math.round((at - first) / BEAT); engine.play({ i: 'stick', m: 0, v: n % 4 ? .5 : .75, p: 0 }, at); engine.play({ i: 'kick', m: 0, v: .5, p: 0 }, at); setTimeout(() => { pulse.classList.remove('on'); void pulse.offsetWidth; pulse.classList.add('on'); }, Math.max(0, w)); next += BEAT; } }, 25);
+    const key = (e) => { if (e.code !== 'Space' || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (next === null) return; onHit?.(); el.querySelector('.hand').classList.toggle('dn'); const t = e.timeStamp / 1000 + clock.off - first; let d = t - Math.round(t / BEAT) * BEAT; if (d < -.22) d += BEAT; /* wireless headphones are late, nobody is 0.3 s early */ taps.push(d); all++; if (taps.length > 8) taps.shift(); const s = [...taps].sort((a, b) => a - b), m = (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2, good = taps.map((x) => Math.abs(x - m) < .085); dots.forEach((q, i) => { q.className = i < taps.length ? good[i] ? 'ok' : 'no' : ''; }); if (taps.length === 8 && (good.every(Boolean) || all >= 24)) { line.textContent = 'Good.'; removeEventListener('keydown', key, true); setTimeout(() => fin(Math.max(-.12, Math.min(.4, m))), 700); } };
+    addEventListener('keydown', key, true); el.querySelector('button').onclick = () => fin(null);
+  });
+}

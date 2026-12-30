@@ -12,12 +12,15 @@ export const TEAM = [{ name: 'orange', css: '#ff8a1f', main: '#ff5a08', deep: '#
 
 // ---------------------------------------------------------------- the character file
 const YAW = new Q4().setFromAxisAngle(V(0, 1, 0), Math.PI / 2), GIRTH = 1.1, DOWN = V(0, -1, 0), I4 = new M4();
-export async function loadGymnast(url = new URL('../../assets/models/gymnast.glb', import.meta.url).href) {
+const FILE = (n) => new URL(`../../assets/models/${n}.glb`, import.meta.url).href;
+// the kit of the first brother; kit.two is the second one's (he borrows the first if his file is missing)
+export async function loadGymnast(url) { const [a, b] = await Promise.all([loadBody(url || FILE('gymnast'), 0), url ? null : loadBody(FILE('gymnast2'), 1)]); if (a && b) a.two = b; return a; }
+async function loadBody(url, look) {
   try {
     const g = await new GLTFLoader().loadAsync(url); let m; g.scene.traverse((o) => { if (o.isSkinnedMesh) m = o; }); const sk = m.skeleton, rest = {}, order = sk.bones.map((b) => b.name);
     sk.bones.forEach((b, i) => { rest[b.name] = new V3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyQuaternion(YAW).multiplyScalar(GIRTH); });
     for (const k of ['Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftArm', 'RightHand', 'LeftFoot', 'RightLeg']) if (!rest[k]) throw new Error('bone ' + k);
-    const geo = m.geometry; geo.deleteAttribute('tangent'); return { geo, low: decimate(geo, .034), map: m.material.map, normal: m.material.normalMap, rest, order };
+    const geo = m.geometry; geo.deleteAttribute('tangent'); { const x = rest.Hips.x, z = rest.Hips.z; for (const k in rest) { rest[k].x -= x; rest[k].z -= z; } geo.translate(z / GIRTH, 0, -x / GIRTH); } return { look, geo, low: decimate(geo, .034), map: m.material.map, normal: m.material.normalMap, rest, order };
   } catch (e) { console.info('gymnast model not used:', e.message); return null; }
 }
 // Few-triangle copy (shadow and ghosts): snaps corners to a grid and drops what collapses.
@@ -45,7 +48,7 @@ class Rig3 {
       F(s + 'UpLeg', R[s + 'UpLeg'], align(seg(s + 'UpLeg', R[s + 'UpLeg'], R[s + 'Leg']))); F(s + 'Leg', R[s + 'Leg'], align(seg(s + 'Leg', R[s + 'Leg'], R[s + 'Foot']))); F(s + 'Foot', R[s + 'Foot']); this.f[s + 'ToeBase'] = this.f[s + 'Foot'];
     }
     this.f.head_end = this.f.headfront = this.f.Head; this.inv = kit.order.map((n) => (this.f[n] || this.f.Hips).inv); this.skel = new THREE.Skeleton(this.bones, this.inv);
-    this.tY = (y) => (y - this.hip.y) / (this.neckY - this.hip.y); this.head = { q: new Q4(), p: V(), s: V(1.06, 1.06, 1.06) }; this.squash = 0;
+    this.tY = (y) => (y - this.hip.y) / (this.neckY - this.hip.y); this.head = { q: new Q4(), p: V(), s: kit.look ? V(.96, .96, .96) : V(1.06, 1.06, 1.06) }; this.squash = 0;
   }
   put(n, p, q, sy = 1, s = 1) { const b = this.bones[this.ix[n]]; if (b) b.matrixWorld.compose(p, q, vs.set(s, sy * s, s)); }
   pose(S) {
@@ -71,7 +74,7 @@ uniform vec3 uMain,uDeep,uHair,uEye,uRim;uniform vec4 uGaze,uMouth,uBrow;uniform
 float el(vec2 p,vec2 r){return (length(p/r)-1.)*min(r.x,r.y);}
 float cov(float d){float w=max(fwidth(d),.0006);return 1.-smoothstep(-w,w,d);}`, FACE_M = `
 { vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001);vec3 R=vR;float ax=abs(R.x);
- float cloth=(1.-smoothstep(.12,.34,sat))*smoothstep(.2,.45,mx)*step(R.y,1.215);float L=mix(.72,1.,smoothstep(.5,.8,mx));
+ float cloth=(1.-smoothstep(.12,.34,sat))*smoothstep(.2,.45,mx)*step(R.y,1.215);float L=mix(.72,1.,smoothstep(.5,.8,mx));cloth=max(cloth,max(step(R.y,1.0)*step(ax,.4),step(.2,ax)*step(ax,.46)*step(R.y,1.2)));
  float w=max(fwidth(R.y),.0012);vec3 s=uMain;
  if(ax<.24&&R.y<1.05){ s=mix(uDeep,uMain,smoothstep(.795-w,.795+w,R.y)); float band=smoothstep(.79-w,.79+w,R.y)*(1.-smoothstep(.815-w,.815+w,R.y)); band=max(band,smoothstep(.978-w,.978+w,R.y)*(1.-smoothstep(1.043-w,1.043+w,R.y)));
   float side=step(.05,ax)*step(R.y,.79)*(1.-smoothstep(.016,.019,abs(R.z-.004)))*step(.065+.03*smoothstep(.1,.7,R.y),ax); band=max(band,side); band=max(band,1.-smoothstep(.088-w,.088+w,R.y)); s=mix(s,vec3(.86),band); s=mix(s,uMain*.9,1.-smoothstep(.016-w,.016+w,R.y)); }
@@ -86,7 +89,7 @@ float cov(float d){float w=max(fwidth(d),.0006);return 1.-smoothstep(-w,w,d);}`,
   // cheeks
   c=mix(c,vec3(.95,.2,.13),.36*uBrow.w*exp(-dot((vec2(ax,R.y)-vec2(.088,1.306))/vec2(.026,.019),(vec2(ax,R.y)-vec2(.088,1.306))/vec2(.026,.019))));
   // eyes: old ones covered, new ones follow what he looks at
-  float sd=sign(R.x);vec2 e=vec2(ax,R.y)-vec2(.064,1.364);if(hair<.5||R.y<1.43){c=mix(c,skin,cov(el(e-vec2(.002,.006),vec2(.047,.041)))); c=mix(c,skin*.97,cov(el(e-vec2(.006,.055),vec2(.050,.018)))*(1.-smoothstep(1.435,1.445,R.y)));}
+  float sd=sign(R.x);vec2 e=vec2(ax,R.y)-vec2(.064,1.364);if(hair<.5||R.y<1.442){c=mix(c,skin,cov(el(e-vec2(.002,.006),vec2(.047,.041)))); c=mix(c,skin*.97,cov(el(e-vec2(.006,.055),vec2(.050,.018)))*(1.-smoothstep(1.441,1.448,R.y)));}
   float open=uGaze.z;vec2 r=vec2(.036,.0335*mix(1.,1.1,uBrow.z));float white=el(e,r);float lid=e.y-(-r.y+2.*r.y*open)+e.x*e.x*7.;float joy=smoothstep(.0,1.,-uGaze.w);
   vec3 ec=vec3(.93);vec2 g=vec2(e.x-uGaze.x*sd,e.y-uGaze.y);float ir=length(g);float irR=mix(.0215,.0165,uBrow.z);ec=mix(ec,vec3(.02,.012,.01),cov(ir-irR));ec=mix(ec,uEye*(.8+18.*max(0.,-g.y)),cov(ir-irR+.0028));ec=mix(ec,vec3(.008),cov(ir-irR*.55));ec=mix(ec,vec3(1.4),cov(length(vec2(R.x-sd*.064-uGaze.x,g.y)-vec2(.007,.0085))-.0052));ec=mix(ec,vec3(.9),cov(length(vec2(R.x-sd*.064-uGaze.x,g.y)-vec2(-.006,-.008))-.0024));ec*=mix(1.,.72,smoothstep(.010,.0,-lid));
   float inEye=cov(white);vec3 lash=uHair*.45;c=mix(c,lash,cov(white-.0035)*smoothstep(-.012,.004,e.y+.35*e.x)*(1.-joy));c=mix(c,mix(ec,skin*.9,smoothstep(-.0008,.0008,lid)),inEye*(1.-joy));c=mix(c,lash,inEye*(1.-smoothstep(.0018,.0034,abs(lid)))*step(open,.97)*(1.-joy));
@@ -95,19 +98,25 @@ float cov(float d){float w=max(fwidth(d),.0006);return 1.-smoothstep(-w,w,d);}`,
   vec2 b=e-vec2(.004,.052+uBrow.x);b.y-=b.x*uBrow.y-b.x*b.x*5.;c=mix(c,uHair*.7,cov(el(b,vec2(.036,.0078)))*(1.-smoothstep(1.47,1.48,R.y)));
  }
  diffuseColor.rgb=c; }`;
+// the second brother: other proportions, his own hair and brows; the face is drawn in the first one's measures (eyes on eyes, mouth on mouth)
+const HIS = [['.088-w,.088+w','.135-w,.135+w'], ['s=mix(s,uMain*.9,1.-smoothstep(.016-w,.016+w,R.y)); }','}'], ['step(R.y,1.215);float L','step(R.y,1.15);float L'], ['ax<.24&&R.y<1.05){ s=mix','ax<(R.y<.5?.4:.24)&&R.y<1.0){ s=mix'], ['.795-w,.795+w','.735-w,.735+w'], ['.79-w,.79+w','.73-w,.73+w'], ['.815-w,.815+w','.757-w,.757+w'], ['.978-w,.978+w','.915-w,.915+w'], ['1.043-w,1.043+w','.98-w,.98+w'],
+  ['step(R.y,.79)*(1.-smoothstep(.016,.019,abs(R.z-.004)))*step(.065+.03*smoothstep(.1,.7,R.y),ax)','step(R.y,.73)*(1.-smoothstep(.016,.019,abs(R.z-mix(-.012+.02*step(0.,-R.x),.05,smoothstep(.1,.38,R.y))+.048*smoothstep(.4,.68,R.y))))*step(mix(.165,.09,smoothstep(.1,.7,R.y)),ax)'], ['R.y>.95){ float wx','R.y>.9){ float wx'], ['.49-wx,.49+wx','.525-wx,.525+wx'], ['abs(R.z+.004)))*step(1.1,R.y)','abs(R.z+.006)))*step(1.05,R.y)'], ['c=mix(c,uHair*(.75+min(mx,.09)*4.),hair);','hair=0.;c=mix(c,c*vec3(1.12,1.0,.8),step(1.42,R.y));'],
+  ['if(R.z>.02&&R.y>1.215){ vec3 skin=vec3(.914,.416,.258);','if(vR.z>.05&&vR.y>1.19){ vec3 R=vec3(vR.x*1.2,(vR.y-1.336)*1.07+1.364,vR.z);float ax=abs(R.x);vec3 skin=vec3(SKIN);'], ['vec2(.068,.030))-.0)','vec2(.082,.026))-.0)'], ['vec2 m=R.xy-vec2(0.,1.272);','vec2 m=R.xy-vec2(.004,1.270);m.y-=m.x*.09;'],
+  ['vec2(.047,.041))))','vec2(.050,.036))))'], ['cov(el(e-vec2(.006,.055),vec2(.050,.018)))*(1.-smoothstep(1.441,1.448,R.y))','cov(el(e-vec2(.004,.047),vec2(.068,.031)))'], ['vec2 r=vec2(.036,.0335*','vec2 r=vec2(.0355,.0285*'], ['mix(.0215,.0165,uBrow.z)','mix(.0205,.0165,uBrow.z)'], ['vec3 lash=uHair*.45;','vec3 lash=vec3(.05,.022,.01);'], ['vec2 b=e-vec2(.004,.052+uBrow.x);b.y-=b.x*uBrow.y-b.x*b.x*5.;c=mix(c,uHair*.7,cov(el(b,vec2(.036,.0078)))*(1.-smoothstep(1.47,1.48,R.y)));','vec2 b=e-vec2(.002,.049+uBrow.x);b.y-=b.x*(uBrow.y+.2)-b.x*b.x*5.;c=mix(c,vec3(.115,.055,.022),cov(el(b,vec2(.043,.0125))-.001));']];
+const FACE_2 = HIS.reduce((s, [a, b]) => { if (s.split(a).length !== 2) console.warn('face of gymnast2: ' + a); return s.replace(a, () => b); }, FACE_M).replace('SKIN', '.9,.42,.26');
 function skinMat(kit, team) {
   const U = { uSway: { value: V() }, uCheek: { value: 0 }, uMain: { value: lin(team.main) }, uDeep: { value: lin(team.deep) }, uHair: { value: lin(team.hair) }, uEye: { value: lin(team.eye) }, uRim: { value: lin(team.trail).multiplyScalar(.5) }, uGaze: { value: new THREE.Vector4(0, 0, 1, 0) }, uMouth: { value: new THREE.Vector4(.008, .045, .008, 0) }, uBrow: { value: new THREE.Vector4(0, 0, 0, .6) }, uFill: { value: .1 }, uRimK: { value: 1 }, uSheet: { value: null }, uBed: { value: new THREE.Vector4() } };
-  const m = new THREE.MeshStandardMaterial({ map: kit.map, normalMap: kit.normal, normalScale: new THREE.Vector2(.5, .5), roughness: .62, metalness: 0 }); m.userData.U = U;
+  const m = new THREE.MeshStandardMaterial({ map: kit.map, normalMap: kit.normal, normalScale: new THREE.Vector2(.5, .5), roughness: .62, metalness: 0 }); m.userData.U = U; m.customProgramCacheKey = () => 'skin' + (kit.look || 0);
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\n' + FACE_V).replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
     vR=position;{float h=smoothstep(1.36,1.6,position.y)*smoothstep(.12,-.05,position.z-.25*(position.y-1.4));transformed+=uSway*h;vec2 q=(vec2(abs(position.x),position.y)-vec2(.09,1.29))/vec2(.05,.045);float k=exp(-dot(q,q))*step(.02,position.z);transformed.y+=uCheek*k*.02;transformed.x+=sign(position.x)*abs(uCheek)*k*.007;}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FACE_P).replace('#include <map_fragment>', 'if(uBed.z>0.){vec2 bu=(vWp.xz-uBed.xy)/uBed.zw+.5;if(bu.x>.01&&bu.x<.99&&bu.y>.01&&bu.y<.99&&vWp.y<texture2D(uSheet,bu).r-.002)discard;}\n#include <map_fragment>\n' + FACE_M).replace('#include <opaque_fragment>', `{float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);outgoingLight+=uRim*f*uRimK+diffuseColor.rgb*uFill;}\n#include <opaque_fragment>`); }; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FACE_P).replace('#include <map_fragment>', 'if(uBed.z>0.){vec2 bu=(vWp.xz-uBed.xy)/uBed.zw+.5;if(bu.x>.01&&bu.x<.99&&bu.y>.01&&bu.y<.99&&vWp.y<texture2D(uSheet,bu).r-.002)discard;}\n#include <map_fragment>\n' + (kit.look ? FACE_2 : FACE_M)).replace('#include <opaque_fragment>', `{float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);outgoingLight+=uRim*f*uRimK+diffuseColor.rgb*uFill;}\n#include <opaque_fragment>`); }; return m;
 }
 
 // ---------------------------------------------------------------- one gymnast
 const PARTS = ['pelvis', 'chest', 'head', 'armUL', 'armLL', 'armUR', 'armLR', 'handL', 'handR', 'legUL', 'legLL', 'footL', 'legUR', 'legLR', 'footR'], MASS = { pelvis: [.16, 0, .05], chest: [.32, 0, .2], head: [.08, 0, .14], armUL: [.028, 1], armUR: [.028, 1], armLL: [.018, 1], armLR: [.018, 1], handL: [.007, 0, 0], handR: [.007, 0, 0], legUL: [.105, 1], legUR: [.105, 1], legLL: [.046, 1], legLR: [.046, 1], footL: [.014, 0, 0], footR: [.014, 0, 0] }, NEXT = { armUL: 'armLL', armUR: 'armLR', armLL: 'handL', armLR: 'handR', legUL: 'legLL', legUR: 'legLR', legLL: 'footL', legLR: 'footR' };
 const GH = 5, RIB = 30;
 export class GymnastView {
-  constructor(st, kit, who = 0) {
+  constructor(st, kit, who = 0) { if (who && kit?.two) kit = kit.two;
     this.st = st; this.who = who; this.team = TEAM[who]; this.root = new THREE.Group(); st.scene.add(this.root); this.S = { p: {}, q: {} }; for (const n of PARTS) { this.S.p[n] = V(); this.S.q[n] = new Q4(); }
     this.com = V(0, 2, 0); this.vel = V(); this.spin = 0; this.land = { on: false, t: 0, x: 0, z: 0, ok: true }; this.headV = V(); this.hp = V(); this.sway = V(); this.swayV = V(); this.cheek = 0; this.cheekV = 0; this.blink = 2; this.f = { fear: 0, joy: 0, effort: 0, daze: 0 }; this.t = 0; this.fresh = 3; this.mood = null;
     if (kit) { this.rig = new Rig3(kit); this.mat = skinMat(kit, this.team); this.U = this.mat.userData.U; const m = this.mesh = new THREE.SkinnedMesh(kit.geo, this.mat); m.bind(this.rig.skel, I4); m.frustumCulled = false; m.receiveShadow = false; this.root.add(m); const c = this.caster = new THREE.SkinnedMesh(kit.low, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); c.bind(this.rig.skel, I4); c.frustumCulled = false; c.castShadow = true; this.root.add(c); } else this.plain();

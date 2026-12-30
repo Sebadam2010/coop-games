@@ -1,6 +1,6 @@
 // node tools/gen-models.mjs concept|model [keys...]   Hard cap: stops when the Meshy balance falls below FLOOR.
 import fs from 'node:fs'; import { meshy, pool } from './keys.mjs';
-const H = { Authorization: 'Bearer ' + meshy(), 'Content-Type': 'application/json' }, API = 'https://api.meshy.ai/openapi/v1', FLOOR = 285, SF = 'assets/_raw/state.json';
+const H = { Authorization: 'Bearer ' + meshy(), 'Content-Type': 'application/json' }, API = 'https://api.meshy.ai/openapi/v1', FLOOR = 140, SF = 'assets/_raw/state.json';
 fs.mkdirSync('assets/_raw', { recursive: true }); const st = fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF)) : {}; const save = () => fs.writeFileSync(SF, JSON.stringify(st, null, 1));
 const S = '. Stylised chunky 3D animated film look, exaggerated shapes, rich saturated colours, clean readable silhouette, single isolated subject, full view, three quarter front angle, plain light grey background, no text';
 const bust = ', from the waist up only, cut flat at the waist, both arms resting down at the sides, facing forward';
@@ -27,6 +27,10 @@ const A = {
   helicopter: ['A tiny round yellow helicopter with a glass bubble cockpit, side view', 9000],
   jukebox: ['A glowing 1950s jukebox with a rounded top, chrome and coloured light tubes', 7000],
   teapot: ['A round blue and white porcelain teapot with a gold lid knob', 4000],
+  gymnast2: ["A cheerful athletic cartoon trampoline gymnast young man with a slightly big head, messy spiky blond hair, freckles, a cheeky lopsided grin, thick eyebrows, bright blue eyes, a plain white long-sleeved leotard with one wide white stripe, plain white gymnastics trousers and white socks, no logo, standing in a strict T-pose, arms straight out to the sides, hands open flat, legs straight and slightly apart, front view, full body, nothing in the hands",14000],
+  fan_gran: ["A tiny jolly cartoon grandmother with a big grey bun, round glasses, rosy cheeks, lilac knitted cardigan, flowery skirt just above the ankles showing both legs, and pink slippers, standing in a strict T-pose, arms straight out to the sides, hands open flat, legs straight and slightly apart, front view, full body, nothing in the hands",3200],
+  fan_dad: ["A big friendly cartoon dad with a round belly, ginger beard, bald head, green football shirt without any logo or text, beige shorts, socks and sandals, standing in a strict T-pose, arms straight out to the sides, hands open flat, legs straight and slightly apart, front view, full body, nothing in the hands",3200],
+  fan_kid: ["An excited cartoon little girl with two black pigtails, dark brown skin, a missing front tooth in a huge smile, yellow dungarees over a striped shirt, red wellington boots, standing in a strict T-pose, arms straight out to the sides, hands open flat, legs straight and slightly apart, front view, full body, nothing in the hands",3200],
   gymnast: ['A cheerful athletic cartoon trampoline gymnast with a slightly big head, short tidy brown hair, big friendly eyes, a plain white long-sleeved leotard with one wide white stripe, plain white gymnastics trousers and white socks, no logo, standing in a strict T-pose, arms straight out to the sides, hands open flat, legs straight and slightly apart, front view, full body', 14000],
   cat: ['A smug fat ginger cat walking with its tail up, side view', 7000],
 };

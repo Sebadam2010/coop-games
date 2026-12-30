@@ -9,7 +9,7 @@ One brother stands in a lift (dark corridor, slow doors), the other watches four
 
 Tests: `checks.txt`. Pictures of chosen moments: `node games/is-that-you/dev/tour.mjs`; figures in the game's light: `dev/look.mjs`; lesson pictures: `dev/pics.mjs`. Raw figures are in `assets/_raw/ity` (not published); `dev/models.mjs`, `dev/sounds.mjs` made them.
 
-Open: nobody has played it with two people yet. Ask: score out of 10, how scary, too easy to describe? Then perhaps more nights, another building, the brother's own walk to the lift, more figures.
+Owner: voted yes, "Interesting game for sure. Keep going and iterating". Open: score out of 10, how scary, too easy to describe?
 
-Known: the shared `kit/net.js` can leave a returning host with one channel only (it answers pings but is not connected, so the guest never dials again). `main.js` hangs up after 3 s and the guest calls anew; about 1 in 3 comebacks needed it. The same could hit other games; the real fix belongs in the kit.
+**Nights** (`S.night`, `NIGHTS`): the end of a night leads to the next one; the host can pick a reached night on the first card, `?night=2` in the address starts there. 1 hospital: what they look like. 2 hotel: what they DO (`acts`, kinds wave, turn, shake, halt, order), pairs, 10% faster. Colours and light per building: `SKIN` / `HOTEL` in `world.js`. The jammed doors (`watch.js`, once a night from night 2): the thing comes closer only while the right camera is not on it; the cameras fail now and then, and only the ear of the one in the lift knows where it is (left, right, behind). `sim-watch.mjs`: talking wins, guessing loses. Pictures: `dev/tour3.mjs`. Next, chosen with a critic: night 3, a flooded cellar (`setStyle("cellar")` exists), where one of the passengers may be false. Pictures of night 2: `dev/tour2.mjs`.
 Next round of figures: Blender 5.2 is on this PC and runs without a window (blinking, a jaw that opens too far, baked shadows).

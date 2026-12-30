@@ -5,8 +5,9 @@ import * as DK from './mode-dunk.js';
 import * as PY from './mode-party.js';
 import * as RF from './mode-roof.js';
 import * as MM from './mode-more.js';
+import * as PVP from './mode-pvp.js';
 
-export const MODES = [VS, DK, PY, RF, MM];
+export const MODES = [VS, DK, PY, RF, MM, PVP];
 export const of = (s) => MODES.find((m) => m.on(s)) || null;
 export const on = (s) => !!of(s);
 export const stage = (s) => of(s).stage(s);
@@ -37,4 +38,4 @@ export function rival(H, u, was) {
   of(H.se.s)?.rival?.(H, u, was);
 }
 
-export { VS, DK, PY, RF, MM };
+export { VS, DK, PY, RF, MM, PVP };

@@ -236,7 +236,7 @@ export function body(F, now) {
   }
   const home = g.place || (g.place = { x: g.home.x, z: g.home.z });
   if (L?.icy) { if (g.input.reset) home.x = m.x0; for (const e of F.out) if (e.k === 'touch' && !e.bad && !e.mm) { e.mm = 1; const d = home.x - m.x0, v = g.P[0] / g.mass, s = Math.abs(d) > FEEL.reach * .8 ? -Math.sign(d) : Math.abs(v) > .15 ? Math.sign(v) : hash(Math.round(e.at * 100)) < .5 ? -1 : 1; home.x = m.x0 + clamp(d + s * FEEL.slide * (.6 + hash(Math.round(e.at * 100), 3)), -FEEL.reach, FEEL.reach); g.P[0] = clamp(v + s * .45, -.9, .9) * g.mass; } }
-  else if (home.x !== m.x0 && !st.vs && !st.dunk && !st.party && !st.roof) home.x = m.x0;
+  else if (home.x !== m.x0 && !st.vs && !st.dunk && !st.party && !st.roof && !st.pvp) home.x = m.x0;
   if (L?.wind && i.phase === 'air') { const v = g.P[0] / g.mass, a = L.wind * FEEL.wind / 60; if (Math.abs(v + a) < 1 || Math.abs(v + a) < Math.abs(v)) g.P[0] += a * g.mass; }
   for (const e of F.out) if (e.mm) delete e.mm;
 }

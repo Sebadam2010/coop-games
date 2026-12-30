@@ -81,3 +81,11 @@ Every new mode is its own pair of files, `mode-<name>.js` (pure rules, runs in n
 - state: one object `s.<id>`, plain JSON, small; `s.ph` is the mode's own word. A refresh of either page must carry on.
 - a trick counts only if `e.real` (tricks.js); one that is followed by a fall within .75 s does not count.
 - only the host changes the state; what happened to a body is decided on that body's own PC and told as an event; the other one is seen 80 to 250 ms late, so never let a late picture cost anybody anything.
+
+## The two trick races (mode-race.js, -view.js, -check.mjs)
+FIRST TO LAND IT (`first`): one trick for both, first to 7. RACE THE LIST (`list`): the same 8 or 14 tricks for both. One module, state `s.race`.
+- Same start: the `go` message (`quiet`: no shout) puts both on the bed at a shared time; 1.7 s later (`floor.rcGo`, own clock) the trick shows. Only flights that begin after that count.
+- Fair: each PC stamps its own landing and says four times a second how far it is (`rct`). The host decides when both are .75 s past the landing. Within .03 s: a point for both (first).
+- Stuck: hint after 20 s, another trick after 40 s if both want it (X), in the list alone after 75 s. V shows the trick.
+- Tricks: table `T` with a level 1 to 5, measured with `rate`; `paper` plays thousands of races with those times (needs `rate` first; writes shots/race/rate.json).
+- Open: no human has played it. Two equally quick players often land easy tricks in the same flight, so those points are close.

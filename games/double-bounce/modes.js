@@ -4,8 +4,9 @@ import * as VS from './versus.js';
 import * as MM from './mode-more.js';
 import * as BD from './mode-bid.js';
 import * as BZ from './mode-blitz.js';
+import * as RC from './mode-race.js';
 
-export const MODES = [VS, MM, BD, BZ];
+export const MODES = [VS, MM, BD, BZ, RC];
 export const of = (s) => MODES.find((m) => m.on(s)) || null;
 export const on = (s) => !!of(s);
 export const stage = (s) => of(s).stage(s);
@@ -41,4 +42,4 @@ const GONE = ['dunk', 'party', 'roof', 'pvp'];
 export function clear(s) {
   let gone = GONE.includes(s.ph) || s.ph === 'vs' && s.vs?.kind !== 'show'; for (const k of GONE) if (s[k]) delete s[k]; if (s.vs && s.vs.kind !== 'show') s.vs = null; return gone;
 }
-export { VS, MM, BD, BZ };
+export { VS, MM, BD, BZ, RC };

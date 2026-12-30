@@ -33,10 +33,10 @@ One chat per game. Work only in `games/<yours>/`; other chats may be working on 
 ## State, 30 December
 | Game | Open points |
 |---|---|
-| double-bounce | two trick races being built (first to land it, race the list); wait for scores of I Can Do That and Target Blitz |
+| double-bounce | live: two trick races (first to land it, race the list), I Can Do That, Target Blitz; wait for scores |
 | beat-back | first try is live; nobody has listened yet. Next after their verdict: versus, more styles, album |
-| send-it (parkour) | not published. Movement, tricks, a page and online code exist and need checking; then modes (rooftop run together, race, tag, HORSE) |
-| leave-it | the game they like most: spin, named tricks, new balls and houses, shorter waiting |
+| send-it (parkour) | first try is live, free running; wait for the score, then one mode (rooftop run together, race, tag, HORSE) |
+| leave-it | the game they like most. Live: every van another room. Next: spin and named tricks, new balls and houses, shorter waiting |
 | up-she-goes | only one job; more jobs on the real sheet physics if they like it |
 | lights-out, scrapball, under-the-table, ten-kings | half-finished local changes: no rushing, picture instructions. Check, finish, publish |
 | let-him-sleep | careful play pays no more than greedy play |

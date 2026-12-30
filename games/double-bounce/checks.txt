@@ -8,6 +8,11 @@ mode-bid-check.mjs refresh
 mode-blitz-check.mjs parts
 mode-blitz-check.mjs play 150 5
 mode-blitz-check.mjs refresh
+mode-race-check.mjs parts
+mode-race-check.mjs play first 250 5
+mode-race-check.mjs play list 150 5
+mode-race-check.mjs fair 2
+mode-race-check.mjs refresh
 rules-check.mjs lesson
 rules-check.mjs shared
 rules-check.mjs tour 1

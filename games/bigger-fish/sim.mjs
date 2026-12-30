@@ -1,0 +1,4 @@
+// node tools/run.mjs games/bigger-fish/sim.mjs reach | runs n [noline | only-good] [relaxed|normal|nasty]
+import { THINGS } from './town.js'; import { P } from './flight.js'; import { options } from './bot.js'; const mode = process.argv[2] || 'reach', t0 = Date.now();
+if (mode === 'reach') for (const line of [false, true]) { console.log('== line:', line); for (const [n, x, y] of [['pier', -1, 3.2], ...THINGS.map((t) => [t.id, t.x, t.y]), ['street47', 47, .8], ['street30', 31, .8]]) { const o = options('bass', x, y, { line }), c = {}; for (const q of o) for (const [g] of q.seq.slice(0, 3)) if (g !== n) c[g] = (c[g] || 0) + 1; console.log(n.padEnd(9), 'reaches', Object.keys(c).length, 'far', Math.max(...o.map((q) => q.x)).toFixed(0), Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${(v / o.length * 100).toFixed(1)}`).join(' ')); } }
+else await import('./sim-runs.mjs'); console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s');

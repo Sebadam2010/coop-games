@@ -16,7 +16,13 @@ const clamp = R.clamp, G = 9.81, PI = Math.PI;
 // how far his clock is from mine: the quickest of the last pings tells it best
 export class Clock {
   constructor() { this.reset(); } reset() { this.l = []; this.off = null; this.rtt = 0; }
-  pong(t0, his, now) { const rtt = now - t0; if (rtt < 0 || rtt > 5000) return; this.l.push([rtt, his - (t0 + now) / 2]); if (this.l.length > 24) this.l.shift(); const b = this.l.reduce((a, c) => (c[0] < a[0] ? c : a)); this.off = this.off === null || Math.abs(this.off - b[1]) > 60 ? b[1] : this.off + (b[1] - this.off) * .3; this.rtt = b[0]; }
+  pong(t0, his, now) {
+    const rtt = now - t0; if (rtt < 0 || rtt > 5000) return;
+    this.l.push([rtt, his - (t0 + now) / 2]); if (this.l.length > 24) this.l.shift();
+    let b = this.l.reduce((a, c) => (c[0] < a[0] ? c : a));
+    if (this.l.length >= 3 && this.l.slice(-3).every((x) => Math.abs(x[1] - b[1]) > 250)) { this.l = this.l.slice(-3); b = this.l.reduce((a, c) => (c[0] < a[0] ? c : a)); }
+    this.off = this.off === null || Math.abs(this.off - b[1]) > 60 ? b[1] : this.off + (b[1] - this.off) * .3; this.rtt = b[0];
+  }
   guess(his, now) { if (this.off === null) this.off = his - now + 40; }                                    // before the first answer
   mine(his) { return his - (this.off || 0); }
 }
@@ -29,7 +35,20 @@ export function mixState(a, b, k) {
 export const AHEAD = 180;
 export class Track {
   constructor() { this.reset(); } reset() { this.b = []; this.late = 40; this.tr = []; this.last = 0; this.was = null; }
-  push(p, mine, now) { this.tr.push(now - mine); if (this.tr.length > 45) this.tr.shift(); if (this.b.length && mine <= this.b[this.b.length - 1].at) return; this.b.push({ at: mine, ...p }); if (this.b.length > 24) this.b.shift(); this.last = now; }
+  push(p, mine, now, raw = mine) {
+    const last = this.b[this.b.length - 1];
+    if (last) {
+      if (raw <= last.raw) { if (now - this.last < 1500) return; this.b = []; this.tr = []; this.was = null; }
+      else if (mine <= last.at || Math.abs(mine - last.at - (raw - last.raw)) > 40) {
+        const shift = (mine - last.at) - (raw - last.raw);
+        if (Math.abs(shift) > 1000 || now - this.last > 1500) { this.b = []; this.tr = []; this.was = null; }
+        else { for (const x of this.b) x.at += shift; this.tr = this.tr.map((d) => d - shift); }
+      }
+    }
+    this.tr.push(now - mine); if (this.tr.length > 45) this.tr.shift();
+    if (this.b.length && mine <= this.b[this.b.length - 1].at) return;
+    this.b.push({ at: mine, raw, ...p }); if (this.b.length > 24) this.b.shift(); this.last = now;
+  }
   get(now, dt) {
     if (!this.b.length) return null; const want = clamp([...this.tr].sort((a, b) => a - b)[Math.floor(this.tr.length * .85)] + 34 - AHEAD, 0, 420); this.late += clamp(want - this.late, -(40 + Math.max(0, this.late - want) * 2) * dt, 160 * dt); const t = now - this.late, b = this.b; let i = b.length - 1; while (i > 0 && b[i].at > t) i--; const a = b[i], c = b[i + 1];
     if (!c || t <= a.at) { const same = this.was === a; this.was = a; return { p: a, s: a.s, age: clamp((t - a.at) / 1000, 0, 9), same }; } this.was = null; return { p: a, s: mixState(a.s, c.s, (t - a.at) / (c.at - a.at)), age: 0 };
@@ -80,7 +99,7 @@ export class Floor {
     for (const t of this.J.step(f, ev)) if (t.fell && t.k === 'fell') this.out.push({ k: 'fell' }); else { const { split, of, ...r } = t; this.out.push({ ...r, k: 'trick', at: this.touches.length ? this.touches[this.touches.length - 1].at : now / 1000, d: this.late }); }
     const top = st.high?.[this.me]; if (top && f.phase === 'air' && f.height >= top && this.popped !== st.pk) { this.popped = st.pk; this.out.push({ k: 'pop', i: st.pi }); }
     // his gymnast, a moment late
-    if (his) { this.late = his.late / 1000; if (his.age < .35 && !his.same) this.hg.feed(his.s, his.age); this.hw.step60(); this.hw.events.length = 0; this.hisCall = his.p.c || ''; } else if (!his && this.hg.puppet === false) { this.hw.step60(); this.hw.events.length = 0; }
+    if (his) { this.late = his.late / 1000; if (!his.same) this.hg.feed(his.s, clamp(his.age, 0, .2)); this.hw.step60(); this.hw.events.length = 0; this.hisCall = his.p.c || ''; } else if (!his && this.hg.puppet === false) { this.hw.step60(); this.hw.events.length = 0; }
     if (this.blend) this.blend.mix(this.gyms.map((x) => { x.info.home = x.spot; return x.info; }));
   }
   // letting go a little too soon is forgiven for his first ten somersaults: he stays small until the moment is there (never on Nasty)
@@ -125,14 +144,15 @@ export class Floor {
 // save(state) is called on both PCs. fx: [name, data, sure] for the view, taken with take().
 export class Session {
   constructor({ net, now, mode = 'normal', lesson = false, resume = null, save = () => {} }) {
-    this.net = net; this.now = now; this.host = net.isHost; this.me = net.me; this.save = save; this.clock = new Clock(); this.track = new Track(); this.fx = []; this.late = []; this.away = false; this.wait = 1.2; this.s = null; this.n = 0; this.t = now(); this.dirty = true; this.pend = []; this.saveT = 0; this.pingT = 0; this.sentT = 0; this.sid = 0; this.stateT = 0; this.askT = 0;
+    this.net = net; this.now = now; this.host = net.isHost; this.me = net.me; this.save = save; this.clock = new Clock(); this.track = new Track(); this.fx = []; this.late = []; this.away = false; this.wait = 1.2; this.s = null; this.n = 0; this.t = now(); this.dirty = true; this.pend = []; this.saveT = 0; this.pingT = 0; this.sentT = 0; this.sid = 0; this.stateT = this.t; this.askT = this.t; this.helloT = this.t;
     if (this.host) { this.s = resume && resume.v === 1 ? R.revive(resume) : R.newRun({ mode, lesson }); if (resume) this.s.mode = mode; this.night(); } this.floor = new Floor(this.me, { assist: R.TUNE[mode].assist }); if (this.host) this.fit();
-    net.on('g', (p) => { const t = now(); this.clock.guess(p.t, t); if (p.id !== this.sid) return; const at = this.clock.mine(p.t); this.track.push({ s: p.s, c: p.c }, at, t); this.floor.ahead(at / 1000, p.l, p.v); this.floor.hisLate = p.d; });
+    net.on('g', (p) => { const t = now(); this.clock.guess(p.t, t); if (p.id !== this.sid) return; const at = this.clock.mine(p.t); this.track.push({ s: p.s, c: p.c }, at, t, p.t); this.floor.ahead(at / 1000, p.l, p.v); this.floor.hisLate = p.d; });
     net.on('pi', (t) => net.fast('po', [t, now()])); net.on('po', ([a, b]) => this.clock.pong(a, b, now()));
     net.on('ev', (e) => this.heard(e)); net.on('act', (a) => { if (this.host) this.doAct(1 - this.me, a); });
     net.on('s', (m) => { if (this.host) return; const first = !this.s; this.s = m.s; this.stateT = now(); this.wait = Math.max(this.wait, m.w); this.away = false; this.fit(); if (first) this.fx.push(['joined', {}]); }); net.on('e', (l) => { for (const [k, d] of l) this.show(k, d); });
-    net.on('hello', () => { net.seqIn = {}; if (!this.host) return; this.back(); this.dirty = true; this.flush(); });
-    net.on('@close', () => { this.away = true; this.keep(); }); net.on('@open', () => { this.clock.reset(); this.track.reset(); this.pingT = 0; this.n = 0; if (!this.host) { net.send('hello', 1); this.back(); } });
+    net.on('hello', () => { net.seqIn = {}; if (!this.host) return; const t = now(); if (this.away || t - this.helloT > 1500) this.back(); this.helloT = t; this.dirty = true; this.flush(); });
+    net.on('sync', () => { if (!this.host) return; this.dirty = true; this.flush(); });
+    net.on('@close', () => { this.away = true; this.keep(); }); net.on('@open', () => { this.clock.reset(); this.track.reset(); this.pingT = 0; this.n = 0; this.stateT = this.askT = now(); if (!this.host) { net.send('hello', 1); this.back(); } });
     if (!this.host) net.send('hello', 1);
   }
   back() { M.back(this.floor, this.host ? this.s : null); this.clock.reset(); this.track.reset(); if (this.away) { this.away = false; this.wait = 2.6; this.floor.st && this.floor.again(); this.fx.push(['back', {}]); } }
@@ -140,13 +160,15 @@ export class Session {
   fit() { const st = MM.dress(R.stage(this.s), this.s), sk = R.skills(this.s); if (st.id !== this.sid) { this.sid = st.id; this.track.reset(); this.floor.stage(st, sk); this.fx.push(['stage', st]); } else this.floor.st = st; const tu = R.TUNE[this.s.mode]; this.floor.assist = tu.assist; this.floor.help = this.s.ph === 'lesson' ? Math.max(.34, tu.early) : tu.early; this.floor.lead = this.s.ph === 'lesson' ? .24 : tu.lead; this.floor.level(sk); }
   act(a) { if (this.host) this.doAct(this.me, a); else this.net.send('act', a); }
   doAct(who, a) { const o = []; R.act(this.s, who, a, o); this.tell(o, true); }
-  tell(o, dirty) { for (const x of o) if (x[0] === 'go') x[1].at = this.now() / 1000 + .5; if (o.length) { this.net.send('e', o); for (const [k, d] of o) this.show(k, d); } if (o.length || dirty) this.dirty = true; }
+  tell(o, dirty) { for (const x of o) if (x[0] === 'go') x[1].at = this.now() / 1000 + .5; if (o.length || dirty) { this.dirty = true; this.flush(); if (!this.net.connected) this.fit(); } if (o.length) { this.net.send('e', o); for (const [k, d] of o) this.show(k, d); } }
   night() { if (this.host) { const m = this.s.eve?.at; R.evening(this.s, Date.now()); if (!m || this.s.eve.at - m > 288e5) this.dirty = true; } }
   // what belongs to his body waits until his picture gets there
-  show(k, d) { if (k === 'go') { const at = this.host ? d.at : this.clock.mine(d.at * 1000) / 1000; return void this.late.push([at * 1000, k, d]); } const his = d.who === 1 - this.me && ['db', 'pop', 'new', 'tick', 'pass'].includes(k); this.late.push([this.now() + (his ? this.track.late * .6 : 0), k, d]); }
+  show(k, d) { if (k === 'go') { const t = this.now(), ms = this.host ? d.at * 1000 : this.clock.off === null ? t + 450 : clamp(this.clock.mine(d.at * 1000), t, t + 1500); return void this.late.push([ms, k, d]); } const his = d.who === 1 - this.me && ['db', 'pop', 'new', 'tick', 'pass'].includes(k); this.late.push([this.now() + (his ? this.track.late * .6 : 0), k, d]); }
   heard(e) {
-    if (this.host) this.rule(1 - this.me, { ...e, at: e.at === undefined ? 0 : this.clock.mine(e.at * 1000) / 1000 });
-    const at = e.at === undefined ? this.now() / 1000 : this.clock.mine(e.at * 1000) / 1000; M.heard(this.floor, e); if (e.k === 'touch') { this.floor.heard(at, e.v); this.floor.hisFlight = e.flight; } this.late.push([Math.max(this.now(), at * 1000 + this.track.late), 'his', e]);
+    const t = this.now(); if (e.at !== undefined && this.clock.off === null) this.clock.guess(e.at * 1000, t);
+    const at = e.at === undefined ? t / 1000 : this.clock.mine(e.at * 1000) / 1000;
+    if (this.host) this.rule(1 - this.me, { ...e, at: e.at === undefined ? 0 : at });
+    M.heard(this.floor, e); if (e.k === 'touch') { this.floor.heard(at, e.v); this.floor.hisFlight = e.flight; } this.late.push([clamp(at * 1000 + this.track.late, t, t + 1000), 'his', e]);
   }
   rule(who, e) { const o = []; if (!this.paused && this.wait <= 0) R.feel(this.s, who, e, o); const b = o.length > 0; this.tell(o, b); if (b) this.fit(); }
   // call often; runs every 1/60 s that has passed. lock: this screen draws at 60, so one step for each picture
@@ -155,7 +177,7 @@ export class Session {
   }
   tick(t) {
     const dt = 1 / 60; for (let i = 0; i < this.late.length; i++) if (this.late[i][0] <= t) { const [, k, d] = this.late.splice(i--, 1)[0]; if (k === 'go') { this.floor.again(); M.go(this.floor, d, t); } this.fx.push([k, d]); }
-    if (!this.host && this.net.connected && t - this.askT > 700 && t - this.stateT > 2600) { this.askT = t; this.net.send('hello', 1); }
+    if (!this.host && this.net.connected && t - this.askT > 700) { if (!this.s) { this.askT = t; this.net.send('hello', 1); } else if (t - this.stateT > 2600) { this.askT = t; this.net.send('sync', 1); } }
     if (this.net.connected && t - this.pingT > (this.clock.l.length < 8 ? 120 : 900)) { this.pingT = t; this.net.fast('pi', t); }
     if (this.paused) { const F = this.floor; if (this.s && F.g) { F.step(t, null); for (const e of F.out.splice(0)) this.fx.push(['mine', e]); } return; } const F = this.floor, h = this.track.get(t, dt); if (h) h.late = this.track.late; F.step(t, h); M.body(F, t); this.n++;
     if (this.n % 2 === 0) this.net.fast('g', { t: Math.round(t * 10) / 10, id: this.sid, ...F.packet() });

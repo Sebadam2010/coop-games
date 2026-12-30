@@ -15,12 +15,13 @@ export class Net {
     if (m.s) { if (m.s <= (this.seqIn[m.t] || 0)) return; this.seqIn[m.t] = m.s; }
     if (m.t === '@bye') return this._close(); // the partner's page is closing: do not wait for the time-out
     if (m.t === '@ping') return this.send('@pong', m.d);
+    if (m.t === '@hi') return;
     if (m.t === '@pong') { const r = performance.now() - m.d; this.rtt = this.rtt ? this.rtt * .8 + r * .2 : r; return; }
     this.emit(m.t, m.d);
   }
   _open() { if (this.connected) return; this.connected = true; this.seqIn = {}; this.last = performance.now(); clearInterval(this._pi); this._pi = setInterval(() => { this.fast2ping(); if (performance.now() - this.last > 9000) this._close(); }, 1000); this.emit('@open'); }
   fast2ping() { this.send('@ping', performance.now()); }
-  _close() { if (!this.connected) return; this.connected = false; clearInterval(this._pi); if (this.isHost && this.c) for (const k of ['rel', 'fast']) { try { this.c[k]?.close(); } catch {} } /* only the guest dials: hang up, so that it notices and calls again */ this.emit('@close'); if (!this.isHost && !this.local) this._dial(); }
+  _close() { if (!this.connected) return; this.connected = false; clearInterval(this._pi); const old = this.c; this.c = null; if (old) this._hang(old); /* only the guest dials: hang up, so that it notices and calls again */ this.emit('@close'); if (!this.isHost && !this.local) this._dial(); }
 
   local_(role, room, lag) {
     this.local = true; this.isHost = role !== 'guest'; this.me = this.isHost ? 0 : 1;
@@ -43,19 +44,29 @@ export class Net {
   }
   join(code) {
     this.isHost = false; this.me = 1; this.code = code.trim().toUpperCase();
-    return new Promise((res, rej) => { const p = this.peer = new Peer(); let ok = false; p.on('open', () => { this._dial(); }); p.on('error', (e) => { this.emit('@error', e); if (!ok && e.type !== 'peer-unavailable') rej(e); else if (!this.connected) setTimeout(() => this._dial(), 2000); }); p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => p.reconnect(), 1500); }); this.on('@open', () => { ok = true; res(); }); });
+    return new Promise((res, rej) => { const p = this.peer = new Peer(); let ok = false; p.on('open', () => { this._dial(); }); p.on('error', (e) => { this.emit('@error', e); if (!ok && e.type !== 'peer-unavailable') rej(e); else if (!this.connected) this._again(2000); }); /* one timer for all: both channels of a call report the missing partner */ p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => p.reconnect(), 1500); }); this.on('@open', () => { ok = true; res(); }); });
   }
   _id(c) { return `brosduo-${this.game}-${c}`; }
-  _dial() { if (this.connected || !this.peer || this.peer.destroyed) return; const id = this._id(this.code), now = performance.now(); // Give up on calls nobody answered: a browser allows only so many, and a partner can be away for an hour.
-    this._calls = (this._calls || []).filter((x) => { if (x.c.open || now - x.at < 20000) return true; try { x.c.close(); } catch {} return false; });
-    for (const label of ['rel', 'fast']) { const c = this.peer.connect(id, { label, reliable: label === 'rel', serialization: 'json' }); if (c) { this._calls.push({ c, at: now }); this._wire(c); } } clearTimeout(this._re); this._re = setTimeout(() => { if (!this.connected) this._dial(); }, 7000); }
+  // A call is a pair of channels, 'rel' and 'fast', with the same number. Several calls can be under way at once (the partner was away for a while), and
+  // the two PCs may see them open in a different order. So the guest alone decides: the first whole pair wins, it hangs up the others and speaks on it
+  // ('@hi'); the host takes a call only once the guest has spoken on it. Until then the host stays silent, and a guest nobody answers calls again after 9 s.
+  _dial() { if (this.connected || !this.peer || this.peer.destroyed) return; const id = this._id(this.code), now = performance.now(), n = this._n = (this._n || 0) + 1; // Give up on calls nobody answered: a browser allows only so many, and a partner can be away for an hour.
+    for (const [k, x] of this._calls ??= new Map()) if (now - x.at > 20000) { this._calls.delete(k); this._hang(x); }
+    for (const label of ['rel', 'fast']) { const c = this.peer.connect(id, { label, reliable: label === 'rel', serialization: 'json', metadata: { n } }); if (c) this._wire(c); } this._again(7000); }
+  _again(ms) { clearTimeout(this._re); this._re = setTimeout(() => { if (!this.connected) this._dial(); }, ms); }
+  _hang(x) { for (const k of ['rel', 'fast']) { try { x[k]?.close(); } catch {} } }
   _wire(c) {
-    const slot = c.label; (this.c ??= {});
-    c.on('open', () => {
-      // A refreshed partner arrives on new channels while the old ones may still look open: drop both old ones and start clean, or packet numbers restart and get ignored.
-      const old = this.c[slot]; if (old && old !== c) { for (const k of ['rel', 'fast']) { const o = this.c[k]; if (o && (k === slot || o.peer !== c.peer || o.open === false)) { this.c[k] = null; try { o.close(); } catch {} } } if (this.connected) { this.connected = false; clearInterval(this._pi); this.emit('@close'); } }
-      this.c[slot] = c; this._tx = (m, f) => { const k = f && this.c.fast?.open ? this.c.fast : this.c.rel; if (!k?.open) return; if (f && k.dataChannel?.bufferedAmount > 60000) return; k.send(m); }; if (this.c.rel?.open && this.c.fast?.open && this.c.rel.peer === this.c.fast.peer) this._open(); });
-    c.on('data', (m) => this._rx(m)); c.on('close', () => { if (this.c[slot] === c) this._close(); }); c.on('error', () => {});
+    const calls = this._calls ??= new Map(), key = c.peer + ' ' + (c.metadata?.n ?? ''), slot = c.label === 'fast' ? 'fast' : 'rel'; let x = calls.get(key);
+    if (!x) { calls.set(key, x = { at: performance.now(), key, wait: [], said: false }); if (this.isHost) for (const [k, o] of calls) if (o !== this.c && x.at - o.at > 60000) { calls.delete(k); this._hang(o); } }
+    x[slot] = c; const mine = () => x[slot] === c, look = () => { if (mine() && x !== this.c && x.rel?.open && x.fast?.open && (this.isHost ? x.said : !this.connected)) this._take(x); };
+    c.on('open', look); c.on('data', (m) => { if (!mine()) return; if (x === this.c) return this._rx(m); if (!this.isHost && this.connected) return; x.said = true; if (x.wait.length < 500) x.wait.push(m); look(); });
+    c.on('close', () => { if (!mine()) return; calls.delete(key); if (x === this.c) this._close(); else this._hang(x); }); c.on('error', () => {});
+  }
+  _take(x) {
+    const old = this.c; this.c = x; if (old) this._hang(old); if (this.connected) { this.connected = false; clearInterval(this._pi); this.emit('@close'); } // a refreshed partner on new channels: start clean, or packet numbers restart and get ignored
+    this._tx = (m, f) => { const c = this.c, k = f && c?.fast?.open ? c.fast : c?.rel; if (!k?.open) return; if (f && k.dataChannel?.bufferedAmount > 60000) return; k.send(m); };
+    if (!this.isHost) { this.send('@hi'); for (const o of [...this._calls.values()]) if (o !== x) { this._calls.delete(o.key); this._hang(o); } }
+    this._open(); for (const m of x.wait.splice(0)) if (this.c === x) this._rx(m);
   }
 }
 // Smooths host snapshots on the guest: push({t, ...numbers/arrays}), sample() returns an interpolated copy ~delay ms behind.

@@ -2,6 +2,8 @@
 
 Two-player browser games: **Lights Out** (co-op hold'em, then the lights go out), **Under the Table** (flick cards to each other between everybody's shoes), **Scrapball** (two magnets, one wrecking ball), **Leave It!** (call trick shots around your own house), **Ten Kings** (promise a hand of dice, then knock it true), **Up She Goes** (two flying removal men, one bedsheet and a whale) and **Double Bounce** (trampoline physics, early version).
 
+**Sweep!** (early version): a bathtub slides down snowy hills, one sweeps, one has the rope.
+
 **Bigger Fish** (early version): throw a fish over the town; it burps out the next one, which flies on.
 
 **Let Him Sleep** (early version): pull the gold out from under a sleeping giant, together.

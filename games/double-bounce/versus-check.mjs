@@ -1,17 +1,12 @@
-// DOUBLE BOUNCE: SHOW-OFF and LAST MAN BOUNCING played in node by two whole players: two Sessions with the real physics,
-// a bad line between them, bots at the keys. The lines of versus.js/PLUG are put into rules.js and online.js in memory
+// DOUBLE BOUNCE: SHOW-OFF played in node by two whole players: two Sessions with the real physics,
 // (files that import versus.js already are taken as they are), so this also proves the instructions.
 //   (heavy: run it as  node tools/run.mjs games/double-bounce/versus-check.mjs ...  from the main folder)
 //   node versus-check.mjs [all|parts|play|idle|refresh|rate] [show|last|both] [games] [bot 0] [bot 1] [lag] [first seed]
 //   rate: who wins how often; the picture of the brother is left out there (it decides nothing), and an empty sheet rests, so it runs three times as fast
-import { registerHooks } from 'node:module'; import { readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import * as V from './versus.js';
-let bad = 0, asIs = []; const ok = (c, t) => { if (!c) bad++; console.log(c ? '  ok  ' : '  BAD ', t); };
-registerHooks({ load(url, ctx, next) {
-  const f = Object.keys(V.PLUG).find((n) => url.endsWith('/double-bounce/' + n)); if (!f) return next(url, ctx); let t = readFileSync(fileURLToPath(url), 'utf8').replace(/\r\n/g, '\n'); if (/from '\.\/versus\.js'/.test(t)) { asIs.push(f); return { format: 'module', source: t, shortCircuit: true }; }
-  for (const [a, b] of V.PLUG[f]) { const n = t.split(a).length - 1; if (n !== 1) ok(false, `${f}: found ${n} times: ${a}`); t = t.replace(a, () => b); } return { format: 'module', source: t, shortCircuit: true };
-} });
+import * as V from './versus.js';
+let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log(c ? '  ok  ' : '  BAD ', t); };
 const { Session, Hands } = await import('./online.js'), { rng } = await import('./sim.mjs');
-const [, , what = 'all', KIND = 'both', N = '8', B0 = 'average', B1 = 'average', LAG = '80', SEED = '1'] = process.argv, kinds = KIND === 'both' ? ['show', 'last'] : [KIND];
+const [, , what = 'all', KIND = 'both', N = '8', B0 = 'average', B1 = 'average', LAG = '80', SEED = '1'] = process.argv, kinds = ['show'];
 
 class Line { // reliable messages in order, fast ones may overtake or get lost
   constructor(lag, r) { Object.assign(this, { t: 0, q: [], lag, r, order: [0, 0], gen: 0 }); this.n = [this.end(0), this.end(1)]; }
@@ -36,11 +31,9 @@ const line1 = (v) => (v.kind === 'show' ? `${v.P.map((p) => `${p.pts} (${p.list.
 const all = what === 'all';
 
 if (all || what === 'parts') {
-  console.log('parts'); ok(V.theft(.24) > .95 && V.theft(-.2) === 0 && V.theft(0) === 0 && V.theft(.46) === 0 && V.theft(.38, .1) > V.theft(.38, 0), 'theft: only who lands after him, a late picture widens it for the thief');
-  ok([0, .05, .1, .2, .3].every((dt) => !(V.theft(dt, .15) && V.theft(-dt, .15))), 'never both ways'); const e = { quarters: 4, halves: 0, back: true, from: 'feet', to: 'feet', shape: 'tuck', diff: .5, exec: 9, flight: 1.3 }; console.log('       cards: back somersault', V.cards(e), 'again', V.cards(e, V.REP[1]), 'straight jump', V.cards({ ...e, quarters: 0, diff: 0, shape: 'loose' }), 'double back', V.cards({ ...e, quarters: 8, diff: 1, flight: 1.6, exec: 8 }));
-  ok(JSON.stringify(V.visits(5, 3)) === JSON.stringify(V.visits(5, 3)) && V.visits(5, 3).every((x, i, l) => !i || x.c - l[i - 1].c > 2.4), 'visitors never closer than 2.4 s'); for (const b of [0, .5, 1, 1.6]) { const o = V.offers({ best: b }); ok(o[0] < o[1] && o[1] < o[2] && V.LADDER[o[2]], `offers for best ${b}: ${o.map((i) => V.LADDER[i].name).join(', ')}`); }
+  console.log('parts'); const e = { quarters: 4, halves: 0, back: true, from: 'feet', to: 'feet', shape: 'tuck', diff: .5, exec: 9, flight: 1.3 }; console.log('       cards: back somersault', V.cards(e), 'again', V.cards(e, V.REP[1]), 'double back', V.cards({ ...e, quarters: 8, diff: 1, flight: 1.6, exec: 8 }));
+  for (const b of [0, .5, 1, 1.6]) { const o = V.offers({ best: b }); ok(o[0] < o[1] && o[1] < o[2] && V.LADDER[o[2]], `offers for best ${b}: ${o.map((i) => V.LADDER[i].name).join(', ')}`); }
 }
-if (all || what === 'parts') { const t = readFileSync(new URL('main.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n'); if (/versus-view/.test(t)) console.log('  ok   main.js is plugged in already'); else { const no = V.PLUG['main.js'].filter(([a]) => t.split(a).length !== 2); ok(!no.length, 'main.js: every place for a line is found once ' + no.map(([a]) => a).join(' | ')); } }
 if (all || what === 'view') { // versus-view.js with a page made of paper: every panel, card and shout of a whole match, no gaps in the words
   const mk = () => { const kids = {}; return { hidden: false, style: {}, classList: { add() {}, remove() {} }, append() {}, offsetWidth: 1, innerHTML: '', querySelector(q) { return (kids[q] ??= mk()); } }; }, page = mk(); globalThis.document = { createElement: mk, head: mk(), querySelector: () => page }; const { VersusView } = await import('./versus-view.js');
   for (const kind of kinds) { const G = game({ seed: 12, blind: true }), words = [], no = () => {}, vec = () => ({ x: 0, y: 2, z: 0, clone: vec }), W = G.se.map((se, me) => new VersusView({ st: { pop: (t) => words.push(t), ring: no, shake: no, scene: { add: no } }, sound: { play: no, ladder: no }, me, team: [{ css: 'o' }, { css: 'b' }], names: ['Orange', 'Blue'], floor: se.floor, session: se, shout: (a, b) => words.push(a + ' / ' + b), say: no, arena: { cheer: no, gasp: no }, views: () => [{ com: vec() }, { com: vec() }], cam: () => ({}), loadModel: async () => ({ position: { set: no }, rotation: { set: no } }), hz: () => 1, confetti: no })), html = new Set();
@@ -65,4 +58,4 @@ if (what === 'rate') for (const kind of kinds) {
     if (kind === 'last') { him += v.tot.him[0] + v.tot.him[1]; obj += v.tot.why.thing || 0; all += v.tot.out[0] + v.tot.out[1]; v.tot.th.forEach((x, i) => { th[i] += x; for (const k in v.tot.by[i]) why[i][k] = (why[i][k] || 0) + v.tot.by[i][k]; }); } else { by[v.why] = (by[v.why] || 0) + 1; if (before && (before[0] > before[1] ? 0 : 1) !== v.won) back++; for (const p of v.P) { S.n += p.pts; S.fell += p.falls; const k = p.res.why || 'landed'; S.res[k] = (S.res[k] || 0) + 1; } } }
   const avg = (l) => (l.reduce((a, b) => a + b, 0) / Math.max(1, l.length)).toFixed(0); console.log(`${kind} ${B0} : ${B1}, lag ${LAG}: ${n} games, won ${w.join(' : ')}, a game ${avg(tot)} s, hung ${hang}, scores apart ${diffs}`, kind === 'last' ? `\n   rounds ${rw.join(' : ')}, ${avg(len)} s each (${Math.min(...len).toFixed(0)}-${Math.max(...len).toFixed(0)}), decided by ${JSON.stringify(by)}, lives ${JSON.stringify(why)}, BY THE BROTHER ${Math.round(100 * him / all)} %, by objects ${Math.round(100 * obj / all)} % of ${all}, thefts per round ${th.map((x) => (x / len.length).toFixed(1)).join(" : ")}` : `\n   decided by ${JSON.stringify(by)}, last bounce turned it ${back} times, average score ${(S.n / 2 / n).toFixed(0)}, falls each ${(S.fell / 2 / n).toFixed(1)}, bets ${JSON.stringify(S.res)}`, `  [${((Date.now() - T0) / 1000).toFixed(0)} s]`); if (hang || diffs) bad++;
 }
-if (asIs.length) console.log('already plugged in:', asIs.join(', ')); console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);
+console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);

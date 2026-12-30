@@ -9,7 +9,7 @@ const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const MOVES = {
   'Tuck jump': { som: 0, shape: 'tuck', fly: .8 }, 'Pike jump': { som: 0, shape: 'pike', fly: .9 },
   'Half twist jump': { som: 0, tw: [1, 0], fly: .8 }, 'Full twist jump': { som: 0, tw: [2, 0], fly: 1.0 },
-  'Seat drop': { som: 0, seat: true, fly: .7 },
+  'Seat drop': { som: 0, seat: true, fly: .7 }, 'Back drop': { dir: -1, som: 0, drop: .14, fly: .95 }, 'Front drop': { dir: 1, som: 0, drop: .14, fly: .95 },
   'Back somersault (tuck)': { dir: -1, som: 1, shape: 'tuck', fly: 1.0 }, 'Front somersault (tuck)': { dir: 1, som: 1, shape: 'tuck', fly: 1.0 },
   'Back somersault (pike)': { dir: -1, som: 1, shape: 'pike', fly: 1.15 }, 'Back somersault (straight)': { dir: -1, som: 1, shape: 'straight', more: .95, fly: 1.45 },
   'Barani (straight)': { dir: 1, som: 1, shape: 'straight', tw: [1, .22], more: 1.05, fly: 1.45 }, 'Back full (straight)': { dir: -1, som: 1, shape: 'straight', tw: [2, .10], fly: 1.5 },
@@ -28,7 +28,7 @@ const I = { tuck: 3.0, pike: 3.5, straight: 8.2, loose: 8.4 };
 export class Pilot {
   constructor(gym, level = 'average', rnd = Math.random) { this.g = gym; this.L = typeof level === 'string' ? LEVELS[level] : level; this.rnd = rnd; this.move = null; this.was = ''; this.stage = 'idle'; this.flyMax = 9; this.plan(); }
   gauss() { let s = -3; for (let i = 0; i < 6; i++) s += this.rnd(); return s * 1.41; }
-  want(m) { this.move = typeof m === 'string' ? { name: m, ...MOVES[m] } : m; this.stage = 'climb'; }
+  want(m) { this.move = typeof m === 'string' ? { name: m, ...MOVES[m] } : m; this.stage = 'climb'; this.tries = 0; }
   // new errors for every bounce
   plan() { const { L } = this; this.slow = Math.sqrt(9.81 / this.g.world.gravity); this.ePush = this.gauss() * L.push + L.bias; this.eT = this.gauss() * L.t; this.eOpen = this.gauss() * L.t + L.bias * .5; this.eEye = this.gauss() * L.eye; this.eTw = Math.abs(this.gauss() * L.t); }
   // how long to hold left or right on the bed for this many turns in this flight
@@ -39,19 +39,21 @@ export class Pilot {
   }
   step() {
     const { g, L } = this, f = g.info, u = g.input, m = this.move; u.tuck = u.pike = u.straight = false; u.lean = 0;
-    if (f.phase === 'down') { u.push = false; this.was = 'down'; if (this.stage === 'go') this.stage = m ? 'climb' : 'idle'; return; }
+    if (f.phase === 'down') { u.push = false; this.was = 'down'; if (this.stage === 'go' || this.stage === 'load') this.stage = m ? 'climb' : 'idle'; this.pushed = false; this.bed = 0; return; }
     if (f.phase !== this.was) { if (f.phase === 'bed') { this.plan(); this.bed = 0; this.pushed = false; if (this.stage === 'go') { this.stage = 'done'; this.move = null; } } if (f.phase === 'air') { this.air = 0; this.bent = 0; this.opened = false; this.tapped = false; this.go = this.stage === 'load'; if (this.go) { this.stage = 'go'; this.flew = true; this.H = Math.abs(f.L[2]); this.dir = Math.sign(f.L[2]); this.lean0 = f.lean; } } this.was = f.phase; }
     if (f.phase === 'bed') {
-      this.bed += 1 / 60; const T = f.next;
+      this.bed += 1 / 60; const T = f.next; if (this.bed > 1.2) { this.bed = 0; this.pushed = false; if (this.stage === 'load') this.stage = 'climb'; u.push = false; return; }      // he stands: lets go and pushes again
       // push: beginners hold; others press a little before the bottom
       if (L.hold) u.push = true; else { const lead = .06; if (this.bottomIn(f) < lead - this.ePush) this.pushed = true; u.push = this.pushed && (f.next < this.flyMax || this.stage === 'load'); }
-      if (m && this.stage === 'climb' && T >= (m.fly || .8) * this.slow - .04 && this.bed < .03 && Math.abs(f.lean) < .5) this.stage = 'load';
+      if (m && this.stage === 'climb' && this.bed < .03) { const n = this.tries = (this.tries || 0) + 1; if (T >= (m.fly || .8) * this.slow * (1 - clamp((n - 14) * .03, 0, .25)) - .04 && Math.abs(f.lean) < .5) this.stage = 'load'; }      // never high enough: after 14 jumps he tries it lower
+      if (m && this.stage === 'load' && m.drop) u.lean = this.bed < m.drop + this.eT ? m.dir : 0;
       if (m && this.stage === 'load' && m.som) { const need = this.loading(m, Math.max(T, m.fly * this.slow)); u.lean = this.bed < need.time + this.eT + .008 ? m.dir : 0; }
       return;
     }
     // held keys stay down through the air for beginners (Space); others let go
     u.push = !!L.hold; this.air += 1 / 60; if (!this.go || !m && !this.fly) return; const w = m || this.fly;
-    if (w.seat) { u.pike = true; return; }
+    if (w.drop) { u.straight = this.air > .1; return; }
+    if (w.seat) { u.pike = true; if (w.tw && !this.tapped && this.air > .04) { u.twist += w.tw[0]; this.tapped = true; } return; }
     const T = f.left, turned = Math.abs(f.som) * 2 * PI + Math.abs(this.lean0), Hz = Math.abs(f.L[2]);
     if (!w.som) { if (w.shape) u[w.shape] = this.air > .12 && T > .32 + this.eOpen; if (w.tw && !this.tapped && this.air > .04) { u.twist += w.tw[0]; this.tapped = true; } return; }
     if (w.tw && !this.tapped && Math.abs(f.som) >= w.tw[1] + this.eTw) { u.twist += w.tw[0] * (w.side || 1); this.tapped = true; }

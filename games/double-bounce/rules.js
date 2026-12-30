@@ -18,17 +18,19 @@ export const WANT = {
   half: { name: 'Half twist', q: 0, h: 1, keys: 'Tap UP once, right after take-off', move: 'Half twist jump' },
   full: { name: 'Full twist', q: 0, h: 2, keys: 'Tap UP twice, right after take-off', move: 'Full twist jump' },
   seat: { name: 'Seat drop', q: 0, h: 0, to: 'seat', keys: 'Hold D all the way down', move: 'Seat drop' },
+  bdrop: { name: 'Back drop', q: 1, h: 0, back: true, to: 'back', drop: true, keys: 'Hold LEFT for a moment on the bed. Then hold F', move: 'Back drop' },
+  fdrop: { name: 'Front drop', q: 1, h: 0, back: false, to: 'front', drop: true, keys: 'Hold RIGHT for a moment on the bed. Then hold F', move: 'Front drop' },
   back: { name: 'Back somersault', q: 4, h: 0, back: true, keys: 'Hold LEFT until you fly up. Then hold S, let go to open', move: 'Back somersault (tuck)' },
   front: { name: 'Front somersault', q: 4, h: 0, back: false, keys: 'Hold RIGHT until you fly up. Then hold S, let go to open', move: 'Front somersault (tuck)' },
   bpike: { name: 'Back in pike', q: 4, h: 0, back: true, shape: 'pike', keys: 'Hold LEFT until you fly up. Then hold D, let go to open', move: 'Back somersault (pike)' },
   barani: { name: 'Barani', q: 4, h: 1, back: false, keys: 'Hold RIGHT until you fly up, then F. Tap UP when you are upside down', move: 'Barani (straight)' },
   multi: { name: 'Double somersault', qmin: 8, keys: 'Get high. Hold LEFT until you fly up, then S for two turns', move: 'Double back (tuck)' },
-  trick: { name: 'Trick', free: true, keys: 'Any twist or somersault, back on your feet', move: 'Back somersault (tuck)' },
+  trick: { name: 'Trick', free: true, keys: 'Any trick, landed well', move: 'Back somersault (tuck)' },
   any: { name: 'Any somersault', q: 4, keys: 'Hold LEFT until you fly up. Then hold S, let go to open', move: 'Back somersault (tuck)' },
 };
 export const keysOf = (w, face) => (face < 0 && w.back !== undefined ? w.keys.replace(/LEFT|RIGHT/, (k) => (k === 'LEFT' ? 'RIGHT' : 'LEFT')) : w.keys);      // he faces the other way after a half twist
 export const clock = (s) => !!TUNE[s.mode].clock;                                                                      // only Nasty has one
-export const isIt = (t, w) => !!t && !t.fell && !t.failed && !t.up && !!w && (w.free ? t.diff > 0 && t.to === 'feet' : !w.qmin ? fits(t, w) : Math.abs(t.quarters) >= w.qmin && t.to === 'feet');
+export const isIt = (t, w) => !!t && !t.fell && !t.failed && !t.up && !!w && (w.free ? t.real && t.diff > 0 : !w.qmin ? fits(t, w) : Math.abs(t.quarters) >= w.qmin);
 const fits = (t, w) => Math.abs(t.quarters) === w.q && (w.h === undefined || Math.abs(t.halves) === w.h) && (!w.shape || t.shape === w.shape) && (w.back === undefined || t.back === w.back) && t.to === (w.to || 'feet') && (w.from || 'feet') === t.from;
 export const same = (a, b) => Math.abs(a.quarters) === Math.abs(b.quarters) && (!a.quarters || a.back === b.back) && Math.abs(a.halves) === Math.abs(b.halves) && a.shape === b.shape && a.to === b.to && a.from === b.from;
 const like = (a, b) => Math.abs(a.quarters) === Math.abs(b.quarters) && (!a.quarters || a.back === b.back) && Math.abs(a.halves) === Math.abs(b.halves) && a.to === b.to && a.from === b.from && (!!a.quarters || !!a.halves || a.shape === b.shape);      // brothers are not judges
@@ -38,33 +40,33 @@ export const points = (t) => Math.round((t.diff * 100 + 10) * t.exec / 10 * (1 +
 // ------------------------------------------------------------ the Tour. No clock, except on Nasty (time: seconds there)
 // gold, silver: at most so many mistakes (launch: throws, score: tricks); sync without either, and final: at least so many points
 // kinds: sync    same trick, landing together. either: each good one counts 1, together 3. min: shape it must have
-//        launch  one bed, double bounces up to each height in turn. bell: no balloon, the bell rings
+//        launch  one bed, double bounces up to each height in turn (no task uses it now, nor chart and catch)
 //        relay   a list of tricks, one each in turns          echo   one shows, the other repeats, then swap
 //        chart   a list of exact heights in turns, tol m off  catch  a balloon over each bed: both within one jump
 //        score   points together, a new trick counts double   final  jumps each, three judges: hard, clean, together (30)
 // how: two lines, eight words each. The picture for a kind is in pics.js
-const THROW = ['Land together. Your brother flies higher.', 'Pop the balloons. Take turns flying.'], LIST = ['Do the next trick on the list.', 'Then it is your brother\'s turn.'], COPY = ['One of you does a trick.', 'The other does the same. 6 times.'], SHOW = (n) => ['Do tricks. Get ' + n + ' points together.', 'A new trick counts double.'], JUDGE = (n) => ['Do ' + n + ' tricks each.', 'Points: hard, clean, landing together.'], BOTH = ['A balloon hangs over each of you.', 'Pop both in the same jump.'];
+const LIST = ['Do the next trick on the list.', 'Then it is your brother\'s turn.'], COPY = ['One of you does a trick.', 'The other does the same. 6 times.'], SHOW = (n) => ['Do tricks. Get ' + n + ' points together.', 'A new trick counts double.'], JUDGE = (n) => ['Do ' + n + ' tricks each.', 'Points: hard, clean, landing together.'];
 export const PLACES = [
   { id: 'garden', name: 'The Garden', idea: 'Land together', tasks: [
     { kind: 'sync', name: 'Land together', want: 'tuck', need: 5, time: 100, gold: 12, silver: 8, how: ['Both do a tuck jump: hold S.', 'Land at the same moment. 5 times.'] },
-    { kind: 'launch', name: 'Throw your brother up', time: 130, high: [2.4, 3.0, 3.6, 4.2], gold: 7, silver: 14, how: THROW },
+    { kind: 'score', name: 'Get 300 points', goal: 300, time: 130, gold: 7, silver: 11, how: SHOW(300) },
     { kind: 'relay', name: 'Tricks in turns', time: 130, list: ['tuck', 'half', 'seat', 'pike', 'full', 'any'], gold: 1, silver: 4, how: LIST },
     { kind: 'sync', name: 'Collect somersaults', want: 'any', either: true, need: 8, time: 130, gold: 1, silver: 4, how: ['Do 8 somersaults, you and your brother.', 'Landing together counts as 3.'] },
   ] },
-  { id: 'fair', name: 'The Fair', idea: 'Ring the bell', tasks: [
-    { kind: 'launch', name: 'Ring the bell', time: 130, high: [3.2, 3.5, 3.8, 3.8], bell: true, gold: 8, silver: 15, how: ['Land together. Your brother flies higher.', 'Ring the bell 4 times. Take turns.'] },
+  { id: 'fair', name: 'The Fair', idea: 'Land on seat, back and front', tasks: [
+    { kind: 'relay', name: 'Seat, back and front', time: 140, list: ['seat', 'bdrop', 'fdrop', 'seat', 'bdrop', 'fdrop'], gold: 1, silver: 4, how: ['Land flat on seat, back or front.', 'Do the next one. Take turns.'] },
     { kind: 'echo', name: 'Copy your brother', need: 6, time: 150, gold: 1, silver: 4, how: COPY },
     { kind: 'sync', name: 'Twist together', want: 'half', need: 5, time: 110, gold: 12, silver: 8, how: ['Both do a half twist: tap UP.', 'Land at the same moment. 5 times.'] },
     { kind: 'relay', name: 'Somersaults in turns', time: 140, list: ['back', 'front', 'full', 'back', 'front', 'any'], gold: 1, silver: 4, how: LIST },
   ] },
-  { id: 'gym', name: 'The Gym', idea: 'Exact heights, clean tricks', tasks: [
-    { kind: 'chart', name: 'Jump to the ring', time: 130, list: [1.0, 1.4, 1.8, 2.2, 1.6, 1.0], tol: .2, gold: 1, silver: 4, how: ['Jump until your hips reach the ring.', 'Higher is a mistake. Take turns.'] },
+  { id: 'gym', name: 'The Gym', idea: 'Clean tricks, exact copies', tasks: [
+    { kind: 'sync', name: 'Full twists together', want: 'full', need: 4, time: 130, gold: 9, silver: 6, how: ['Both do a full twist: tap UP twice.', 'Land at the same moment. 4 times.'] },
     { kind: 'sync', name: 'Clean tricks', want: 'trick', either: true, min: 8.5, need: 9, time: 130, gold: 2, silver: 6, how: ['Do 9 tricks with shape 8.5 or more.', 'Landing together counts as 3.'] },
-    { kind: 'launch', name: 'Throw higher', time: 150, high: [3.4, 3.8, 4.2, 4.5], gold: 8, silver: 16, how: THROW },
+    { kind: 'echo', name: 'Copy 8 tricks', need: 8, time: 180, gold: 1, silver: 4, how: ['One of you does a trick.', 'The other does the same. 8 times.'] },
     { kind: 'relay', name: 'Harder tricks in turns', time: 150, list: ['bpike', 'seat', 'barani', 'full', 'bpike', 'barani'], gold: 2, silver: 6, how: LIST },
   ] },
-  { id: 'pier', name: 'The Pier', idea: 'Two balloons in one jump', tasks: [
-    { kind: 'catch', name: 'Two balloons', time: 120, list: [[1.4, 1.4], [1.8, 1.8], [1.6, 2.3], [2.3, 1.6], [2.6, 2.6]], gold: 3, silver: 8, how: BOTH },
+  { id: 'pier', name: 'The Pier', idea: 'Do it together', tasks: [
+    { kind: 'sync', name: 'Back drops together', want: 'bdrop', need: 3, time: 130, gold: 7, silver: 5, how: ['Both land flat on your back.', 'Land at the same moment. 3 times.'] },
     { kind: 'score', name: 'Get 700 points', goal: 700, time: 110, gold: 9, silver: 13, how: SHOW(700) },
     { kind: 'sync', name: 'Back somersaults together', want: 'back', need: 3, time: 150, gold: 7, silver: 5, how: ['Both do a back somersault.', 'Land at the same moment. 3 times.'] },
     { kind: 'relay', name: 'A list with a double', time: 150, list: ['back', 'barani', 'full', 'bpike', 'front', 'multi'], gold: 2, silver: 6, how: LIST },
@@ -72,13 +74,13 @@ export const PLACES = [
   { id: 'stadium', name: 'The Stadium', idea: 'Three judges give points', tasks: [
     { kind: 'final', name: 'Judges: 4 tricks each', jumps: 4, par: .55, time: 100, gold: 23, silver: 18, pass: 11, how: JUDGE(4) },
     { kind: 'echo', name: 'Copy your brother', need: 6, time: 130, gold: 0, silver: 3, how: COPY },
-    { kind: 'launch', name: 'Throw to the lamps', time: 160, high: [3.6, 4.0, 4.4, 4.7], gold: 9, silver: 18, how: THROW },
+    { kind: 'score', name: 'Get 1000 points', goal: 1000, time: 160, gold: 11, silver: 16, how: SHOW(1000) },
     { kind: 'final', name: 'The Final: 7 tricks each', jumps: 7, par: .65, time: 150, gold: 22, silver: 18, pass: 13, how: JUDGE(7) },
   ] },
   { id: 'moon', name: 'The Moon', idea: 'You fall slowly', g: 3.4, tasks: [
-    { kind: 'catch', name: 'Two balloons', time: 150, list: [[1.6, 1.6], [2.4, 2.4], [2.0, 3.2], [3.6, 3.6]], gold: 3, silver: 8, how: BOTH },
+    { kind: 'relay', name: 'Moon tricks in turns', time: 190, list: ['back', 'front', 'multi', 'full', 'multi', 'any'], gold: 1, silver: 4, how: LIST },
     { kind: 'sync', name: 'Double somersaults', want: 'multi', either: true, need: 6, time: 190, gold: 1, silver: 4, how: ['Do 6 double somersaults, both of you.', 'Landing together counts as 3.'] },
-    { kind: 'launch', name: 'Throw your brother up', time: 190, high: [3.2, 4.2, 5.2], gold: 5, silver: 10, how: THROW },
+    { kind: 'echo', name: 'Copy your brother', need: 6, time: 190, gold: 1, silver: 4, how: COPY },
     { kind: 'score', name: 'Get 1500 points', goal: 1500, time: 200, gold: 12, silver: 18, how: SHOW(1500) },
   ] },
 ];
@@ -104,9 +106,10 @@ export function newRun({ mode = 'normal', lesson = false } = {}) {
 }
 const blank = () => ({ tricks: [0, 0], falls: [0, 0], turns: [0, 0], top: [0, 0], db: 0, pops: 0, perfect: 0, springs: [0, 0], time: 0 });
 // what older saves do not have yet
-const fill = (s) => { s.rec ??= { h: [0, 0], x: [0, 0] }; s.rec.q ??= {}; if (s.les && !LESSON[s.les.i]) s.les = { i: 0, ok: [0, 0] }; s.eve ??= null; s.nights ??= 0; s.wins ??= [0, 0]; s.skEdit ??= false; return s; };
+const fill = (s) => { s.rec ??= { h: [0, 0], x: [0, 0] }; s.rec.q ??= {}; if (s.les && !LESSON[s.les.i]) s.les = { i: 0, ok: [0, 0] }; s.eve ??= null; s.nights ??= 0; s.wins ??= [0, 0]; s.skEdit ??= false; if (!s.tv) { s.tv = 2; for (const k of ['0.1', '1.0', '2.0', '2.2', '3.0', '4.2', '5.0', '5.2']) delete s.rec.q[k]; } return s; };      // tv: these tasks are new ones, so an old best does not fit; medals stay
 // after a load: a task that was running starts again, the rest carries on
-export function revive(s) { M.back(null, s); fill(s); if (!PLACES[s.place]?.tasks[s.task]) s.place = s.task = 0; s.cc && (s.cc.t = 25); if (s.ph === 'play' || s.ph === 'intro') start(s, s.place, s.task, []); s.ok = [0, 0]; s.sid++; return s; }
+const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more'];
+export function revive(s) { if (M.clear(s) || !PH.includes(s.ph)) { s.run = null; go(s, 'menu'); } M.back(null, s); fill(s); if (!PLACES[s.place]?.tasks[s.task]) s.place = s.task = 0; s.cc && (s.cc.t = 25); if (s.ph === 'play' || s.ph === 'intro') start(s, s.place, s.task, []); s.ok = [0, 0]; s.sid++; return s; }
 export const skills = (s) => { const o = {}; for (const k in SKILLS) o[k] = 1 + s.skill[k] * SKILLS[k].k; return o; };
 export const task = (s) => PLACES[s.place]?.tasks[s.task];
 export const medals = (s) => Object.values(s.medal).reduce((a, b) => a + b, 0);
@@ -159,7 +162,7 @@ function onward(s, out) {
 function endLesson(s, out) { s.taught = true; out.push(['taught', {}]); start(s, 0, next(s, 0), out); }
 
 export function step(s, dt, out) {
-  s.pt += dt; s.st.time += dt; if (M.step(s, dt, out)) return; if (s.pend) for (const i of [0, 1]) if (s.pend[i] && (s.pend[i].t -= dt) <= 0) counts(s, i, out);
+  s.pt += dt; s.st.time += dt; if (M.step(s, dt, out)) return; if (s.pend) for (const i of [0, 1]) if (s.pend[i] && (s.pend[i].t -= dt) <= 0) { const k = MM.hold(s), n = out.length; counts(s, i, out); MM.release(s, k, out, n); }
   if (s.ph === 'lesson') { const L = s.les; if (L.ok[0] + L.ok[1] === 2 && s.pt > L.at + 1.6) stepOn(s, out); }
   else if (s.ph === 'play') {
     const r = s.run, T = task(s); if (clock(s)) r.t -= dt; r.spent += dt; if (T.kind === 'sync' || T.kind === 'final') pair(s, out, r.spent); if (s.ph !== 'play') return;

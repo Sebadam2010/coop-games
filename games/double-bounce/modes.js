@@ -1,13 +1,9 @@
 // DOUBLE BOUNCE: plug-in hub for all extra modes (PLAN.md "Modes as plug-ins").
 // Pure: no DOM, no three.js; runs in node and in the page.
 import * as VS from './versus.js';
-import * as DK from './mode-dunk.js';
-import * as PY from './mode-party.js';
-import * as RF from './mode-roof.js';
 import * as MM from './mode-more.js';
-import * as PVP from './mode-pvp.js';
 
-export const MODES = [VS, DK, PY, RF, MM, PVP];
+export const MODES = [VS, MM];
 export const of = (s) => MODES.find((m) => m.on(s)) || null;
 export const on = (s) => !!of(s);
 export const stage = (s) => of(s).stage(s);
@@ -38,4 +34,9 @@ export function rival(H, u, was) {
   of(H.se.s)?.rival?.(H, u, was);
 }
 
-export { VS, DK, PY, RF, MM, PVP };
+// what this version still knows. A saved run in a mode that is gone leads to the menu (rules.js, revive)
+const GONE = ['dunk', 'party', 'roof', 'pvp'];
+export function clear(s) {
+  let gone = GONE.includes(s.ph) || s.ph === 'vs' && s.vs?.kind !== 'show'; for (const k of GONE) if (s[k]) delete s[k]; if (s.vs && s.vs.kind !== 'show') s.vs = null; return gone;
+}
+export { VS, MM };

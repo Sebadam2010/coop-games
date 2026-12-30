@@ -62,13 +62,14 @@ const jump = (t) => !t.q && !t.h && t.t === 'feet';
 export const mayAdd = (list, t) => (list.slice(-TUNE.near).some((x) => alike(x, t)) ? 'soon' : list.filter((x) => alike(x, t)).length >= TUNE.twice ? 'often' : '');
 // its keys, for somebody who looks this way now
 export function keysOf(t, face = 1) {
-  const k = []; if (t.f !== 'feet') return k; if (t.q >= 3) k.push(t.b === face > 0 ? '←' : '→', t.s === 'pike' ? 'D' : t.s === 'straight' ? 'F' : 'S'); else if (t.t === 'seat') k.push('D'); else if (!t.h && t.t === 'feet') k.push(t.s === 'pike' ? 'D' : 'S'); for (let i = 0; i < Math.min(4, t.h); i++) k.push('↑'); return k;
+  const k = []; if (t.f !== 'feet') return k; if (t.q < 3 && /back|front/.test(t.t)) k.push(t.b === face > 0 ? '←' : '→', 'F'); else if (t.q >= 3) k.push(t.b === face > 0 ? '←' : '→', t.s === 'pike' ? 'D' : t.s === 'straight' ? 'F' : 'S'); else if (t.t === 'seat') k.push('D'); else if (!t.h && t.t === 'feet') k.push(t.s === 'pike' ? 'D' : 'S'); for (let i = 0; i < Math.min(4, t.h); i++) k.push('↑'); return k;
 }
 // its name for the pilot; what he does not know yet he learns here (only for "show me", watching and the test bots)
 export function moveOf(t) {
+  if (t.q === 1 && !t.h && /back|front/.test(t.t)) return t.t === 'back' ? 'Back drop' : 'Front drop';
   const som = Math.round(t.q / 4), dir = t.b ? -1 : 1; for (const n in MOVES) { const m = MOVES[n]; if ((m.som || 0) === som && (!som || m.dir === dir) && (m.tw?.[0] || 0) === t.h && !!m.seat === (t.t === 'seat') && (som || t.h || m.seat || m.shape === t.s) && (!som || t.h || m.shape === (t.s === 'loose' ? 'tuck' : t.s))) return n; }
   for (const n in MOVES) { const m = MOVES[n]; if (som && m.som === som && m.dir === dir && (m.tw?.[0] || 0) === t.h) return n; }
-  const n = `more:${som}${dir}${t.h}${t.t}`; MOVES[n] ??= t.t === 'seat' ? { som: 0, seat: true, fly: .7 } : som ? { dir, som, shape: som > 1 ? 'tuck' : 'straight', ...(t.h ? { tw: [t.h, som > 1 ? .95 : .1] } : {}), more: 1.05, fly: Math.min(1.9, .9 + som * .35 + t.h * .08) } : { som: 0, tw: [t.h, 0], fly: Math.min(1.6, .7 + t.h * .16) }; return n;
+  const n = `more:${som}${dir}${t.h}${t.t}`; MOVES[n] ??= t.t === 'seat' ? { som: 0, seat: true, ...(t.h ? { tw: [t.h, 0] } : {}), fly: .7 + t.h * .16 } : som ? { dir, som, shape: som > 1 ? 'tuck' : 'straight', ...(t.h ? { tw: [t.h, som > 1 ? .95 : .1] } : {}), more: 1.05, fly: Math.min(1.9, .9 + som * .35 + t.h * .08) } : { som: 0, tw: [t.h, 0], fly: Math.min(1.6, .7 + t.h * .16) }; return n;
 }
 
 // ============================================================ WHAT EACH OF THEM SEES
@@ -133,7 +134,7 @@ export function feel(s, who, e, out) {
   if (g.step === 'show') return showFeel(s, who, e, out); if (g.step !== 'play' || who !== g.who) return;
   if (e.k === 'touch') return settle(s, out);                                                      // he is on the bed again: the trick before it is safe
   const fell = e.k === 'crash' || e.k === 'fell' || e.k === 'trick' && e.fell;
-  if (fell) { if (g.t - g.fell[who] < 1.6) return; g.fell[who] = g.t; const had = !!g.pend[who]; g.pend[who] = null; if (!had && !g.pos && !g.list.length) { out.push(['morefree', { who }]); return; } return wrong(s, 'fell', '', out); }
+  if (fell) { if (g.t - g.fell[who] < 1.6) return; g.fell[who] = g.t; g.pend[who] = null; if (!g.pos && !g.list.length) { out.push(['morefree', { who }]); return; } return wrong(s, 'fell', '', out); }
   if (e.k !== 'trick' || e.up) return; if (e.failed) return g.list.length || g.pos ? wrong(s, 'missed', '', out) : void out.push(['morefree', { who }]); if (!e.real) return;
   settle(s, out); if (g.step !== 'play' || who !== g.who) return; const t = small(e, who), want = g.list[g.pos];
   if (want ? !alike(want, t) && jump(t) : false) return;                                          // S to brake, D to steer: a jump on its own is never a mistake
@@ -236,7 +237,7 @@ export function body(F, now) {
   }
   const home = g.place || (g.place = { x: g.home.x, z: g.home.z });
   if (L?.icy) { if (g.input.reset) home.x = m.x0; for (const e of F.out) if (e.k === 'touch' && !e.bad && !e.mm) { e.mm = 1; const d = home.x - m.x0, v = g.P[0] / g.mass, s = Math.abs(d) > FEEL.reach * .8 ? -Math.sign(d) : Math.abs(v) > .15 ? Math.sign(v) : hash(Math.round(e.at * 100)) < .5 ? -1 : 1; home.x = m.x0 + clamp(d + s * FEEL.slide * (.6 + hash(Math.round(e.at * 100), 3)), -FEEL.reach, FEEL.reach); g.P[0] = clamp(v + s * .45, -.9, .9) * g.mass; } }
-  else if (home.x !== m.x0 && !st.vs && !st.dunk && !st.party && !st.roof && !st.pvp) home.x = m.x0;
+  else if (home.x !== m.x0 && !st.vs) home.x = m.x0;
   if (L?.wind && i.phase === 'air') { const v = g.P[0] / g.mass, a = L.wind * FEEL.wind / 60; if (Math.abs(v + a) < 1 || Math.abs(v + a) < Math.abs(v)) g.P[0] += a * g.mass; }
   for (const e of F.out) if (e.mm) delete e.mm;
 }
@@ -255,12 +256,12 @@ export const watchAt = (F) => (F.mm?.dem ? Math.max(0, (F.mm.i || 1) - 1) : -1);
 
 // ============================================================ BOTS, for tests (H = Hands of online.js). Human: they mix up tricks they cannot see
 const POOL = { first: ['Tuck jump', 'Half twist jump', 'Seat drop', 'Pike jump', 'Back somersault (tuck)'], beginner: ['Tuck jump', 'Half twist jump', 'Seat drop', 'Pike jump', 'Full twist jump', 'Back somersault (tuck)', 'Front somersault (tuck)'], average: ['Half twist jump', 'Seat drop', 'Pike jump', 'Full twist jump', 'Tuck jump', 'Back somersault (tuck)', 'Front somersault (tuck)', 'Back somersault (pike)', 'Double back (tuck)', 'Barani (straight)'], master: null };
-const asked = (n) => { const m = MOVES[n]; return { n, q: 4 * (m.som || 0), h: m.tw?.[0] || 0, b: !!m.som && m.dir < 0, s: m.shape || (m.seat ? 'pike' : 'loose'), f: 'feet', t: m.seat ? 'seat' : 'feet' }; };
+const asked = (n) => { const m = MOVES[n]; return { n, q: m.drop ? 1 : 4 * (m.som || 0), h: m.tw?.[0] || 0, b: !!(m.som || m.drop) && m.dir < 0, s: m.shape || (m.seat ? 'pike' : m.drop ? 'straight' : 'loose'), f: 'feet', t: m.seat ? 'seat' : m.drop ? (m.dir < 0 ? 'back' : 'front') : 'feet' }; };
 export function wish(H) {
   const s = H.se.s, g = s.more.g, me = H.se.me; if (H.idle || !g || g.step === 'watch') return ''; const pool = POOL[H.level] || Object.keys(MOVES).filter((n) => !n.startsWith('more:') && !/Triple|Double full|straight\)$/.test(n) || /Barani|Rudy|Back full/.test(n));
   if (H.p.stage === 'go' || H.p.stage === 'load') return H.want;
   if (g.step === 'show') { const h = g.show; return h.got[me] || g.pend[me] ? '' : moveOf(g.list[h.i] || g.list[0]); } if (g.step !== 'play' || g.who !== me || g.pend[me]) return '';
-  const key = g.turn + '/' + g.pos + '/' + g.bad[me]; if (H.mk !== key) { H.mk = key; const w = g.list[g.pos], seen = w && (open(g, me, g.pos) ? .995 : open(g, 1 - me, g.pos) ? .97 : ({ first: .72, beginner: .78, average: .86, master: .93 }[H.level] || 1));
+  const key = g.turn + '/' + g.pos + '/' + g.bad[me] + '/' + (g.list[g.pos] ? Math.floor(g.t / 25) : 0); if (H.mk !== key) { H.mk = key; const w = g.list[g.pos], seen = w && (open(g, me, g.pos) ? .995 : open(g, 1 - me, g.pos) ? .97 : ({ first: .72, beginner: .78, average: .86, master: .93 }[H.level] || 1));
     if (w) H.mv = H.r() < seen ? moveOf(w) : pool[Math.floor(H.r() * pool.length)]; else { const l = pool.filter((n) => !mayAdd(g.list, asked(n))), a = l.length ? l : pool; H.mv = a[Math.floor(H.r() * a.length)]; } }
   return H.mv;
 }

@@ -1,6 +1,8 @@
 # Co-op games for two
 
-Seven two-player browser games: **Lights Out** (co-op hold'em, then the lights go out), **Under the Table** (flick cards to each other between everybody's shoes), **Scrapball** (two magnets, one wrecking ball), **Leave It!** (call trick shots around your own house), **Ten Kings** (promise a hand of dice, then knock it true), **Up She Goes** (two flying removal men, one bedsheet and a whale) and **Double Bounce** (trampoline physics, early version).
+Two-player browser games: **Lights Out** (co-op hold'em, then the lights go out), **Under the Table** (flick cards to each other between everybody's shoes), **Scrapball** (two magnets, one wrecking ball), **Leave It!** (call trick shots around your own house), **Ten Kings** (promise a hand of dice, then knock it true), **Up She Goes** (two flying removal men, one bedsheet and a whale) and **Double Bounce** (trampoline physics, early version).
+
+**One More Bounce** (early version): trick shots on a farm, one hits the ball, the other catches it.
 
 Play: open the website, pick a game, create a room and send the link. PC with a mouse and keyboard, voice chat recommended.
 

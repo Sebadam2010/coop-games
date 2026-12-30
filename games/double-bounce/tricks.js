@@ -11,7 +11,7 @@ const BACK1 = { 0: 'Back somersault', 1: 'Back half', 2: 'Back full', 3: 'Back 1
 
 // in: half twists in the first somersault, out: in the last
 export function nameOf({ quarters: q, halves: h, back, from, to, shape, split = [] }) {
-  const tw = Math.abs(h), n = Math.abs(q), som = n >> 2, sh = shape === 'loose' ? '' : ` (${shape})`, ft = p => p === 'feet';
+  const tw = Math.abs(h), n = Math.abs(q), som = n >> 2, ft = p => p === 'feet', sh = (n % 4 || ft(to) ? '' : ' to ' + to) + (shape === 'loose' ? '' : ` (${shape})`);
   const inn = split.filter(s => s < 1).length, out = tw - inn, t = tw ? ` with ${TW(tw)} twist` : '';
   if (to === 'head') return 'Headfirst';
   if (n === 0) {
@@ -71,7 +71,7 @@ export class Judge {
     }
     const f = this.f;
     if (f && info.phase === 'air') {
-      f.n++; const bent = info.hip > (info.shape === 'tuck' || info.shape === 'pike' ? 1.15 : 1.7);      // (what he does by himself to land well is not a tuck)
+      f.n++; f.held = info.shape; const bent = info.hip > (info.shape === 'tuck' || info.shape === 'pike' ? 1.15 : 1.7);      // (what he does by himself to land well is not a tuck)
       if (bent && info.knee > 1.1) f.tuck++; else if (bent && info.knee < .6) f.pike++; else if (info.hip < .5 && info.shape === 'straight') f.line++;
       f.open = bent ? 0 : f.open + 1; const h = Math.floor(Math.abs(info.twist) * 2 + .5); while (f.half < h) { f.split.push(Math.floor(Math.abs(info.som) + .0)); f.half++; }
     }
@@ -88,10 +88,11 @@ export class Judge {
     if (e.stumble) x = Math.min(x, 3);
     // getting back up to feet (back/front/seat/knees to feet, with or without twist) or plain bouncing on back/front/seat is never a trick;
     // a landing on the back or front counts, after a somersault too, when it is a good one: flat (within 40 degrees), not tipped sideways,
-    // no longer curled up. A somersault that ends on seat or knees has failed; seat and knee drops without one count.
+    // no longer curled up. A somersault onto the seat counts when it was meant: pike held on landing,
+    // or upright (within 25 degrees) and not curled up. A somersault that ends on the knees has failed; seat and knee drops without one count.
     const aq = Math.abs(q), feet = e.part === 'feet', up = f.from !== 'feet' && (feet && aq < 4 || e.part === f.from && !aq && !halves), cradle = f.from === 'back' && e.part === 'back' && aq === 2 && Math.abs(halves) === 1;
-    const lying = e.part === 'back' || e.part === 'front', curled = shape === 'tuck' && f.open < 4, flat = off <= .7 && e.tilt <= .35;
-    const fell = !!e.bad, failed = !up && (fell || e.part === 'head' || lying && !cradle && (!flat || curled) || !feet && !lying && (aq >= 2 || f.from === 'feet' && curled)), plain = !up && !failed && feet && f.from === 'feet' && !aq && !halves && (shape === 'loose' || shape === 'straight');
+    const lying = e.part === 'back' || e.part === 'front', curled = shape === 'tuck' && f.open < 4, flat = off <= .7 && e.tilt <= .35, sat = e.part === 'seat' && e.tilt <= .35 && (f.held === 'pike' || off <= .45 && f.held !== 'tuck' && !curled);
+    const fell = !!e.bad, failed = !up && (fell || e.part === 'head' || lying && !cradle && (!flat || curled) || !feet && !lying && (aq >= 2 && !sat || f.from === 'feet' && curled)), plain = !up && !failed && feet && f.from === 'feet' && !aq && !halves && (shape === 'loose' || shape === 'straight');
     if (failed) x = 0;
     const diff = up || failed && !fell ? 0 : diffOf(T), name = up ? '' : failed && !fell ? 'Missed' : nameOf(T), t = Object.assign(T, { up, failed, real: !up && !failed && !plain, name, diff, exec: fell ? 0 : +clamp(x, 0, 10).toFixed(1), flight: e.flight, travel: Math.hypot(e.x - f.x, e.z - f.z), top: e.top, fell, stumble: !!e.stumble, t: e.t, g: this.id });
     const key = `${q}/${halves}/${t.from}/${t.to}/${t.shape}`, seen = this.count[key] || 0; if (diff) this.count[key] = seen + 1;

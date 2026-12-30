@@ -1,0 +1,3 @@
+sim.mjs check
+test.mjs flow
+test.mjs hands

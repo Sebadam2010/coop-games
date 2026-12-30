@@ -342,7 +342,7 @@ export class DunkView {
         + `<p class="dknum">${i + 1} of ${n}</p>`
         + `<div class="row">${i ? '<button class="btn alt" data-dk="back">BACK</button>' : ''}`
         + `<button class="btn" data-dk="next">${i < n - 1 ? 'ENTER: NEXT' : v.ok[me] ? 'ENTER: not ready' : 'ENTER: START'}</button>`
-        + `${i < n - 1 && !v.ok[me] ? '<button class="btn alt" data-dk="skip">Skip</button>' : ''}</div>`
+        + `${i < n - 1 && !v.ok[me] ? '<button class="btn alt" data-dk="skip">Skip</button>' : ''}<button class="btn alt" data-a="menu">Menu</button></div>`
         + this.dots(v);
     }
     if (v.step !== 'end') return '';

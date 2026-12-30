@@ -322,7 +322,7 @@ export class RoofView {
         `<p class="rfnum">${i + 1} of ${n}</p>` +
         `<div class="row">${i ? '<button class="btn alt" data-rf="back">BACK</button>' : ''}` +
         `<button class="btn" data-rf="next">${i < n - 1 ? 'ENTER: NEXT' : v.ok[me] ? 'ENTER: not ready' : 'ENTER: START'}</button>` +
-        `${i < n - 1 && !v.ok[me] ? '<button class="btn alt" data-rf="skip">Skip</button>' : ''}</div>` +
+        `${i < n - 1 && !v.ok[me] ? '<button class="btn alt" data-rf="skip">Skip</button>' : ''}<button class="btn alt" data-a="menu">Menu</button></div>` +
         this.dots(v);
     }
     if (v.step === 'down') {

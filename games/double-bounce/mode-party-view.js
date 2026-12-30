@@ -441,7 +441,7 @@ export class PartyView {
 
     if (v.step === 'intro') {
       const L = PY.pages(v.kind), n = L.length, i = Math.min(this.page, Math.max(0, n - 1));
-      return `<h2>${PY.KINDS[v.kind].name}</h2><div class="pypic">${L[i].svg}</div><p class="pyline">${L[i].text}</p><p class="pynum">${i + 1} of ${n}</p><div class="row">${i ? '<button class="btn alt" data-py="back">BACK</button>' : ''}<button class="btn" data-py="next">${i < n - 1 ? 'ENTER: NEXT' : v.ok[me] ? 'ENTER: not ready' : 'ENTER: START'}</button>${i < n - 1 && !v.ok[me] ? '<button class="btn alt" data-py="skip">Skip</button>' : ''}</div>${this.dots(v)}`;
+      return `<h2>${PY.KINDS[v.kind].name}</h2><div class="pypic">${L[i].svg}</div><p class="pyline">${L[i].text}</p><p class="pynum">${i + 1} of ${n}</p><div class="row">${i ? '<button class="btn alt" data-py="back">BACK</button>' : ''}<button class="btn" data-py="next">${i < n - 1 ? 'ENTER: NEXT' : v.ok[me] ? 'ENTER: not ready' : 'ENTER: START'}</button>${i < n - 1 && !v.ok[me] ? '<button class="btn alt" data-py="skip">Skip</button>' : ''}<button class="btn alt" data-a="menu">Menu</button></div>${this.dots(v)}`;
     }
 
     if (v.step === 'gap' && v.kind === 'egg') {
@@ -454,7 +454,7 @@ export class PartyView {
       const swap = v.turn === 0
         ? `<p class="pyswap">Next turn: <b style="${this.css(nextEgg)}" class="pyrole">${this.who(nextEgg)}</b> ${nextEgg === me ? 'are' : 'is'} the Egg!</p>`
         : `<p class="pyswap">Tallying final scores…</p>`;
-      return `<h2>${title}</h2><div class="pygap" style="${this.css(v.egg)}"><div class="pybig">${r.n}<span> / ${PY.EGG.n} landings</span></div><p>${r.open ? `Cracked after ${r.n} landing${r.n === 1 ? '' : 's'}.` : `Survived all ${r.n} landings with <b>${sh}%</b> shell left!`}</p></div>${swap}<div class="row"><button class="btn" data-a="ready">ENTER: ${v.ok[me] ? 'WAITING' : 'NEXT'}</button></div>${this.dots(v)}`;
+      return `<h2>${title}</h2><div class="pygap" style="${this.css(v.egg)}"><div class="pybig">${r.n}<span> / ${PY.EGG.n} landings</span></div><p>${r.open ? `Cracked after ${r.n} landing${r.n === 1 ? '' : 's'}.` : `Survived all ${r.n} landings with <b>${sh}%</b> shell left!`}</p></div>${swap}<div class="row"><button class="btn" data-a="ready">ENTER: ${v.ok[me] ? 'WAITING' : 'NEXT'}</button><button class="btn alt" data-a="menu">Menu</button></div>${this.dots(v)}`;
     }
 
     if (v.step !== 'end') return '';

@@ -1,6 +1,6 @@
-// node tools/run.mjs games/x/sim.mjs [args]   Runs a heavy node script at low priority; at most 4 at once on this PC, the rest wait. Use it for every simulation and check.
+// node tools/run.mjs games/x/sim.mjs [args]   Runs a heavy node script at low priority; at most 3 at once on this PC, the rest wait. Use it for every simulation and check.
 import os from 'node:os'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
-const D = path.resolve(import.meta.dirname), N = 4, files = Array.from({ length: N }, (_, i) => path.join(D, `.run${i}.lock`)); let mine = null;
+const D = path.resolve(import.meta.dirname), N = 3, files = Array.from({ length: N }, (_, i) => path.join(D, `.run${i}.lock`)); let mine = null;
 const free = () => { if (mine) try { fs.unlinkSync(mine); } catch {} mine = null; }; process.on('exit', free); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { kid?.kill(); process.exit(1); }); let kid = null;
 for (let i = 0; !mine; i++) { for (const f of files) { try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); mine = f; break; } catch { try { process.kill(+fs.readFileSync(f, 'utf8'), 0); } catch { try { fs.unlinkSync(f); } catch {} } } } if (!mine) { if (!i) console.error('waiting for a free place...'); await new Promise((r) => setTimeout(r, 400)); } }
 kid = spawn(process.execPath, process.argv.slice(2), { stdio: 'inherit' }); try { os.setPriority(kid.pid, os.constants.priority.PRIORITY_LOW); } catch {} kid.on('exit', (c) => { free(); process.exit(c ?? 1); });

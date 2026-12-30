@@ -86,8 +86,12 @@ export class Judge {
     let x = 10; x -= clamp((off - .14) * 6, 0, 3); x -= clamp(e.tilt * 4, 0, 1.5); x -= clamp((dx - .45) * 1.6, 0, 2); x -= clamp((miss - .12) * 3, 0, 1.5);
     if (soms >= 1 && f.tuck + f.pike > 0) x -= clamp((.2 - f.open / n) * 8, 0, 1.6);                     // opened too late
     if (e.stumble) x = Math.min(x, 3);
-    const diff = diffOf(T), fell = !!e.bad, name = nameOf(T), t = Object.assign(T, { name, diff, exec: fell ? 0 : +clamp(x, 0, 10).toFixed(1), flight: e.flight, travel: Math.hypot(e.x - f.x, e.z - f.z), top: e.top, fell, stumble: !!e.stumble, t: e.t, g: this.id });
+    // getting back up, or just bouncing on where he sits or lies, is no trick; a somersault that does not end on the feet has failed
+    const aq = Math.abs(q), feet = e.part === 'feet', up = f.from !== 'feet' && aq <= 1 && Math.abs(halves) <= 1 && (feet || e.part === f.from && !aq && !halves), cradle = f.from === 'back' && e.part === 'back' && aq === 2 && Math.abs(halves) === 1;
+    const fell = !!e.bad, failed = fell || e.part === 'head' || aq >= 2 && !feet && !cradle || !feet && f.from === 'feet' && shape === 'tuck', plain = feet && f.from === 'feet' && !aq && !halves && (shape === 'loose' || shape === 'straight');
+    if (failed) x = 0;
+    const diff = up || failed && !fell ? 0 : diffOf(T), name = failed && !fell ? 'Missed' : nameOf(T), t = Object.assign(T, { up, failed, real: !up && !failed && !plain, name, diff, exec: fell ? 0 : +clamp(x, 0, 10).toFixed(1), flight: e.flight, travel: Math.hypot(e.x - f.x, e.z - f.z), top: e.top, fell, stumble: !!e.stumble, t: e.t, g: this.id });
     const key = `${q}/${halves}/${t.from}/${t.to}/${t.shape}`, seen = this.count[key] || 0; if (diff) this.count[key] = seen + 1;
-    this.combo = fell || e.stumble ? 0 : diff > 0 ? this.combo + 1 : 0; t.combo = this.combo; t.repeat = seen; this.last = t; return t;
+    this.combo = failed || e.stumble ? 0 : diff > 0 ? this.combo + 1 : 0; t.combo = this.combo; t.repeat = seen; this.last = t; return t;
   }
 }

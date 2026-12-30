@@ -88,12 +88,12 @@ function onward(s, out) {
 function endLesson(s, out) { s.taught = true; out.push(['taught', {}]); start(s, 0, next(s, 0), out); }
 
 export function step(s, dt, out) {
-  s.pt += dt; s.st.time += dt;
+  s.pt += dt; s.st.time += dt; if (s.pend) for (const i of [0, 1]) if (s.pend[i] && (s.pend[i].t -= dt) <= 0) counts(s, i, out);
   if (s.ph === 'intro' && s.pt > 14) onward(s, out);
   else if (s.ph === 'lesson') { const L = s.les, one = L.ok[0] + L.ok[1]; if (one === 2 && s.pt > L.at + 1.3 || one === 1 && s.pt > 75 || s.pt > 110) stepOn(s, out); }
   else if (s.ph === 'play') {
     const r = s.run, T = task(s); r.t -= dt; r.spent += dt; if (T.kind === 'sync') pair(s, out, r.spent); if (r.t <= 0) finish(s, out, false);
-  } else if (s.ph === 'copy') { const c = s.cc; c.t -= dt; if (c.t <= 0) c.step === 'lead' ? leadFail(s, out, 'time') : miss(s, out, null); }
+  } else if (s.ph === 'copy') { const c = s.cc; c.t -= dt; if (c.t <= 0 && !s.pend?.[c.step === 'lead' ? c.lead : 1 - c.lead]) c.step === 'lead' ? leadFail(s, out, 'time') : miss(s, out, null); }
 }
 function stepOn(s, out) { const L = s.les; if (L.i + 1 >= LESSON.length) return endLesson(s, out); s.les = { i: L.i + 1, ok: [0, 0] }; s.pt = 0; out.push(['step', { i: L.i + 1 }]); }
 function finish(s, out, won) {
@@ -107,18 +107,28 @@ function finish(s, out, won) {
 export function feel(s, who, e, out) {
   const st = s.st;
   if (e.k === 'crash') { st.falls[who]++; if (e.where === 'pads') st.springs[who]++; if (s.ph === 'play' && s.run) s.run.streak = 0; }
-  if (e.k === 'fell' || e.k === 'crash') { if (s.ph === 'copy') copyFell(s, who, out, e); return; }
-  if (e.k === 'touch') return touch(s, who, e, out);
+  // a trick counts only once he has stayed up: it waits here until he is off again or a moment has passed
+  s.pend ??= [null, null];
+  if (e.k === 'fell' || e.k === 'crash') { s.pend[who] = null; if (s.ph === 'copy') copyFell(s, who, out, e); return; }
+  if (e.k === 'touch') { counts(s, who, out); return touch(s, who, e, out); }
   if (e.k === 'db') { st.db++; out.push(['db', { who, q: e.q, dh: e.dh, off: e.off }]); return; }
   if (e.k === 'pop') { const r = s.run; if (s.ph === 'play' && task(s).kind === 'launch' && r.fly === who && e.i === r.i) { r.i++; r.n++; st.pops++; out.push(['pop', { who, i: e.i }]); if (r.i >= task(s).high.length) finish(s, out, true); else { r.fly = 1 - r.fly; out.push(['swap', { fly: r.fly }]); } } return; }
   if (e.k !== 'trick') return;
+  if (e.up) return;
+  if (e.failed) { if (s.ph === 'copy' && !e.fell) copyFell(s, who, out, { k: 'crash', at: e.at }); if (s.ph !== 'play' || task(s).kind !== 'sync') return; }
+  const T = s.ph === 'play' ? task(s) : null;
+  if (T?.kind === 'sync') { const r = s.run; r.last[who] = { ok: isIt(e, WANT[T.want]), name: e.name, at: e.at, d: e.d || 0, on: r.spent, fell: !!e.failed }; pair(s, out, r.spent); }
+  if (!e.failed) { counts(s, who, out); s.pend[who] = { e, t: .75 }; }
+}
+// he stayed on his feet (or where he wanted to land): now it counts
+function counts(s, who, out) {
+  const p = s.pend?.[who]; if (!p) return; s.pend[who] = null; const e = p.e, st = s.st;
   if (!e.fell) { st.tricks[who]++; st.turns[who] += Math.abs(e.quarters) / 4; st.top[who] = Math.max(st.top[who], Math.round(e.flight * 100) / 100); if (e.diff > 0) { const b = s.book[e.name]; if (!b) { s.book[e.name] = { who, n: 1, x: e.exec, d: e.diff }; out.push(['new', { who, name: e.name }]); } else { b.n++; b.x = Math.max(b.x, e.exec); } } }
   if (s.ph === 'lesson') { const l = LESSON[s.les.i].id; if (l === 'back' && !e.fell && e.to === 'feet' && Math.abs(e.quarters) === 4 || l === 'half' && !e.fell && e.to === 'feet' && Math.abs(e.halves) % 2 === 1 || l === 'land' && !e.fell && e.to === 'feet' && e.diff > 0 && e.exec >= 8) tick(s, who, out); return; }
   if (s.ph === 'copy') return copyTrick(s, who, e, out);
   if (s.ph !== 'play') return;
   const T = task(s), r = s.run;
-  if (T.kind === 'sync') { r.last[who] = { ok: isIt(e, WANT[T.want]), name: e.name, at: e.at, d: e.d || 0, on: r.spent, fell: !!e.fell }; pair(s, out, r.spent); }
-  else if (T.kind === 'relay' && who === r.turn && isIt(e, WANT[T.list[r.i]])) { r.i++; r.n++; r.turn = 1 - r.turn; out.push(['pass', { who, i: r.i }]); if (r.i >= T.list.length) finish(s, out, true); }
+  if (T.kind === 'relay' && who === r.turn && isIt(e, WANT[T.list[r.i]])) { r.i++; r.n++; r.turn = 1 - r.turn; out.push(['pass', { who, i: r.i }]); if (r.i >= T.list.length) finish(s, out, true); }
 }
 function tick(s, who, out) { const L = s.les; if (L.ok[who]) return; L.ok[who] = 1; L.at = s.pt; out.push(['tick', { who }]); }
 function touch(s, who, e, out) {
@@ -140,14 +150,13 @@ function pair(s, out, t) {
 
 // ------------------------------------------------------------ copycat: do one, he copies it or takes a letter
 function copyTrick(s, who, e, out) {
-  const c = s.cc; if (!c || !(e.diff > 0 || e.shape !== 'loose' && e.shape !== 'straight' || e.to !== 'feet')) return;      // a plain jump is only a run-up
-  if (e.fell) return;                                                       // the crash counts, once
+  const c = s.cc; if (!c || !e.real) return;                               // a plain jump or getting up is only a run-up
   if (c.step === 'lead' && who === c.lead) {
     if (c.used.some((u) => same(u, e))) { out.push(['ccused', { who, name: e.name }]); return; }
     c.want = { name: e.name, quarters: e.quarters, halves: e.halves, shape: e.shape, back: e.back, from: e.from, to: e.to }; c.used.push(c.want); if (c.used.length > 60) c.used.shift(); c.step = 'copy'; c.t = 30 * TUNE[s.mode].time; c.tries = TUNE[s.mode].tries; c.dud = 0; out.push(['ccset', { who, name: e.name }]);
   } else if (c.step === 'copy' && who !== c.lead) { if (same(c.want, e)) { out.push(['cccopy', { who, name: c.want.name }]); turn(s, out); } else if (e.at - (c.at || -9) > .1) { c.at = e.at; miss(s, out, e.name); } }
 }
-function copyFell(s, who, out, e) { const c = s.cc; if (!c || e.k !== 'crash') return; if (c.step === 'lead' && who === c.lead) leadFail(s, out, 'fell'); else if (c.step === 'copy' && who !== c.lead) miss(s, out, 'fell'); }
+function copyFell(s, who, out, e) { const c = s.cc; if (!c || e.k !== 'crash') return; if (c.fw === who && Math.abs(e.at - c.fa) < 1.5) return; c.fw = who; c.fa = e.at; /* one fall costs once */ if (c.step === 'lead' && who === c.lead) leadFail(s, out, 'fell'); else if (c.step === 'copy' && who !== c.lead) miss(s, out, 'fell'); }
 function leadFail(s, out, why) { const c = s.cc; c.dud++; out.push(['ccdud', { who: c.lead, why }]); turn(s, out); }
 function miss(s, out, name) {
   const c = s.cc, w = 1 - c.lead; if (name && --c.tries > 0) { out.push(['ccagain', { who: w, name }]); return; }

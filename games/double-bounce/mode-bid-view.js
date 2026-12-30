@@ -47,8 +47,11 @@ export const PAGES = [
   [man(80, 100, 'up', 0, .85) + bub(26, 6, 108, '3!', O[0]) + man(240, 100, 'up', 0, .85, 1) + bub(186, 6, 108, '4!', O[1]) + ar('M142 26H176'), 'The card shows a trick.<br>Say how many you can do.'],
   [man(50, 82, 'up', 0, 1.1, 1) + bub(100, 8, 194, 'ONE MORE', GOLD) + bub(100, 60, 194, 'SHOW ME!', RED), 'Say one more.<br>Or say SHOW ME: then he must do it.'],
   [icon.back(48, 60) + tx(104, 70, '✓', 34, GOOD) + bub(130, 14, 160, '1 point', GOOD) + tx(104, 114, '✗', 34, RED) + bub(130, 74, 176, 'brother: 2', O[1], 22), 'He does it: 1 point for him.<br>He misses: you can try for 2 points.']];
+export { man, svg, ar, tx, icon, bed, GOLD, GOOD, RED, INK, HECK };
 const TOM = `<svg viewBox="0 0 48 48"><circle cx="24" cy="27" r="18" fill="#e5342b" stroke="${INK}" stroke-width="3"/><path d="M24 12l-9-4M24 12l9-4M24 12v-8M24 12l-5 6M24 12l5 6" stroke="#3a9a3a" stroke-width="4" stroke-linecap="round"/></svg>`;
 
+// while a mode runs, H shows its own picture cards above the keys
+export function help(pages, on) { if (typeof document === 'undefined') return; const h = document.querySelector('#helpbox .how'), o = document.querySelector('#bdhelp'); if (!h) return; o?.remove(); h.style.display = on ? 'none' : ''; if (on) h.insertAdjacentHTML('beforebegin', `<div id="bdhelp" style="display:grid;grid-template-columns:repeat(${pages.length},1fr);gap:10px;margin-bottom:12px">${pages.map((p) => `<div class="bdpic" style="font:800 16px/1.3 Outfit;text-align:center">${p.svg}<div style="margin-top:6px">${p.text}</div></div>`).join('')}</div>`); }
 export class BidView {
   constructor(o) {
     Object.assign(this, o); this.was = {}; this.page = 0; this.live = false; this.note = ['', '']; this.noteT = [0, 0]; const T = this;
@@ -114,8 +117,8 @@ export class BidView {
   }
   why(v) { const why = v.list[v.list.length - 1]; return !why ? 'The next jump counts' : why.c && !why.fell ? `<span style="color:#1f8a46">${why.nm}: counts</span>` : `<span style="color:#c2203a">${why.no || 'Fell'}: does not count</span>`; }
   frame(dt, s) {
-    const v = B.on(s) ? s.bid : null, cam = this.cam?.(); this.v = v; if (!v) { if (this.live) { this.clear(); this.live = false; if (cam) cam.focus = null; this.beat?.stop(); this.beat = null; this.music(.28); if (this.el) this.el.hidden = true; } return; }
-    this.live = true; if (this.el) this.el.hidden = v.step === 'intro' || v.step === 'end'; const show = ['roll', 'warm', 'try', 'res'].includes(v.step), focus = v.step === 'end' ? v.won : show ? v.who : null, c = B.card(v), last = v.step === 'try' && v.left <= 1; if (cam && this.focus !== focus) { this.focus = focus; cam.focus = focus; }
+    const v = B.on(s) ? s.bid : null, cam = this.cam?.(); this.v = v; if (!v) { if (this.live) { this.clear(); this.live = false; if (cam) cam.focus = null; this.beat?.stop(); this.beat = null; this.music(.28); if (this.el) this.el.hidden = true; help([], false); } return; }
+    if (!this.live) help(this.pages(), true); this.live = true; if (this.el) this.el.hidden = v.step === 'intro' || v.step === 'end'; const show = ['roll', 'warm', 'try', 'res'].includes(v.step), focus = v.step === 'end' ? v.won : show ? v.who : null, c = B.card(v), last = v.step === 'try' && v.left <= 1; if (cam && this.focus !== focus) { this.focus = focus; cam.focus = focus; }
     this.music(last ? 0 : { roll: .03, warm: .2, try: .11 }[v.step] ?? .28); const hb = last; if (hb && !this.beat) this.beat = this.sound.loop('heartbeat', .8); else if (!hb && this.beat) { this.beat.stop(); this.beat = null; }
     if (this.q) {
       const d = this.q('#bdDim'), e = this.q('#bdCard'); this.el.style.setProperty('--x', v.who ? '64%' : '36%'); this.q('#bdSay').hidden = v.step !== 'bid'; d.className = v.step === 'roll' || v.step === 'try' ? (last || v.step === 'roll' ? 'on last' : 'on') : ''; e.classList.toggle('side', show); const miss = v.step === 'second' && v.pt < 2.3, go = v.step === 'try' || v.step === 'warm', ck = `${v.deck}/${v.card}/${c.list ? v.got : 0}`; if (this.artK !== ck) { this.artK = ck; this.artH = art(c, v, v.got); }

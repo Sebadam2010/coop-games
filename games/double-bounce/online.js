@@ -82,7 +82,11 @@ export class Floor {
   // letting go a little too soon is forgiven: he stays small until the moment is there (never on Nasty). Too late is his own fault
   early(f, k, u) { const h = k.tuck ? 'tuck' : k.pike ? 'pike' : ''; if (h || f.phase !== 'air' || k.straight) { this.small = f.phase === 'air' ? h : ''; return; } if (!this.small || !this.help) return; const o = this.open(); if (o && o.bent && o.x > .012 && o.x < this.help) u[this.small] = true; else this.small = ''; }
   // low flights cannot use a full load: holding on too long there is forgiven too
-  load(f, l) { if (f.phase !== 'bed') { this.held = 0; return l; } if (l) this.held = (this.held || 0) + 1 / 60; return l && this.help && f.next < 1.35 && this.held > .3 - .4 * this.help ? 0 : l; }
+  load(f, l) {
+    if (f.phase !== 'bed') { this.held = 0; this.lean = 0; return l; } const help = this.help && f.next < 1.35, need = .28; if (!help) { if (l) this.held = (this.held || 0) + 1 / 60; return l; }
+    // a beginner's tap goes on by itself until it is enough for one whole turn; holding on does not make it too much
+    if (l) this.lean = l; else if (!(this.good < 3 && f.next > .7)) this.lean = 0; if (!this.lean) return 0; this.held = (this.held || 0) + 1 / 60; return this.held > need ? 0 : this.lean;
+  }
   autoPush(f) { if (f.phase !== 'bed') { this.vt = 0; return false; } this.vt = Math.min(this.vt, f.vy); return f.vy > this.vt * .55; }
   // he told me: his real touch-down, or how long he still flies
   heard(at, v) { this.his.push({ at, v }); if (this.his.length > 1) this.hisPeriod = clamp(at - this.his[this.his.length - 2].at, .4, 2.6); if (this.his.length > 4) this.his.shift(); this.hisLeft = null; }

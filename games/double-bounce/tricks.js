@@ -71,7 +71,8 @@ export class Judge {
     }
     const f = this.f;
     if (f && info.phase === 'air') {
-      f.n++; const bent = info.hip > 1.15; if (bent && info.knee > 1.1) f.tuck++; else if (bent && info.knee < .6) f.pike++; else if (info.hip < .5 && info.shape === 'straight') f.line++;
+      f.n++; const bent = info.hip > (info.shape === 'tuck' || info.shape === 'pike' ? 1.15 : 1.7);      // (what he does by himself to land well is not a tuck)
+      if (bent && info.knee > 1.1) f.tuck++; else if (bent && info.knee < .6) f.pike++; else if (info.hip < .5 && info.shape === 'straight') f.line++;
       f.open = bent ? 0 : f.open + 1; const h = Math.floor(Math.abs(info.twist) * 2 + .5); while (f.half < h) { f.split.push(Math.floor(Math.abs(info.som) + .0)); f.half++; }
     }
     return out;
@@ -80,12 +81,13 @@ export class Judge {
     const f = this.f, halves = Math.round((e.psi - f.psi) / PI), face1 = f.face * (halves & 1 ? -1 : 1), raw = (e.phi - f.phi) / (PI / 2);
     const want = (REST[e.part] || 0) * face1 - (REST[f.from] || 0) * f.face; let q = want + 4 * Math.round((raw - want) / 4); if (Object.is(q, -0)) q = 0;
     const back = q * f.face > 0, soms = Math.abs(q) / 4, n = Math.max(1, f.n), shape = f.tuck > n * .22 ? 'tuck' : f.pike > n * .22 ? 'pike' : f.line > n * .4 ? 'straight' : 'loose';
-    const split = f.split.slice(0, Math.abs(halves)).map(s => Math.min(s, Math.max(0, Math.ceil(soms) - 1))), T = { quarters: q, halves, shape: shape === 'loose' && soms >= 1 ? 'straight' : shape, from: f.from, to: e.part, back, split };
+    const split = f.split.slice(0, Math.abs(halves)).map(s => Math.min(s, Math.max(0, Math.ceil(soms) - 1))), T = { quarters: q, halves, shape, from: f.from, to: e.part, back, split };
     const off = e.part === 'feet' ? Math.abs(e.lean) : Math.abs(wrap(e.phi - (REST[e.part] || 0) * face1 * PI / 2)), dx = Math.hypot(e.x, e.z), miss = Math.abs(wrap((e.psi - f.psi) - halves * PI));
     let x = 10; x -= clamp((off - .14) * 6, 0, 3); x -= clamp(e.tilt * 4, 0, 1.5); x -= clamp((dx - .45) * 1.6, 0, 2); x -= clamp((miss - .12) * 3, 0, 1.5);
-    if (soms >= 1 && T.shape !== 'straight') x -= clamp((.2 - f.open / n) * 8, 0, 1.6);                     // opened too late
-    const diff = diffOf(T), fell = !!e.bad, name = nameOf(T), t = Object.assign(T, { name, diff, exec: fell ? 0 : +clamp(x, 0, 10).toFixed(1), flight: e.flight, travel: Math.hypot(e.x - f.x, e.z - f.z), top: e.top, fell, t: e.t, g: this.id });
+    if (soms >= 1 && f.tuck + f.pike > 0) x -= clamp((.2 - f.open / n) * 8, 0, 1.6);                     // opened too late
+    if (e.stumble) x = Math.min(x, 3);
+    const diff = diffOf(T), fell = !!e.bad, name = nameOf(T), t = Object.assign(T, { name, diff, exec: fell ? 0 : +clamp(x, 0, 10).toFixed(1), flight: e.flight, travel: Math.hypot(e.x - f.x, e.z - f.z), top: e.top, fell, stumble: !!e.stumble, t: e.t, g: this.id });
     const key = `${q}/${halves}/${t.from}/${t.to}/${t.shape}`, seen = this.count[key] || 0; if (diff) this.count[key] = seen + 1;
-    this.combo = fell ? 0 : diff > 0 ? this.combo + 1 : 0; t.combo = this.combo; t.repeat = seen; this.last = t; return t;
+    this.combo = fell || e.stumble ? 0 : diff > 0 ? this.combo + 1 : 0; t.combo = this.combo; t.repeat = seen; this.last = t; return t;
   }
 }

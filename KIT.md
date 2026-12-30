@@ -33,3 +33,18 @@ Three browser games for two players in different places, on voice chat, desktop 
 - `window.__game` must expose what tests need: `state()`, plus helpers that act as that player (press, aim, grab...) and helpers to jump ahead (`skipTo`). Use the same code paths as real input.
 - `sim.mjs`: thousands of runs with simple bots of low, medium and good skill, to check that nothing hangs and to tune: decent first-time players should clear the first stage nearly always and win the whole run about 1 time in 3; good players about 2 in 3.
 - `test.mjs`: a complete round with real input events (mouse and keyboard through Playwright) on both pages at lag 80, plus separate quick runs (command line argument) for the later stages, the win screen, the lose screen, restart and a guest refresh.
+
+## Player feedback, binding for every game (30 December)
+The owner played the games. In his words: make the timers longer or not at all; to go to the next stage (flop and so on) we can just skip ahead; the instructions are too cryptic and poetic, make it super damn simple, ideally with images.
+
+**Time.** Thinking, betting, choosing, planning, reading: NO timer, ever, on Relaxed and Normal. The game moves on when both have pressed NEXT (big button, also ENTER or SPACE if free; it shows two dots: you, him; the first press can be taken back). If only one player has something to decide, his decision moves the game on and nobody has to press NEXT. A timer stays only where time itself is the fun (a real-time action, a dark round), and then at least twice as long as before on Normal, longer on Relaxed, with a way to end it early together ("Done", both). Nasty may keep clocks, clearly shown. Never punish somebody for talking to his brother. Results, cards and shouts stay until read: NEXT, or at least 3 s, and a click skips every animation.
+
+**Words.** Write for somebody who has never seen the game, is tired, and does not read. One thing at a time. At most 8 words a line, 2 lines. Say the key, the thing, the result: "Hold LEFT MOUSE to pull. Let go to throw." No jokes, riddles, metaphors, made-up terms or mood in instructions; the characters may joke, instructions never. Call the same thing by the same plain name everywhere (his chips, your card, the ball). Say "you" and "your brother". If a rule needs a sentence of explanation, show it instead.
+
+**Pictures.** Before the first round: 3 or 4 picture cards, one idea each, big picture (a drawing made in code, SVG or a cropped picture of the real game with an arrow and a circle), under it one short line. NEXT and BACK, both can page on their own, "Skip". The same cards stay in the help panel (H). Buttons and prompts get an icon of the key or the mouse button beside the words.
+
+**Always on screen:** (1) whose turn, (2) what to do now, in one plain line at a fixed place, (3) what you win or lose. After something happened: one line saying what and why.
+
+**Check.** Give your screenshots and texts to yourself as if you had never seen the game: at every moment, can you answer "what do I do now?" within 2 seconds? If not, fix it.
+
+**Sharing the PC (many builders at once).** Run every simulation and check as `node tools/run.mjs games/x/sim.mjs args` from the main folder (low priority, at most 4 at once on this PC, the rest wait), one at a time per builder, each under 60 s. Browser tests go through the shared slot as before; you may wait several minutes for it, so start them in the background with a time limit of 560 s and do other work meanwhile. Collect several questions into one browser run.

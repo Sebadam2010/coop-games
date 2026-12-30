@@ -4,3 +4,5 @@ assets/_raw/
 *.log
 games/_old/
 tools/.browser.lock
+tools/.browser.lock2
+tools/.run*.lock

@@ -37,7 +37,7 @@ export const SKMAX = 5, price = (lv) => 1 + lv;
 export const LESSON = [
   { id: 'high', head: 'BOUNCE HIGH', line: 'Press SPACE when the bed is at its deepest', key: ['push'] },
   { id: 'stop', head: 'NOW STOP', line: 'Hold S while you land. Your legs eat the bounce', key: ['tuck'] },
-  { id: 'back', head: 'BACK SOMERSAULT', line: 'Tap LEFT on the bed. Hold S in the air. Let go at OPEN!', key: ['left', 'tuck'], want: 'any' },
+  { id: 'back', head: 'BACK SOMERSAULT', line: 'Hold LEFT on the bed. Hold S in the air. Let go at OPEN!', key: ['left', 'tuck'], want: 'any' },
   { id: 'half', head: 'HALF TWIST', line: 'Tap UP just after you take off', key: ['up'], want: 'half' },
   { id: 'land', head: 'STICK IT', line: 'Any trick, but land it straight: shape 8 or better', key: ['tuck'] },
 ];

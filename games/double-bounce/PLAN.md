@@ -56,3 +56,19 @@ Everything above still holds; this is what was added or made exact.
 - Net: `gym.state(digits)` is 88 numbers; `gym.load(a, mix)` puts them back; `gym.feed(a, age in s)` runs the other player's gymnast from received states, and he presses the bed. `gym.kick(dv)` gives an agreed double bounce.
 - `new Judge(id).step(info, events)` returns finished tricks (flights under 0.28 s are left out). `new Pilot(gym, 'beginner' | 'average' | 'master' | 'perfect', rnd)`, `.want(name in MOVES)`, `.step()` before `world.step60()`.
 - Proof: `node check.mjs`, `check.mjs pilots | travel | moon | fuzz`; `node sim.mjs`.
+
+### Round 2 of the physics (forgiving hands)
+Nothing was taken away; old calls keep working.
+- **Spotting**: with no key held, or F, he steers the end of a somersault by his shape, by himself (assist 1 full, .5 half, 0 none). Left, right, S and D always win. `gym.goalPart`: -1 not steering, 0 feet, 3 back, 4 front.
+- **Crooked landings**: `land` events carry `wobble` (0..1: arms wave, height lost) and `stumble` (true: caught himself, no crash, `bad` stays null). A trick then has `stumble: true`, exec at most 3 and combo 0; `fell` stays false. Rules that want a clean landing should also ask for `!t.stumble`.
+- Landing on the shoulders counts as a rough back or front landing (stumble), not as a crash, the more the higher the assist.
+- A somersault made without S, D or F now has shape 'loose' and no shape in its name (it was called straight before).
+- **Hold left/right**: full after 0.30 s (was 0.26) and a little less at the top, so that one frame matters less. The numbers are exported as `LOAD`.
+- **Double bounce**: `import { doubleBounce } from './physics.js'`; `doubleBounce(dt, steal)` = height against jumping alone, dt = partner's touch minus his own in s (below 0: partner first). Two gymnasts in ONE World get it by themselves: `new World({ double: 'help' | 'steal' | 'sheet' })`, event `double { by, dt, height, v }`. With one World per player nothing happens by itself: use the function and `kick()`.
+- `kick(dv)` now also sets `lastFlight`, `info.next`, `info.left`, `info.vy`.
+- **A place of his own**: `world.add({ place: { x, z } })` or `gym.place = { x, z }` (null: middle of the bed). Centring, R and `info.centre`, `land.x` use it. Overriding `home` still works.
+- `best` exists on every gymnast from the start, fed ones too.
+- From a seat drop he now comes up onto his feet at every assist (a stumble at 0): his hands push off behind him.
+- **Skills** are factors, 1 = none, and none is needed: `landing` 1..1.6 widens the lean he can save (assist 1: 26 -> 41 degrees); `height` 1..2.1 now really jumps higher (best flight 1.84 -> 2.07 s; before this round it did nothing); `spin` and `twist` as before.
+- Pilot level `first`: a first evening (key timing 90 ms, Space held, never fine-tunes).
+- Proof: `node check.mjs human`, `goals`, `travel`, `moon`, `fuzz`. In pieces: `check.mjs moon 3.4 keys | average | perfect`.

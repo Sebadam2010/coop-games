@@ -1,0 +1,7 @@
+# what tools/release.sh runs before publishing: one script with its arguments per line
+sim.mjs
+sim-stop.mjs
+test.mjs sound
+test.mjs play 150
+test.mjs late 150
+test.mjs refresh 150

@@ -87,9 +87,11 @@ export class Judge {
     if (soms >= 1 && f.tuck + f.pike > 0) x -= clamp((.2 - f.open / n) * 8, 0, 1.6);                     // opened too late
     if (e.stumble) x = Math.min(x, 3);
     // getting back up to feet (back/front/seat/knees to feet, with or without twist) or plain bouncing on back/front/seat is never a trick;
-    // front drops, back drops, seat drops, knee drops and cradle remain valid tricks when landed cleanly
+    // a landing on the back or front counts, after a somersault too, when it is a good one: flat (within 40 degrees), not tipped sideways,
+    // no longer curled up. A somersault that ends on seat or knees has failed; seat and knee drops without one count.
     const aq = Math.abs(q), feet = e.part === 'feet', up = f.from !== 'feet' && (feet && aq < 4 || e.part === f.from && !aq && !halves), cradle = f.from === 'back' && e.part === 'back' && aq === 2 && Math.abs(halves) === 1;
-    const fell = !!e.bad, failed = !up && (fell || e.part === 'head' || aq >= 2 && !feet && !cradle || !feet && f.from === 'feet' && shape === 'tuck'), plain = !up && !failed && feet && f.from === 'feet' && !aq && !halves && (shape === 'loose' || shape === 'straight');
+    const lying = e.part === 'back' || e.part === 'front', curled = shape === 'tuck' && f.open < 4, flat = off <= .7 && e.tilt <= .35;
+    const fell = !!e.bad, failed = !up && (fell || e.part === 'head' || lying && !cradle && (!flat || curled) || !feet && !lying && (aq >= 2 || f.from === 'feet' && curled)), plain = !up && !failed && feet && f.from === 'feet' && !aq && !halves && (shape === 'loose' || shape === 'straight');
     if (failed) x = 0;
     const diff = up || failed && !fell ? 0 : diffOf(T), name = up ? '' : failed && !fell ? 'Missed' : nameOf(T), t = Object.assign(T, { up, failed, real: !up && !failed && !plain, name, diff, exec: fell ? 0 : +clamp(x, 0, 10).toFixed(1), flight: e.flight, travel: Math.hypot(e.x - f.x, e.z - f.z), top: e.top, fell, stumble: !!e.stumble, t: e.t, g: this.id });
     const key = `${q}/${halves}/${t.from}/${t.to}/${t.shape}`, seen = this.count[key] || 0; if (diff) this.count[key] = seen + 1;

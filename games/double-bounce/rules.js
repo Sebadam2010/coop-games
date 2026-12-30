@@ -108,7 +108,7 @@ const blank = () => ({ tricks: [0, 0], falls: [0, 0], turns: [0, 0], top: [0, 0]
 // what older saves do not have yet
 const fill = (s) => { s.rec ??= { h: [0, 0], x: [0, 0] }; s.rec.q ??= {}; if (s.les && !LESSON[s.les.i]) s.les = { i: 0, ok: [0, 0] }; s.eve ??= null; s.nights ??= 0; s.wins ??= [0, 0]; s.skEdit ??= false; if (!s.tv) { s.tv = 2; for (const k of ['0.1', '1.0', '2.0', '2.2', '3.0', '4.2', '5.0', '5.2']) delete s.rec.q[k]; } return s; };      // tv: these tasks are new ones, so an old best does not fit; medals stay
 // after a load: a task that was running starts again, the rest carries on
-const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more'];
+const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more', 'bid'];
 export function revive(s) { if (M.clear(s) || !PH.includes(s.ph)) { s.run = null; go(s, 'menu'); } M.back(null, s); fill(s); if (!PLACES[s.place]?.tasks[s.task]) s.place = s.task = 0; s.cc && (s.cc.t = 25); if (s.ph === 'play' || s.ph === 'intro') start(s, s.place, s.task, []); s.ok = [0, 0]; s.sid++; return s; }
 export const skills = (s) => { const o = {}; for (const k in SKILLS) o[k] = 1 + s.skill[k] * SKILLS[k].k; return o; };
 export const task = (s) => PLACES[s.place]?.tasks[s.task];
@@ -117,8 +117,8 @@ export const won = (s, p) => PLACES[p].tasks.filter((_, k) => s.medal[p + '.' + 
 export const open = (s, p) => p === 0 || won(s, p - 1) >= PLACES[p - 1].tasks.length - 1;                        // one may stay undone
 export const grav = (s) => PLACES[s.place]?.g || 9.81;
 // ---- something to reach tonight: three goals, new ones each evening (8 hours apart)
-export function evening(s, t) { fill(s); if (!s.eve || t - s.eve.at > 288e5) { const h = Math.max(...s.rec.h); s.eve = { at: t, m: medals(s), b: Object.keys(s.book).length, need: [Math.min(8, Math.max(1, 63 + 6 - medals(s))), 3, h < 1 ? 2.5 : Math.min(5, Math.round((h + .15) * 10) / 10)], ok: [0, 0, 0] }; } else s.eve.at = t; }
-export const goals = (s) => { const e = s.eve; if (!e) return []; return [['Win ' + e.need[0] + ' medal points', Math.min(e.need[0], medals(s) - e.m), e.need[0]], [e.need[1] + ' new tricks for the book', Math.min(e.need[1], Object.keys(s.book).length - e.b), e.need[1]], ['One of you flies ' + e.need[2].toFixed(1) + ' m high', Math.min(e.need[2], Math.floor(Math.max(...s.rec.h) * 10) / 10), e.need[2]]].map(([text, n, of], i) => ({ text, n, of, ok: !!e.ok[i] })); };
+export function evening(s, t) { fill(s); if (!s.eve || t - s.eve.at > 288e5) s.eve = { at: t, m: medals(s), b: Object.keys(s.book).length, need: [Math.min(8, Math.max(1, 63 + 6 - medals(s))), 3, 20], c: 0, ok: [0, 0, 0] }; else s.eve.at = t; }
+export const goals = (s) => { const e = s.eve; if (!e) return []; return [['Win ' + e.need[0] + ' medal points', Math.min(e.need[0], medals(s) - e.m), e.need[0]], [e.need[1] + ' new tricks for the book', Math.min(e.need[1], Object.keys(s.book).length - e.b), e.need[1]], ['20 very clean tricks (8 or more)', Math.min(20, e.c || 0), 20]].map(([text, n, of], i) => ({ text, n, of, ok: !!e.ok[i] })); };
 function reached(s, out) { const e = s.eve; if (!e) return; goals(s).forEach((g, i) => { if (!e.ok[i] && g.n >= g.of) { e.ok[i] = 1; out.push(['goal', { i, text: g.text }]); if (e.ok.every(Boolean)) { s.nights++; s.sp += 2; out.push(['evening', { n: s.nights }]); } } }); }
 const oneBed = (s) => (s.ph === 'intro' || s.ph === 'play' || s.ph === 'done') && task(s)?.kind === 'launch';
 export function stage(s) { if (M.on(s)) return M.stage(s);
@@ -218,7 +218,7 @@ function bust(s, who, at, why, out) {
 // he stayed on his feet (or where he wanted to land): now it counts
 function counts(s, who, out) {
   const w = s.pend?.[who]; if (!w) return; s.pend[who] = null; const e = w.e, st = s.st;
-  if (e.real) { st.tricks[who]++; st.turns[who] += Math.abs(e.quarters) / 4; st.top[who] = Math.max(st.top[who], Math.round(e.flight * 100) / 100); if (e.diff > 0) { const b = s.book[e.name]; if (!b) { s.book[e.name] = { who, n: 1, x: e.exec, d: e.diff }; out.push(['new', { who, name: e.name }]); } else { b.n++; b.x = Math.max(b.x, e.exec); } const p = points(e); if (p > s.rec.x[who]) s.rec.x[who] = p; reached(s, out); } }
+  if (e.real) { st.tricks[who]++; st.turns[who] += Math.abs(e.quarters) / 4; st.top[who] = Math.max(st.top[who], Math.round(e.flight * 100) / 100); if (e.diff > 0) { const b = s.book[e.name]; if (!b) { s.book[e.name] = { who, n: 1, x: e.exec, d: e.diff }; out.push(['new', { who, name: e.name }]); } else { b.n++; b.x = Math.max(b.x, e.exec); } if (s.eve && e.exec >= 8) s.eve.c = (s.eve.c || 0) + 1; const p = points(e); if (p > s.rec.x[who]) s.rec.x[who] = p; reached(s, out); } }
   if (s.ph === 'lesson') { const l = LESSON[s.les.i].id; if (l === 'back' && e.to === 'feet' && Math.abs(e.quarters) === 4 || l === 'half' && e.to === 'feet' && Math.abs(e.halves) % 2 === 1) tick(s, who, out); return; }
   if (s.ph === 'copy') return copyTrick(s, who, e, out);
   if (s.ph !== 'play') return;

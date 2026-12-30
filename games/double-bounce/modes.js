@@ -2,8 +2,9 @@
 // Pure: no DOM, no three.js; runs in node and in the page.
 import * as VS from './versus.js';
 import * as MM from './mode-more.js';
+import * as BD from './mode-bid.js';
 
-export const MODES = [VS, MM];
+export const MODES = [VS, MM, BD];
 export const of = (s) => MODES.find((m) => m.on(s)) || null;
 export const on = (s) => !!of(s);
 export const stage = (s) => of(s).stage(s);
@@ -39,4 +40,4 @@ const GONE = ['dunk', 'party', 'roof', 'pvp'];
 export function clear(s) {
   let gone = GONE.includes(s.ph) || s.ph === 'vs' && s.vs?.kind !== 'show'; for (const k of GONE) if (s[k]) delete s[k]; if (s.vs && s.vs.kind !== 'show') s.vs = null; return gone;
 }
-export { VS, MM };
+export { VS, MM, BD };

@@ -44,3 +44,15 @@ physics.js
   gym.info     -> { phase: 'bed'|'air'|'down', part, flight, height, som, twist, tilt, spin, lean, L: [..], energy, centre: [x,z] }
   world.beds[i].h -> Float32Array of heights, nx, nz, for drawing;   world.events -> [{ t, k: 'land'|'leave'|'push'|'crash'|'spring', ... }] emptied by the caller
 tricks.js   new Judge(); judge.step(gym.info, events) -> finished tricks { name, quarters, halves, shape, from, to, diff, exec, flight, travel }
+
+## Interface changes (physics, tricks, pilot)
+Everything above still holds; this is what was added or made exact.
+- `new World({ beds, seed, gravity })`: gravity 9.81 if left out, 3.4 for the Moon. `world.add({ bed, assist: 0..1, skill, mass })`. `gym.stand(x, z, height above standing)` puts him somewhere.
+- `input.lean`: -1 = left = turns anticlockwise on the screen (camera at +z), whatever way he faces: a back somersault when he faces +x. `input.twist` counts taps, signed, and never goes back to 0 by itself.
+- `info` also has: top (height of the flight), left (s to landing), next (flight he just had, s), load (N), depth, charge (-1..1, spin loaded so far), face (1 or -1), vy, I, shape, rising, checking, help (rad the twist help gave). `som` and `twist` are in TURNS, signed; som + is anticlockwise.
+- `gym.seg`: a foot has its origin at the ankle, toes along local +x, sole at local y -0.07. Hands ride on the forearms, 0.24 down.
+- `bed.h[i * nz + k]`: metres from flat (down is negative) at world y 1.15 + h; i runs along x, k along z.
+- Events, all with t and g (gymnast): land { part, speed, lean, tilt, flight, x, z, bad, top }, leave { part, v, H, depth, pushed, contact, x, z }, push { q }, crash { part, where, speed }, spring { speed }, reset, up.
+- Net: `gym.state(digits)` is 88 numbers; `gym.load(a, mix)` puts them back; `gym.feed(a, age in s)` runs the other player's gymnast from received states, and he presses the bed. `gym.kick(dv)` gives an agreed double bounce.
+- `new Judge(id).step(info, events)` returns finished tricks (flights under 0.28 s are left out). `new Pilot(gym, 'beginner' | 'average' | 'master' | 'perfect', rnd)`, `.want(name in MOVES)`, `.step()` before `world.step60()`.
+- Proof: `node check.mjs`, `check.mjs pilots | travel | moon | fuzz`; `node sim.mjs`.

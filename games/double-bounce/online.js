@@ -1,0 +1,181 @@
+// DOUBLE BOUNCE: two gymnasts on two PCs. No DOM, no three.js: main.js draws it, rules-check.mjs plays it in node.
+// All contact with physics.js, tricks.js and pilot.js is in class Floor.
+//
+// MINE is simulated here, now, by my keys. HIS arrives 30 times a second, stamped with his clock, and is shown a steady
+// moment late (as little as the line allows, about 100 ms), blended between two real states. Each lives in a World of his
+// own: his late picture can never push my bed. On a shared bed the drawn sheet is both sheets together (class Blend).
+// THE DOUBLE BOUNCE on a shared bed: both touch-downs are known in real time, before they happen (a flight is a parabola).
+// launch() rates how well they fell together; anything between "together in truth" and "together on the launcher's
+// screen" is perfect. The flyer's PC decides, throws him, and tells the other, who shouts the same thing.
+import { World } from './physics.js'; import { Judge, nameOf } from './tricks.js'; import { Pilot, MOVES } from './pilot.js';
+import * as R from './rules.js';
+const clamp = R.clamp, G = 9.81, PI = Math.PI;
+
+// ------------------------------------------------------------ clocks and the late picture
+// how far his clock is from mine: the quickest of the last pings tells it best
+export class Clock {
+  constructor() { this.reset(); } reset() { this.l = []; this.off = null; this.rtt = 0; }
+  pong(t0, his, now) { const rtt = now - t0; if (rtt < 0 || rtt > 5000) return; this.l.push([rtt, his - (t0 + now) / 2]); if (this.l.length > 24) this.l.shift(); const b = this.l.reduce((a, c) => (c[0] < a[0] ? c : a)); this.off = this.off === null || Math.abs(this.off - b[1]) > 60 ? b[1] : this.off + (b[1] - this.off) * .3; this.rtt = b[0]; }
+  guess(his, now) { if (this.off === null) this.off = his - now + 40; }                                    // before the first answer
+  mine(his) { return his - (this.off || 0); }
+}
+const QUAT = 3, TAIL = 14;      // in gym.state(): where the root rotation stands, and how many last numbers are flags
+export function mixState(a, b, k) {
+  if (a.length !== b.length) return k < .5 ? a : b; const o = new Array(a.length), n = a.length - TAIL; let d = 0; for (let i = 0; i < 4; i++) d += a[QUAT + i] * b[QUAT + i]; const s = d < 0 ? -1 : 1; d = Math.min(1, Math.abs(d));
+  const w = Math.acos(d), q = Math.sin(w), ka = q > 1e-4 ? Math.sin((1 - k) * w) / q : 1 - k, kb = (q > 1e-4 ? Math.sin(k * w) / q : k) * s; let l = 0; for (let i = QUAT; i < QUAT + 4; i++) { o[i] = a[i] * ka + b[i] * kb; l += o[i] * o[i]; } l = 1 / Math.sqrt(l || 1);
+  for (let i = 0; i < a.length; i++) if (i >= QUAT && i < QUAT + 4) o[i] *= l; else o[i] = i < n ? a[i] + (b[i] - a[i]) * k : a[i]; return o;
+}
+export class Track {
+  constructor() { this.reset(); } reset() { this.b = []; this.late = 110; this.tr = []; this.last = 0; }
+  push(p, mine, now) { this.tr.push(now - mine); if (this.tr.length > 45) this.tr.shift(); if (this.b.length && mine <= this.b[this.b.length - 1].at) return; this.b.push({ at: mine, ...p }); if (this.b.length > 24) this.b.shift(); this.last = now; }
+  get(now, dt) {
+    if (!this.b.length) return null; const want = clamp([...this.tr].sort((a, b) => a - b)[Math.floor(this.tr.length * .94)] + 28, 60, 420); this.late += clamp(want - this.late, -40 * dt, 160 * dt); const t = now - this.late, b = this.b; let i = b.length - 1; while (i > 0 && b[i].at > t) i--; const a = b[i], c = b[i + 1];
+    if (!c || t <= a.at) return { p: a, s: a.s, age: clamp((t - a.at) / 1000, 0, 9) }; return { p: a, s: mixState(a.s, c.s, (t - a.at) / (c.at - a.at)), age: 0 };
+  }
+}
+// ------------------------------------------------------------ the double bounce
+// dt: launcher's touch minus flyer's, in truth;  d: how late the launcher sees the flyer. 0..1
+export function launch(dt, d) { const lo = -.06, hi = clamp(d + .05, .08, .26), e = dt < lo ? lo - dt : dt > hi ? dt - hi : 0; return clamp(1 - e / .16, 0, 1); }
+export const BOOST = .95, CAP = 10.2;                                                       // share of the launcher's energy; fastest throw (m/s)
+export const thrown = (v, vl, q) => Math.max(v, Math.min(CAP, Math.sqrt(v * v + BOOST * q * vl * vl)));
+
+// the drawn sheet of a shared bed: near each pair of feet his own sheet, between them a mix
+export class Blend {
+  constructor(a, b, y) { Object.assign(this, { a, b, x: a.x, z: a.z, nx: a.nx, nz: a.nz, h: new Float32Array(a.h.length).fill(y), y, w: 4.3, d: 2.15, k: [0, 0] }); }
+  mix(gy) {
+    const { a, b, nx, nz, h, y } = this, P = gy.map((g, i) => { this.k[i] += ((g && g.phase !== 'air' ? 1 : .02) - this.k[i]) * .35; return g ? [g.centre[0] + g.home - this.x, g.centre[1]] : [0, 0]; });
+    for (let i = 0; i < nx; i++) { const x = (i / (nx - 1) - .5) * this.w; for (let j = 0; j < nz; j++) { const o = i * nz + j, z = (j / (nz - 1) - .5) * this.d, p = a.h[o] - y, q = b.h[o] - y, ra = (x - P[0][0]) ** 2 + (z - P[0][1]) ** 2 + .03, rb = (x - P[1][0]) ** 2 + (z - P[1][1]) ** 2 + .03, wa = this.k[0] / (ra * ra), wb = this.k[1] / (rb * rb); h[o] = y + (p * wa + q * wb) / (wa + wb); } }
+  }
+}
+
+// ------------------------------------------------------------ the floor: beds, both gymnasts, my tricks
+export class Floor {
+  constructor(me, { assist = .75 } = {}) { this.me = me; this.assist = assist; this.skill = {}; this.keys = { push: false, tuck: false, pike: false, straight: false, left: false, right: false, reset: false }; this.taps = 0; this.auto = false; this.out = []; this.st = null; this.good = 0; }
+  // new beds: both start on their feet
+  stage(st, skill) {
+    this.st = st; this.skill = skill; const one = st.beds.length === 1; this.shared = one; const put = (i) => { const x = one ? 0 : st.beds[i], w = new World({ beds: [{ x, z: 0 }] }), g = w.add({ id: i, assist: this.assist, skill: { ...skill } }); g.spot = one ? (i ? .95 : -.95) : x; Object.defineProperty(g, 'home', { get: () => ({ x: g.spot, z: 0 }) }); g.info.home = g.spot; g.best ??= new Float64Array(8); g.stand(); return [w, g]; };
+    [this.w, this.g] = put(this.me); [this.hw, this.hg] = put(1 - this.me); this.J = new Judge(this.me); this.pilot = null; this.touches = []; this.his = []; this.period = 1.2; this.push = 0; this.hisLeft = null; this.vt = 0; this.db = null; this.popped = -1;
+    const y = 1.15; this.blend = one ? new Blend(this.me ? this.hw.beds[0] : this.w.beds[0], this.me ? this.w.beds[0] : this.hw.beds[0], y) : null; this.beds = one ? [this.blend] : this.me ? [this.hw.beds[0], this.w.beds[0]] : [this.w.beds[0], this.hw.beds[0]]; this.gyms = this.me ? [this.hg, this.g] : [this.g, this.hg]; this.fresh = true;
+  }
+  again() { for (const g of [this.g]) { g.stand(); } this.J.reset(); this.pilot = null; this.touches = []; this.his = []; this.fresh = true; }
+  level(skill) { this.skill = skill; Object.assign(this.g.skill, skill); this.g.assist = Math.min(1, this.assist + (skill.landing - 1) * .5); }
+  show(move) { this.pilot = new Pilot(this.g, 'perfect'); this.pilot.want(move); this.demo = 2; }
+  // one 1/60 s; now: ms on my clock at this step;  track: his states;  late: how far behind I see him (s)
+  step(now, his) {
+    const { g, w, keys: k, st } = this, u = g.input, f = g.info; this.now = now;
+    if (this.pilot) { this.pilot.step(); if (this.pilot.stage === 'done' && !this.pilot.move) { this.pilot = null; this.demo = 1; this.out.push({ k: 'shown' }); } this.taps = 0; }
+    else { u.push = this.auto ? this.autoPush(f) : k.push; u.tuck = k.tuck; u.pike = k.pike; u.straight = k.straight; this.early(f, k, u); u.lean = this.load(f, (k.right ? 1 : 0) - (k.left ? 1 : 0)); u.twist += this.taps; this.taps = 0; u.reset = k.reset; }
+    if (this.push) { const a = Math.abs(this.push) < .4 ? this.push : this.push * .45; g.kick(a); this.push -= a; }
+    w.step60(); const ev = w.events.splice(0), sec = (e) => now / 1000 - (w.t - e.t);
+    for (const e of ev) {
+      if (e.k === 'land') { const at = sec(e) - .036; if (this.touches.length) this.period = clamp(at - this.touches[this.touches.length - 1].at, .4, 2.6); this.touches.push({ at, v: e.speed }); if (this.touches.length > 4) this.touches.shift(); this.db = null; this.out.push({ k: 'touch', at, flight: e.flight, part: e.part, bad: e.bad || 0, v: e.speed, x: e.x, d: this.late }); }
+      else if (e.k === 'leave') { if (this.demo === 1) this.demo = 0; this.leave(e, sec(e)); }
+      else if (e.k === 'push') this.out.push({ k: 'push', q: e.q });
+      else if (e.k === 'crash') { this.pilot = null; this.out.push({ k: 'crash', where: e.where, at: sec(e) }); } else if (e.k === 'spring') this.out.push({ k: 'spring' }); else if (e.k === 'up') this.out.push({ k: 'up' });
+    }
+    for (const t of this.J.step(f, ev)) if (t.fell && t.k === 'fell') this.out.push({ k: 'fell' }); else { const { split, of, ...r } = t; this.out.push({ ...r, k: 'trick', at: this.touches.length ? this.touches[this.touches.length - 1].at : now / 1000, d: this.late }); }
+    if (st.high && st.fly === this.me && f.phase === 'air' && f.height >= st.high && this.popped !== st.pi) { this.popped = st.pi; this.out.push({ k: 'pop', i: st.pi }); }
+    // his gymnast, a moment late
+    if (his) { this.late = his.late / 1000; if (his.age < .35) this.hg.feed(his.s, his.age); this.hw.step60(); this.hw.events.length = 0; this.hisCall = his.p.c || ''; } else if (!his && this.hg.puppet === false) { this.hw.step60(); this.hw.events.length = 0; }
+    if (this.blend) this.blend.mix(this.gyms.map((x) => { x.info.home = x.spot; return x.info; }));
+  }
+  // letting go a little too soon is forgiven: he stays small until the moment is there (never on Nasty). Too late is his own fault
+  early(f, k, u) { const h = k.tuck ? 'tuck' : k.pike ? 'pike' : ''; if (h || f.phase !== 'air' || k.straight) { this.small = f.phase === 'air' ? h : ''; return; } if (!this.small || !this.help) return; const o = this.open(); if (o && o.bent && o.x > .012 && o.x < this.help) u[this.small] = true; else this.small = ''; }
+  // low flights cannot use a full load: holding on too long there is forgiven too
+  load(f, l) { if (f.phase !== 'bed') { this.held = 0; return l; } if (l) this.held = (this.held || 0) + 1 / 60; return l && this.help && f.next < 1.35 && this.held > .3 - .4 * this.help ? 0 : l; }
+  autoPush(f) { if (f.phase !== 'bed') { this.vt = 0; return false; } this.vt = Math.min(this.vt, f.vy); return f.vy > this.vt * .55; }
+  // he told me: his real touch-down, or how long he still flies
+  heard(at, v) { this.his.push({ at, v }); if (this.his.length > 1) this.hisPeriod = clamp(at - this.his[this.his.length - 2].at, .4, 2.6); if (this.his.length > 4) this.his.shift(); this.hisLeft = null; }
+  ahead(at, left, vy) { this.hisLeft = left > 0 ? { at: at + left, v: Math.abs(vy - G * left) } : null; }
+  // his touch-down nearest to a moment, real or still to come
+  near(t) { let b = null; for (const x of [...this.his, this.hisLeft]) if (x && (!b || Math.abs(x.at - t) < Math.abs(b.at - t))) b = x; return b; }
+  leave(e, at) {
+    const me = this.touches[this.touches.length - 1], { st } = this; this.out.push({ k: 'leave', at, v: e.v, pushed: e.pushed, H: e.H, part: e.part }); if (!me) return;
+    if (this.shared && st.fly >= 0) {
+      const o = this.near(me.at); if (!o || Math.abs(o.at - me.at) > .7) return;
+      if (st.fly === this.me) { const dt = o.at - me.at, q = launch(dt, this.hisLate || this.late || .1), v = thrown(e.v, Math.min(o.v, 9), q), dh = (v * v - e.v * e.v) / (2 * G); if (q > .12) this.push = v - e.v; this.out.push({ k: 'db', q: Math.round(q * 100) / 100, dh: Math.round(dh * 10) / 10, off: Math.round(dt * 100) / 100 }); }
+      else { const q = launch(me.at - o.at, this.late || .1); if (q > .12) this.push = -e.v * (1 - Math.sqrt(1 - .6 * q)); }
+    } else if (st.nudge && e.part === 'feet') {                                            // both drift a little towards the same beat (never on Nasty)
+      const last = this.his[this.his.length - 1]; if (!last) return; const mine = at + 2 * e.v / G; let t = this.hisLeft && this.hisLeft.at > at ? this.hisLeft.at : last.at + (this.hisPeriod || 1.2); const d = t - mine; if (Math.abs(d) < .4) this.push = clamp(d * G / 2 * .5, -st.nudge, st.nudge);
+    }
+  }
+  packet() { const i = this.g.info; return { s: this.g.state(3), l: i.phase === 'air' ? Math.round(i.left * 1000) / 1000 : 0, v: Math.round((i.vy || 0) * 100) / 100, c: this.call(), d: Math.round((this.late || 0) * 1000) / 1000 }; }
+  // the name of the trick while it grows
+  call() {
+    const i = this.g.info, f = this.J.f; if (i.phase !== 'air' || !f) return ''; const n = Math.floor(Math.abs(i.som) + .38), h = Math.round(Math.abs(i.twist) * 2 - .1), tw = h ? ['', 'half', 'full', '1½', 'double', '2½', 'triple'][Math.min(6, h)] : '', back = i.som * f.face > 0; let s = '';
+    if (!n) s = h ? tw + ' twist' : i.hip > 1.2 && i.flight > .15 ? (i.knee > 1.1 ? 'Tuck' : i.shape === 'pike' ? 'Pike' : '') : '';
+    else { s = [back ? 'Back' : h === 1 ? 'Barani' : h === 3 ? 'Rudy' : h === 5 ? 'Randy' : 'Front', 'Double', 'Triple', 'Quad'][Math.min(4, n) - 1]; if (n > 1) s += h ? '... ' + (f.split[0] < 1 && f.split.length ? (h === 1 ? 'half-in' : 'full-in') : (h === 1 ? (back ? 'half-out' : 'Barani out') : tw + ' out')) : (Math.abs(i.som) < n - .05 ? '...' : back ? ' back' : ' front'); else if (h && s === 'Back' || s === 'Front' && h) s += ' ' + tw; else if (!h && Math.abs(i.som) > .8) s += ' somersault'; }
+    return s;
+  }
+  // when to open: seconds until the open body will just arrive on its feet (below 0: now, or late); null when nothing turns
+  open() {
+    const i = this.g.info, H = Math.abs(i.L[2]), sp = Math.abs(i.spin); if (i.phase !== 'air' || H < 10 || i.left < .08) return null; const slow = H / 8.2, t = Math.abs(i.som) * 2 * PI, T = i.left, back = i.som * (this.J.f?.face || 1) > 0, sw = Math.max(0, sp - slow) * .085; let n = Math.max(1, Math.ceil((t + sw + slow * T - .7) / (2 * PI))); const end = 2 * PI * n - (back ? .38 : .14), x = (end - t - sw - slow * (T + .01)) / Math.max(1.5, sp - slow);
+    return { x, n, bent: i.hip > 1.15 || i.shape === 'tuck' || i.shape === 'pike', T };
+  }
+}
+
+// ------------------------------------------------------------ the session: rules on the host, messages, pause and return
+// save(state) is called on both PCs. fx: [name, data, sure] for the view, taken with take().
+export class Session {
+  constructor({ net, now, mode = 'normal', lesson = false, resume = null, save = () => {} }) {
+    this.net = net; this.now = now; this.host = net.isHost; this.me = net.me; this.save = save; this.clock = new Clock(); this.track = new Track(); this.fx = []; this.late = []; this.away = false; this.wait = 1.2; this.s = null; this.n = 0; this.t = now(); this.dirty = true; this.pend = []; this.saveT = 0; this.pingT = 0; this.sentT = 0; this.sid = 0; this.stateT = 0; this.askT = 0;
+    if (this.host) { this.s = resume && resume.v === 1 ? R.revive(resume) : R.newRun({ mode, lesson }); if (resume) this.s.mode = mode; } this.floor = new Floor(this.me, { assist: R.TUNE[mode].assist }); if (this.host) this.fit();
+    net.on('g', (p) => { const t = now(); this.clock.guess(p.t, t); if (p.id !== this.sid) return; const at = this.clock.mine(p.t); this.track.push({ s: p.s, c: p.c }, at, t); this.floor.ahead(at / 1000, p.l, p.v); this.floor.hisLate = p.d; });
+    net.on('pi', (t) => net.fast('po', [t, now()])); net.on('po', ([a, b]) => this.clock.pong(a, b, now()));
+    net.on('ev', (e) => this.heard(e)); net.on('act', (a) => { if (this.host) this.doAct(1 - this.me, a); });
+    net.on('s', (m) => { if (this.host) return; const first = !this.s; this.s = m.s; this.stateT = now(); this.wait = Math.max(this.wait, m.w); this.away = false; this.fit(); if (first) this.fx.push(['joined', {}]); }); net.on('e', (l) => { for (const [k, d] of l) this.show(k, d); });
+    net.on('hello', () => { net.seqIn = {}; if (!this.host) return; this.back(); this.dirty = true; this.flush(); });
+    net.on('@close', () => { this.away = true; this.keep(); }); net.on('@open', () => { this.clock.reset(); this.track.reset(); this.pingT = 0; this.n = 0; if (!this.host) { net.send('hello', 1); this.back(); } });
+    if (!this.host) net.send('hello', 1);
+  }
+  back() { this.clock.reset(); this.track.reset(); if (this.away) { this.away = false; this.wait = 2.6; this.floor.st && this.floor.again(); this.fx.push(['back', {}]); } }
+  get paused() { return this.away || !this.net.connected || !this.s; }
+  fit() { const st = R.stage(this.s), sk = R.skills(this.s); if (st.id !== this.sid) { this.sid = st.id; this.track.reset(); this.floor.stage(st, sk); this.fx.push(['stage', st]); } else this.floor.st = st; const tu = R.TUNE[this.s.mode]; this.floor.assist = tu.assist; this.floor.help = this.s.ph === 'lesson' ? Math.max(.34, tu.early) : tu.early; this.floor.lead = this.s.ph === 'lesson' ? .24 : tu.lead; this.floor.level(sk); }
+  act(a) { if (this.host) this.doAct(this.me, a); else this.net.send('act', a); }
+  doAct(who, a) { const o = []; R.act(this.s, who, a, o); this.tell(o, true); }
+  tell(o, dirty) { for (const x of o) if (x[0] === 'go') x[1].at = this.now() / 1000 + .5; if (o.length) { this.net.send('e', o); for (const [k, d] of o) this.show(k, d); } if (o.length || dirty) this.dirty = true; }
+  // what belongs to his body waits until his picture gets there
+  show(k, d) { if (k === 'go') { const at = this.host ? d.at : this.clock.mine(d.at * 1000) / 1000; return void this.late.push([at * 1000, k, d]); } const his = d.who === 1 - this.me && ['db', 'pop', 'new', 'tick', 'pass'].includes(k); this.late.push([this.now() + (his ? this.track.late * .6 : 0), k, d]); }
+  heard(e) {
+    if (this.host) this.rule(1 - this.me, { ...e, at: e.at === undefined ? 0 : this.clock.mine(e.at * 1000) / 1000 });
+    const at = e.at === undefined ? this.now() / 1000 : this.clock.mine(e.at * 1000) / 1000; if (e.k === 'touch') { this.floor.heard(at, e.v); this.floor.hisFlight = e.flight; } this.late.push([Math.max(this.now(), at * 1000 + this.track.late), 'his', e]);
+  }
+  rule(who, e) { const o = []; if (!this.paused && this.wait <= 0) R.feel(this.s, who, e, o); const b = o.length > 0; this.tell(o, b); if (b) this.fit(); }
+  // call often; runs every 1/60 s that has passed. lock: this screen draws at 60, so one step for each picture
+  run(lock, before) {
+    const t = this.now(); let dt = Math.min(250, t - this.t); if (dt < 0) dt = 0; if (lock && dt > 11 && dt < 23) { before?.(); this.t = t; this.tick(t); return 1; } let n = 0; while (this.t + 1000 / 60 <= t) { before?.(); this.t = Math.max(this.t + 1000 / 60, t - 250); this.tick(this.t); n++; } return n;
+  }
+  tick(t) {
+    const dt = 1 / 60; for (let i = 0; i < this.late.length; i++) if (this.late[i][0] <= t) { const [, k, d] = this.late.splice(i--, 1)[0]; if (k === 'go') this.floor.again(); this.fx.push([k, d]); }
+    if (!this.host && this.net.connected && t - this.askT > 700 && t - this.stateT > 2600) { this.askT = t; this.net.send('hello', 1); }
+    if (this.net.connected && t - this.pingT > (this.clock.l.length < 8 ? 120 : 900)) { this.pingT = t; this.net.fast('pi', t); }
+    if (this.paused) return; const F = this.floor, h = this.track.get(t, dt); if (h) h.late = this.track.late; F.step(t, h); this.n++;
+    if (this.n % 2 === 0) this.net.fast('g', { t: Math.round(t * 10) / 10, id: this.sid, ...F.packet() });
+    if (this.wait > 0) { this.wait -= dt; F.out.length = 0; if (this.host) this.flush(); return; }
+    for (const e of F.out.splice(0)) { this.fx.push(['mine', e]); if (!['push', 'up', 'spring', 'shown', 'leave'].includes(e.k)) { if (F.demo && e.k !== 'touch') continue; const m = F.demo ? { ...e, flight: 0, bad: 1 } : e; this.net.send('ev', m); if (this.host) this.rule(this.me, m); } }
+    const s = this.s; if (this.host) { const o = [], ph = s.ph; R.step(s, dt, o); this.tell(o, ph !== s.ph); this.fit(); this.flush(); } else { s.pt += dt; if (s.ph === 'play' && s.run) { s.run.t -= dt; s.run.spent += dt; } if (s.cc) s.cc.t -= dt; }
+    if (t - this.saveT > 2000) { this.saveT = t; this.keep(); }
+  }
+  flush() { const t = this.now(); if (!this.dirty && t - this.sentT < 1000 || !this.net.connected) return; this.dirty = false; this.sentT = t; this.net.send('s', { w: Math.max(0, this.wait), s: this.s }); this.fit(); }
+  keep() { if (this.s) this.save(this.s); }
+  take() { return this.fx.splice(0); }
+}
+// a bot at the keys: tests and "somebody has to jump". put(keys, taps) gets what a hand would do.
+export class Hands {
+  constructor(se, level, rnd = Math.random, put = null) { this.se = se; this.level = level; this.r = rnd; this.fake = { info: null, input: { push: false, lean: 0, twist: 0 }, mass: 60 }; this.p = null; this.g = null; this.want = ''; this.put = put || ((k, taps) => { Object.assign(se.floor.keys, k); se.floor.taps += taps; }); }
+  hear(k, d, t) { if (k === 'beat') { this.near = Math.abs(d.dt) < .3; this.beatT = t; } if (k === 'ccused') this.pick = undefined; }
+  step(t) {
+    const F = this.se.floor; if (!F.g) return; if (this.g !== F.g) { this.g = F.g; this.fake.info = F.g.info; this.fake.world = F.g.world; this.p = new Pilot(this.fake, this.level, this.r); this.want = ''; }
+    const u = this.fake.input, was = u.twist, p = this.p, w = this.order || this.wish(), i = F.g.info; if (w !== this.want || w && !p.move && p.stage !== 'go') { this.want = w; if (w && w !== 'STOP') { if (p.stage !== 'go') p.want(w); } else { p.move = null; if (p.stage !== 'go') p.stage = 'idle'; } }
+    p.step(); if (w === 'STOP' && i.phase !== 'down') { u.push = i.next < .8 && !this.high; u.tuck = !!this.high && i.phase === 'bed'; if (i.next > .8) this.high = 1; if (i.next < .45) this.high = 0; }
+    const s = this.se.s; if (s?.ph === 'play' && R.task(s).kind === 'sync' && t - (this.beatT || 0) > 2600) { this.near = false; if (this.se.me && !w && i.next > .7) u.push = false; }
+    this.put({ push: !!u.push, tuck: !!u.tuck, pike: !!u.pike, straight: !!u.straight, left: u.lean < 0, right: u.lean > 0 }, u.twist - was);
+  }
+  wish() {
+    const s = this.se.s, me = this.se.me, F = this.se.floor; if (!s) return ''; if (s.ph === 'lesson') { const l = R.LESSON[s.les.i]; return s.les.ok[me] ? '' : l.id === 'stop' ? 'STOP' : l.want ? R.WANT[l.want].move : l.id === 'land' ? 'Half twist jump' : ''; }
+    if (s.ph === 'play') { const T = R.task(s); if (T.kind === 'sync') { const m = R.WANT[T.want].move, on = this.p.stage === 'go' || this.p.stage === 'load'; return this.near && (on || Math.min(F.g.info.next, F.hisFlight || 0) > MOVES[m].fly - .02) ? m : ''; } return T.kind === 'relay' && s.run.turn === me ? R.WANT[T.list[s.run.i]].move : ''; }
+    if (s.ph === 'copy') { const c = s.cc; if (c.step === 'lead' && c.lead === me) return this.pick ??= ['Half twist jump', 'Back somersault (tuck)', 'Seat drop', 'Front somersault (tuck)', 'Pike jump', 'Full twist jump', 'Double back (tuck)', 'Back somersault (pike)', 'Double front (tuck)', 'Tuck jump'].find((m) => !(this.tried ??= new Set()).has(m) && this.tried.add(m)) || 'Back somersault (tuck)'; this.pick = undefined; if (c.step === 'copy' && c.lead !== me) return Object.keys(MOVES).find((m) => m.toLowerCase().startsWith(c.want.name.toLowerCase())) || 'Tuck jump'; }
+    return '';
+  }
+}
+export { nameOf, Pilot };

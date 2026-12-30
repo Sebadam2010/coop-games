@@ -11,12 +11,17 @@
 // hold sheet points down; what the sheet needs to be held is the force on the body. Losses are waves and friction.
 //
 // Not honest, on purpose (all of it bounded, all of it in one place each; search "ASSIST"):
-//   1 stance moment    pressure moves under the soles (never outside them); it acts on the hips directly, not through ankles
-//   2 tilt help        part of the twist tilt is given as a turn of the whole body with H untouched
+//   1 stance moment    pressure moves under the soles (1.5 cm outside them allowed, 8 cm with full assist); it acts on the hips directly, not through ankles
+//   2 tilt help        most of the twist tilt is given as a turn of the whole body with H untouched (arms alone: about half the twist)
 //   3 cat turn         a half twist without somersault is a slow turn with H untouched
-//   4 trim             a few per cent of H near the landing, times `assist`
-//   5 centring         a sideways bed force of a few per cent of the load, times `assist`
+//   4 trim             a few per cent of spin near the landing by opening or closing the shape, times `assist`
+//   4b self-righting   without a somersault: a slow turn towards upright in the air, H untouched, times `assist`
+//   4c clean take-off  nothing asked: up to 5 units of unwanted H are taken out as he leaves, times `assist`
+//   4d kick-out        from back and front the moment aims at a turn that brings him to his feet, times `assist`
+//   5 centring         a sideways bed force: 3.5 % of the load, 5.5 % with full assist, twice that while he loads a somersault
 //   6 getting up       a scripted 0.7 s move, not physics
+//   7 loose grip       while he loads a somersault the sheet's sideways grip drops by 70-90 %, or he would fly metres sideways
+//   8 seat landing     pike held to the bed: the body is turned into the sit (up to 2.6 rad/s), H untouched
 
 export const G = 9.81, DT = 1 / 240;
 export const BED = { w: 4.3, d: 2.15, y: 1.15, pad: 0.38, nx: 35, nz: 18 };
@@ -93,6 +98,7 @@ const VMAX = [11, 14, 14, 6, 6, 13, 10, 12, 6, 5, 5, 6, 5], AMAX = [220, 300, 30
 const P_ = o => POSE.map(k => o[k] || 0);
 // legs on the bed: bend at touch, bend kept without a push, fastest stretch (rad/s)
 export const LEGS_ = { flex: .72, rest: .68, ext: 9, am: 260, held: .36 };
+export const STEER = { k: .08, v: .12, m: .09 };
 export const POSES = {
   loose: P_({ hip: .22, knee: .30, ank: .7, waist: .08, sh: .55, ab: .45, el: .5, legs: .05 }),
   straight: P_({ hip: -.04, knee: 0, ank: 1.0, waist: -.06, sh: .05, ab: .10, el: .05 }),
@@ -202,9 +208,10 @@ class Bed {
       }
       // links along z; then the speeds
       for (let i = 1; i <= nx; i++) {
-        const p0 = i * W, end = p0 + nz; let yp = y[p0 + 1], vp = v[p0 + 1], left = edge * (T0 * yp + cd * vp);
-        for (let p = p0 + 1; p < end; p++) { const yo = y[p + 1], vo = v[p + 1], dy = yo - yp, t = (T1 - dTs / (dy * dy * iz + s0)) * dy + cd * (vo - vp); v[p] = vp * keep + (f[p] + t - left) * dm; left = t; yp = yo; vp = vo; }
-        v[end] = vp * keep + (f[end] - edge * (T0 * yp + cd * vp) - left) * dm;
+        const p0 = i * W, end = p0 + nz; let yp = y[p0 + 1], vp = v[p0 + 1], left = edge * ((T1 - dTs / (yp * yp * iz + s0)) * yp + cd * vp);
+        for (let p = p0 + 1; p < end; p++) { const yo = y[p + 1], vo = v[p + 1], dy = yo - yp, t = (T1 - dTs / (dy * dy * iz + s0)) * dy + cd * (vo - vp); v[p] = vp * keep + (f[p] + t - left - (yp < -.92 ? 5000 * (yp + .92) : 0)) * dm;     // (a stiffer bed near the ground)
+          left = t; yp = yo; vp = vo; }
+        v[end] = vp * keep + (f[end] - edge * ((T1 - dTs / (yp * yp * iz + s0)) * yp + cd * vp) - left) * dm;
       }
       if (n) {
         const r = (s + 1) / SUB, im = 1 / m;
@@ -362,7 +369,7 @@ export class Gymnast {
       else if (key === 'pike') { xt[HIP] += .12 * w; xt[WAIST] += .1 * w; if (w < 0) xt[SH] -= .7 * w; }
       else { if (w < 0) { xt[SH] -= .4 * w; xt[AB] -= 1.1 * w; } else { xt[AB] *= 1 - .8 * w; xt[SH] *= 1 - .6 * w; } }
       const up = uy > .55, twisting = abs(this.want * PI + this.psi0 - this.psi) > .35;
-      this.calm = this.lastFlight < .45 && !I.push && !I.lean;                                   // nearly at rest: come to a stand, no pumping with the legs
+      this.calm = this.zest < .45 && !I.push && !I.lean;                                   // nearly at rest: come to a stand, no pumping with the legs
       if (this.calm && key === 'loose' && up) { xt.set(POSES.reach); xt[KNEE] = .5; xt[HIP] = .28; this.aim(.6); xt[ANK] = -.2; }
       else if (key === 'loose' && this.P[1] < 0 && T < .34) this.prepare(T, uy);
       if (key === 'pike' && this.P[1] < 0 && T < .30 && up && abs(this.H[2]) < 14) { xt.set(POSES.seat); this.sit = 1; const e = Math.atan2(-R[1], R[4]) - .22 * (R[8] >= 0 ? 1 : -1); this.turnBody(0, 0, 1, clamp(-e * 9, -2.6, 2.6) * dt); } else this.sit = 0;                // pike held to the bed: sit
@@ -382,12 +389,15 @@ export class Gymnast {
     }
     this.muscles(soft, stiffLeg);
   }
-  timeLeft(foot = .93) { const h = this.c[1] - (BED.y + foot), v = this.P[1] / this.mass; return h <= 0 && v < 0 ? 0 : (v + sqrt(max(0, v * v + 2 * G * h))) / G; }
+  // how high he bounces, told as the flight the same speed would give on Earth
+  get zest() { return this.lastFlight * this.world.gravity / G; }
+  timeLeft(foot = .93) { const g = this.world.gravity, h = this.c[1] - (BED.y + foot), v = this.P[1] / this.mass; return h <= 0 && v < 0 ? 0 : (v + sqrt(max(0, v * v + 2 * g * h))) / g; }
   // hips so that the legs reach under the centre of mass; k: how far he can correct
   aim(k, lead = 0) {
     const { R, p, xt, P } = this, bx = R[1], by = R[4], bz = R[7], pitch = Math.atan2(R[3], by);
     const fx = R[0], fz = R[6], n = 1 / (sqrt(fx * fx + fz * fz) + 1e-6);                       // his forward, flat
-    const dx = -(p[0] * fx + p[2] * fz) * n, v = (P[0] * fx + P[2] * fz) * n / this.mass, dz = -(p[0] * R[2] + p[2] * R[8]);
+    const h = this.home, ox = clamp((this.c[0] - h.x) * STEER.k + P[0] / this.mass * STEER.v, -STEER.m, STEER.m), oz = clamp((this.c[2] - h.z) * STEER.k + P[2] / this.mass * STEER.v, -STEER.m, STEER.m);   // steering home: feet a little further out than he is
+    const dx = -(p[0] * fx + p[2] * fz) * n + (ox * fx + oz * fz) * n, v = (P[0] * fx + P[2] * fz) * n / this.mass, dz = -(p[0] * R[2] + p[2] * R[8]);
     const leg = clamp(Math.atan2(dx - .055 + v * lead, .84), -.6, .6);
     if (by > .3) { xt[HIP] = clamp(leg - pitch + xt[KNEE] * .48, xt[HIP] - k, xt[HIP] + k); xt[HSIDE] = clamp(-Math.atan2(dz + lead * (P[0] * R[2] + P[2] * R[8]) / this.mass, .84) - Math.asin(clamp(-R[5], -1, 1)), -.6 * k, .6 * k); }
   }
@@ -422,7 +432,7 @@ export class Gymnast {
       // arms: raising the left turns the body the other way about its front axis (0.11 rad per arm)
       if (twisting || abs(d) > .02) this.armT = clamp((this.armT || 0) - d * cp * 26 * dt * 6, -1, 1); else this.armT *= 1 - 3 * dt;
       // ASSIST 2: what the arms do not reach in time
-      const h = clamp(d * 9, -2.4, 2.4) * dt * (twisting || abs(tilt) > .01 ? 1 : 0); this.turnBody(cos(this.phiN), sin(this.phiN), 0, h); this.tiltHelp += abs(h);
+      const h = this.noHelp ? 0 : clamp(d * 9, -2.4, 2.4) * dt * (twisting || abs(tilt) > .01 ? 1 : 0); this.turnBody(cos(this.phiN), sin(this.phiN), 0, h); this.tiltHelp += abs(h);
     } else {
       this.armT = clamp(e * 1.2, -.6, .6);
       // ASSIST 3: a cat turn; real ones exist (hips circle), ours is given
@@ -442,7 +452,7 @@ export class Gymnast {
     const lean = I.lean;
     // charge: how long left or right was held on this bounce
     if (lean) this.charge = clamp(this.charge - lean * dt / .26, -1, 1);
-    const cap = (10 + 27 * clamp(this.lastFlight, .5, 2.1)) * clamp(this.lastFlight / .6, .05, 1) * sk.spin, HT = this.charge * cap;
+    const cap = (10 + 27 * clamp(this.zest, .5, 2.1)) * clamp(this.zest / .6, .05, 1) * sqrt(this.world.gravity / G) * sk.spin, HT = this.charge * cap;
     if (part === FEET || part === KNEES) {
       xt.set(POSES.stand); xt[KNEE] = LEGS_.flex; xt[ANK] = .05; xt[SH] = .9; xt[AB] = .45; xt[EL] = .5;
       if (I.push && !this.pushed && (!this.held || this.tBed > .03)) {                       // held since the air: starts a little after the touch, early and weak
@@ -491,10 +501,10 @@ export class Gymnast {
     else { const sgn = part === BACK ? 1 : -1, a = wrap(Math.atan2(-bx, by) - sgn * face * PI / 2); ez = a; ex = bz; k1 = 25; k2 = 10; }
     // back, front and seat: some turn back towards the feet comes by itself (kick-out), if nothing is asked
     if (this.assist && (part === BACK || part === FRONT)) goal += (this.vup > 0 ? max(0, 1 - 2.5 * abs(this.charge)) : 0) * clamp((-Math.atan2(-bx, by) * 8.3) / (clamp(-this.vTouch * .19, .5, 1.8) + .1), -22, 22) * this.assist;
-    const Ix = I[0], Iz = I[5]; let wz; const roll = clamp(-Ix * ex * (this.vup < 0 ? 5.5 : 1 / (clamp(this.lastFlight, .4, 2) + .12)), -20, 20), wx = (this.vup < 0 ? 30 : 60) * (roll - H[0]);
+    const Ix = I[0], Iz = I[5]; let wz; const roll = clamp(-Ix * ex * (this.vup < 0 ? 5.5 : 1 / (clamp(this.lastFlight, .4, 6) + .12)), -20, 20), wx = (this.vup < 0 ? 30 : 60) * (roll - H[0]);
     let ramp = 0;
     if (upright && this.charge) { ramp = clamp((this.vup / max(1.5, -this.vTouch) + .45) / 1.0, 0, 1); ramp *= ramp * (3 - 2 * ramp); const up = clamp(-Iz * (ez + this.charge * .10) * 5, -20, 20); goal = HT * ramp + up * (1 - ramp); k2 = 45; }     // the spin goes in while the bed throws, not while he sinks: less lean, less travel
-    if (upright && !this.charge) { const s = this.vup < 0 ? 5.5 : 1 / (clamp(this.lastFlight, .4, 2) + .12); goal = clamp(-Iz * ez * s, -30, 30); k2 = this.vup < 0 ? 30 : 70; }
+    if (upright && !this.charge) { const s = this.vup < 0 ? 5.5 : 1 / (clamp(this.lastFlight, .4, 6) + .12); goal = clamp(-Iz * ez * s, -30, 30); k2 = this.vup < 0 ? 30 : 70; }
     wz = upright ? k2 * (goal - H[2]) : this.charge || !upright ? k2 * 1.3 * (goal - H[2]) - (goal ? 0 : Iz * k1 * ez) : -Iz * k1 * ez - k2 * H[2];
     const Mz = clamp(wz - tz, N * (x0 - cx), N * (x1 - cx)), Mx = clamp(wx - tx, -N * (z1 - cz), -N * (z0 - cz));
     // face along the bed again, or twist off the bed when a half twist is asked and there is no somersault to take it from
@@ -503,7 +513,7 @@ export class Gymnast {
     const My = clamp((hy - H[1]) * 22 - ty, -.085 * N, .085 * N);
     W[0] = Mx; W[1] = My; W[2] = Mz; if (this.dbg) this.dbg({ tz, wz, Mz, lo: N * (x0 - cx), hi: N * (x1 - cx), goal, ez, x0, x1, cx });
     // ASSIST 5
-    const b = this.home, f = (.035 + .02 * this.assist) * N; W[3] = clamp((clamp(b.x - c[0], -.6, .6) * .9 - this.P[0] / this.mass) * 700, -f, f); W[5] = clamp((clamp(b.z - c[2], -.5, .5) * 1.2 - this.P[2] / this.mass) * 700, -f, f);
+    const b = this.home, f = (.035 + .02 * this.assist) * (this.charge ? 1 + this.assist : 1) * N; W[3] = clamp((clamp(b.x - c[0], -.6, .6) * .9 - this.P[0] / this.mass) * 700, -f, f); W[5] = clamp((clamp(b.z - c[2], -.5, .5) * 1.2 - this.P[2] / this.mass) * 700, -f, f);
   }
 
   // pose numbers -> spring targets for each joint
@@ -581,7 +591,7 @@ export class Gymnast {
     if (sat) { chol(); solve(rhs, 0, nqd, 0); }
     // outside forces on P and H
     this.P0 || (this.P0 = new Float64Array(3)); this.P0.set(this.P); (this.H0 || (this.H0 = new Float64Array(3))).set(this.H);
-    this.P[0] += dt * gx; this.P[1] += dt * (gy - M * G); this.P[2] += dt * gz; this.H[0] += dt * tx; this.H[1] += dt * ty; this.H[2] += dt * tz;
+    this.P[0] += dt * gx; this.P[1] += dt * (gy - M * this.world.gravity); this.P[2] += dt * gz; this.H[0] += dt * tx; this.H[1] += dt * ty; this.H[2] += dt * tz;
     qd.set(nqd);
   }
   // rows: one direction at one contact point. kind 0 sheet friction, 1 hard normal, 2 hard friction (of row-1 or -2)
@@ -596,10 +606,12 @@ export class Gymnast {
   }
   contacts(dt) {
     const { pw, fn, tie, side, hard, P, H, qd } = this, W = this.world; this.nr = 0; this.hit = -1; let hv = 0;
+    // ASSIST 7: while he throws himself into a somersault his feet swing forward under him. A real sheet goes along; this one only gives up and down, so its grip lets go for him
+    const give = this.charge ? 1 - (.7 + .2 * this.assist) * clamp((this.vup + 1) / 2, 0, 1) : 1;
     for (let i = 0; i < NP; i++) {
       const k = i * 3, x = pw[k], y = pw[k + 1] - PR[i], z = pw[k + 2]; hard[i] = 0;
       if (fn[i] > 0) {                                                      // on the sheet: friction with sideways give
-        const g = min(1, fn[i] / 900), mu = SHEET.mu, K = SHEET.klat * g, D = SHEET.dlat * g, a = K * dt + D;    // a lightly pressed sheet gives way
+        const g = min(1, fn[i] / 900) * give, mu = SHEET.mu, K = SHEET.klat * g, D = SHEET.dlat * g, a = K * dt + D;    // a lightly pressed sheet gives way
         this.kg || (this.kg = new Float64Array(NP)); this.kg[i] = K; const s = 1 / (dt * a), cap = mu * fn[i] * dt;
         this.row(i, 1, 0, 0, 0, K * tie[i * 2] / a, s, cap); this.row(i, 0, 0, 1, 0, K * tie[i * 2 + 1] / a, s, cap); continue;
       }
@@ -697,7 +709,7 @@ export class Gymnast {
     if (this.phase === 'down') { this.downT += dt; if (this.rise <= 0 && (this.downT > 1.45 || this.downT > .6 && (this.input.reset || this.input.push && !this.wasPush))) this.startRise(); this.wasPush = this.input.push; return; }
     if (this.input.reset && !this.wasReset && this.rise <= 0) { this.wasReset = true; W.say(this, 'reset', {}); this.startRise(); return; } this.wasReset = this.input.reset;
     // lying or sitting on a bed that has gone quiet: up again
-    const lies = this.part !== 'feet' && this.lastFlight < .4 && (this.phase === 'bed' || this.tAir < .4); this.lowT = lies ? (this.lowT || 0) + dt : 0;
+    const lies = this.part !== 'feet' && this.zest < .4 && (this.phase === 'bed' || this.tAir < .4); this.lowT = lies ? (this.lowT || 0) + dt : 0;
     if (this.lowT > .9 || lies && this.lowT > .25 && this.input.push && !this.held) { this.lowT = 0; this.phase = 'down'; this.downT = 1; this.limp = 0; this.startRise(); return; }
     if (this.phase === 'air') {
       this.tAir += dt; this.topY = max(this.topY, this.c[1]);
@@ -740,9 +752,9 @@ export class Gymnast {
   }
   leave(v) {
     if (!this.charge && this.part === 'feet' && !this.want) {              // ASSIST 4c: unwanted spin at take-off, at most 5 units, is taken out
-      const e = clamp(-this.I[5] * this.axis() / (2 * max(v, 1) / G + .12), -6, 6) - this.H[2]; this.H[2] += clamp(e, -5, 5) * .85 * this.assist; for (const i of [0, 1]) this.H[i] -= clamp(this.H[i], -3, 3) * .85 * this.assist;
+      const e = clamp(-this.I[5] * this.axis() / (2 * max(v, 1) / this.world.gravity + .12), -6, 6) - this.H[2]; this.H[2] += clamp(e, -5, 5) * .85 * this.assist; for (const i of [0, 1]) this.H[i] -= clamp(this.H[i], -3, 3) * .85 * this.assist;
     }
-    this.phase = 'air'; this.tAir = this.tOff; this.vOff = v; this.lastFlight = 2 * max(v, .3) / G; this.som0 = this.phi; this.topY = this.c[1]; this.tiltHelp = 0; this.armT = 0; this.bow = 0;
+    this.phase = 'air'; this.tAir = this.tOff; this.vOff = v; this.lastFlight = 2 * max(v, .3) / this.world.gravity; this.som0 = this.phi; this.topY = this.c[1]; this.tiltHelp = 0; this.armT = 0; this.bow = 0;
     this.world.say(this, 'leave', { part: this.part, v, H: this.H[2], phi: this.phi, psi: this.psi, face: this.R[8] >= 0 ? 1 : -1, depth: this.depth, pushed: this.pushed, x: this.c[0] - this.home.x, z: this.c[2] - this.home.z, contact: this.tBed }); this.charge = 0;
   }
   crash(where, speed) { this.phase = 'down'; this.downT = 0; this.limp = 1; this.world.say(this, 'crash', { part: this.part, where, speed }); this.want = 0; }
@@ -794,7 +806,9 @@ export class Gymnast {
   feed(a, age = 0) { this.puppet = true; const g = this.ghost || (this.ghost = new Gymnast(this.world, { bed: this.bed, mass: this.mass })); if (!g.load(a)) return; if (!this.fed) { this.load(a); this.fed = true; } g.away = age; for (let t = 0; t < min(age, .2); t += DT) g.coast(DT); }
   coast(dt) {
     const air = this.phase === 'air'; this.P0 || (this.P0 = new Float64Array(3)); this.H0 || (this.H0 = new Float64Array(3)); this.P0.set(this.P); this.H0.set(this.H);
-    if (air) this.P[1] -= this.mass * G * dt; else { const k = 1 - 3 * dt; for (let j = 0; j < ND; j++) this.qd[j] *= k; } this.move(dt);
+    // height: free fall, or the bed as one hardening spring under his lowest point
+    let y = 9; for (let i = 0; i < NP; i++) y = min(y, this.pw[i * 3 + 1] - PR[i]); const d = this.side[0] ? clamp(BED.y - y, 0, 1.05) : 0, k = 1 - (d > 0 ? 6 : air ? 0 : 3) * dt;
+    this.P[1] += dt * (d * (4000 + 3800 * d * d) - this.mass * this.world.gravity); if (!this.side[0] && y < 0) this.P[1] = max(0, this.P[1]); for (let j = 0; j < ND; j++) this.qd[j] *= k; this.move(dt);
   }
   follow(dt) {
     const g = this.ghost; if (!g) return; if (g.away < .35) { g.coast(dt); g.away += dt; } this.p0.set(this.pw); const y = this.pw.slice(), k = 1 - Math.exp(-dt / .03);
@@ -808,7 +822,7 @@ export class Gymnast {
 
   // ------------------------------------------------------------ for drawing, rules and pilots
   energy() {                                                                // kinetic (all segments) + height above the bed
-    this.omega(this.H, this.qd, this.w); const { P, H, F, qd, w } = this, M = this.mass; let e = (P[0] * P[0] + P[1] * P[1] + P[2] * P[2]) / (2 * M) + M * G * (this.c[1] - BED.y); return e + this.inner();
+    this.omega(this.H, this.qd, this.w); const { P, H, F, qd, w } = this, M = this.mass; let e = (P[0] * P[0] + P[1] * P[1] + P[2] * P[2]) / (2 * M) + M * this.world.gravity * (this.c[1] - BED.y); return e + this.inner();
   }
   inner() {
     const { F, S, qd, Ib, w } = this, M = this.mass; let vx = 0, vy = 0, vz = 0, e = 0; const v = this.vb; for (let j = 0, o = 0; j < ND; j++, o += 6) { vx -= F[o + 3] * qd[j]; vy -= F[o + 4] * qd[j]; vz -= F[o + 5] * qd[j]; }
@@ -831,7 +845,7 @@ export class Gymnast {
 
 // ---------------------------------------------------------------- the world
 export class World {
-  constructor({ beds = [{ x: 0, z: 0 }], seed = 1 } = {}) { this.beds = beds.map(b => new Bed(b)); this.gyms = []; this.events = []; this.t = 0; this.n = 0; this.seed = seed; }
+  constructor({ beds = [{ x: 0, z: 0 }], seed = 1, gravity = G } = {}) { this.gravity = gravity; this.beds = beds.map(b => new Bed(b)); this.gyms = []; this.events = []; this.t = 0; this.n = 0; this.seed = seed; }
   add(o = {}) { const g = new Gymnast(this, { id: this.gyms.length, ...o }); this.gyms.push(g); return g; }
   remove(g) { this.gyms = this.gyms.filter(x => x !== g); }
   say(g, k, o) { this.events.push({ t: this.t, k, g: g.id, ...o }); if (this.events.length > 400) this.events.splice(0, 200); }

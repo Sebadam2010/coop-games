@@ -28,11 +28,11 @@ export class Pilot {
   gauss() { let s = -3; for (let i = 0; i < 6; i++) s += this.rnd(); return s * 1.41; }
   want(m) { this.move = typeof m === 'string' ? { name: m, ...MOVES[m] } : m; this.stage = 'climb'; }
   // new errors for every bounce
-  plan() { const { L } = this; this.ePush = this.gauss() * L.push + L.bias; this.eT = this.gauss() * L.t; this.eOpen = this.gauss() * L.t + L.bias * .5; this.eEye = this.gauss() * L.eye; this.eTw = Math.abs(this.gauss() * L.t); }
+  plan() { const { L } = this; this.slow = Math.sqrt(9.81 / this.g.world.gravity); this.ePush = this.gauss() * L.push + L.bias; this.eT = this.gauss() * L.t; this.eOpen = this.gauss() * L.t + L.bias * .5; this.eEye = this.gauss() * L.eye; this.eTw = Math.abs(this.gauss() * L.t); }
   // how long to hold left or right on the bed for this many turns in this flight
   loading(m, T) {
     const turn = 2 * PI * m.som - (m.shape === 'straight' ? .75 : .45), open = clamp(T * .26, .28, .42), start = .16, shape = m.shape || 'tuck', It = I[shape], k = shape === 'straight' ? 1 : 0;
-    const H = turn / (k ? T / I.straight : (start * .75) / I.straight + (T - start - open) / It + open / (I.straight * .93)), cap = 10 + 27 * clamp(this.g.info.next, .5, 2.1);
+    const H = turn / (k ? T / I.straight : (start * .75) / I.straight + (T - start - open) / It + open / (I.straight * .93)), g = this.g.world.gravity, z = this.g.info.next * g / 9.81, cap = (10 + 27 * clamp(z, .5, 2.1)) * clamp(z / .6, .05, 1) * Math.sqrt(g / 9.81);
     return { H, time: clamp(H / cap, 0, 1) * .26 * 1.03 };
   }
   step() {
@@ -42,9 +42,9 @@ export class Pilot {
     if (f.phase === 'bed') {
       this.bed += 1 / 60; const T = f.next;
       // push: beginners hold; others press a little before the bottom
-      if (L.hold) u.push = true; else { const lead = .06; if (f.vy > -9.81 * 0 - 1e9 && this.bottomIn(f) < lead - this.ePush) this.pushed = true; u.push = this.pushed && (f.next < this.flyMax || this.stage === 'load'); }
-      if (m && this.stage === 'climb' && T >= (m.fly || .8) - .04 && this.bed < .03 && Math.abs(f.lean) < .5) this.stage = 'load';
-      if (m && this.stage === 'load' && m.som) { const need = this.loading(m, Math.max(T, m.fly)); u.lean = this.bed < need.time + this.eT + .008 ? m.dir : 0; }
+      if (L.hold) u.push = true; else { const lead = .06; if (this.bottomIn(f) < lead - this.ePush) this.pushed = true; u.push = this.pushed && (f.next < this.flyMax || this.stage === 'load'); }
+      if (m && this.stage === 'climb' && T >= (m.fly || .8) * this.slow - .04 && this.bed < .03 && Math.abs(f.lean) < .5) this.stage = 'load';
+      if (m && this.stage === 'load' && m.som) { const need = this.loading(m, Math.max(T, m.fly * this.slow)); u.lean = this.bed < need.time + this.eT + .008 ? m.dir : 0; }
       return;
     }
     // held keys stay down through the air for beginners (Space); others let go
@@ -60,5 +60,5 @@ export class Pilot {
     // fine control: lean with or against the turn
     if (this.opened || shape === 'straight') { const e = end - (turned + Hz / Math.max(f.I, 6) * T) + this.eEye * .5; if (Math.abs(e) > .12) u.lean = -Math.sign(f.L[2]) * Math.sign(e); if (shape === 'straight' && T > .25) u.straight = true; }
   }
-  bottomIn(f) { return f.vy >= 0 ? 0 : clamp(-f.vy * this.g.mass / Math.max(300, f.load * 1.15 - this.g.mass * 9.81), 0, 1); }
+  bottomIn(f) { return f.vy >= 0 ? 0 : clamp(-f.vy * this.g.mass / Math.max(300, f.load * 1.15 - this.g.mass * this.g.world.gravity), 0, 1); }
 }

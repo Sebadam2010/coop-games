@@ -72,3 +72,12 @@ Nothing was taken away; old calls keep working.
 - **Skills** are factors, 1 = none, and none is needed: `landing` 1..1.6 widens the lean he can save (assist 1: 26 -> 41 degrees); `height` 1..2.1 now really jumps higher (best flight 1.84 -> 2.07 s; before this round it did nothing); `spin` and `twist` as before.
 - Pilot level `first`: a first evening (key timing 90 ms, Space held, never fine-tunes).
 - Proof: `node check.mjs human`, `goals`, `travel`, `moon`, `fuzz`. In pieces: `check.mjs moon 3.4 keys | average | perfect`.
+
+## Modes as plug-ins (30 December): many builders, no shared files
+Every new mode is its own pair of files, `mode-<name>.js` (pure rules, runs in node) and `mode-<name>-view.js` (pictures, sound, screens), plus `mode-<name>-check.mjs`. Nobody but the game's builder edits rules.js, online.js, main.js, index.html, style.css; nobody edits physics.js, tricks.js, look.js or scene.js without asking (say in your report what you need).
+`modes.js` (game's builder) holds the list `MODES` and calls the same hook of every mode; the hooks are exactly those that versus.js has today, with the same arguments. A hook a mode does not need is left out:
+- rules side: `id`, `KINDS` { id: { name, line } }, `on(s)`, `act(s, who, a, out)` true if it was his, `stage(s)`, `step(s, dt, out)` true while it runs, `feel(s, who, e, out)`, `back(floor, s)`, `go(floor, d, t)`, `body(floor, t)`, `heard(floor, e)`, `run(s, dt)`, `leave(floor, e, me)`, `rival(hands, u, was)`, `wish(hands)` (bots), `pages(kind)` picture cards [{ svg, text }].
+- view side: `class View { constructor(ctx) }` with the ctx that versus-view.js gets, `on` { name: (d) => ... } for the out events, `screen(s)`, `card(s)`, `key(code)`, `frame(dt, s)`, `buttons()`; its own CSS is added by the module itself, every class with the mode's prefix; everything it adds to the scene is removed when the mode ends.
+- state: one object `s.<id>`, plain JSON, small; `s.ph` is the mode's own word. A refresh of either page must carry on.
+- a trick counts only if `e.real` (tricks.js); one that is followed by a fall within .75 s does not count.
+- only the host changes the state; what happened to a body is decided on that body's own PC and told as an event; the other one is seen 80 to 250 ms late, so never let a late picture cost anybody anything.

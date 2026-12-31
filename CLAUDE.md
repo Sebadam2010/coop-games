@@ -50,7 +50,7 @@ Details are in each game's PLAN.md. Nobody has played what was added on 31 Decem
 | is-that-you | three nights, then endless nights from the fourth on |
 | beat-back | styles, versus; finished songs become a show and are kept |
 | leave-it | harder trick shots; another round is being made |
-| your-turn-ball | first try: three holes together, one versus mode |
+| your-turn-ball | version 2: nine holes in village, harbour and fair, four levels, new looks and physics, one versus mode |
 | high-bar | first try: five parts of a town together, copy my trick against each other |
 
 Stopped by the owner, still playable, do not build further unless they ask in a chat: lights-out, scrapball, under-the-table, ten-kings (these four have half-finished local changes, leave them), let-him-sleep, dirty-pool, sweep, bigger-fish, itll-fit, spot-your-brother, will-it-hold, act-normal.

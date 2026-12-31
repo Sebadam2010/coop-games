@@ -6,7 +6,7 @@ export class Watch { constructor(plan, mode, { ev, done, rnd = Math.random }) { 
   newWait() { this.wait = 3.6 + this.rnd() * 2.2; }
   jump() {} outside() { return []; }
   // which camera the guard has chosen; after a change its picture needs a moment
-  setCam(c) { if (c === this.cam) return; this.cam = c; this.camT = SWITCH; }
+  setCam(c, free) { if (c === this.cam) return; this.cam = c; this.camT = free ? 0 : SWITCH; } // free: put right after a refresh
   get seen() { return this.fail <= 0 && this.camT <= 0 && this.cam === this.p; }
   snap() { return { d: [], s: [], rev: [], gap: +this.gap.toFixed(3), back: 0, turn: this.turned ? 1 : 0, dark: this.dark > 0 ? 1 : 0, w: { p: this.p, near: +Math.min(1, this.near / this.limit).toFixed(3), fail: this.fail > 0 ? 1 : 0, sw: this.camT > 0 ? 1 : 0, cam: this.cam, pull: this.pulling ? 1 : 0, j: this.jumps, end: this.ph === 'got' ? 1 : 0 } }; }
   step(dt0, inp) { for (let left = dt0 * this.speed; left > 1e-6 && !this.over; left -= .02) this.one(Math.min(left, .02), inp); }

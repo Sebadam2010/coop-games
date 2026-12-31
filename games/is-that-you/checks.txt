@@ -3,6 +3,7 @@ sim.mjs
 sim-stop.mjs
 sim-watch.mjs
 sim-check.mjs
+sim-haunt.mjs
 test.mjs sound
 test.mjs play 150
 test.mjs late 150
@@ -11,4 +12,5 @@ test.mjs refresh 150
 test.mjs watch 150
 test.mjs night3 150
 test.mjs night4 150
+test.mjs view 60
 test.mjs swap 100

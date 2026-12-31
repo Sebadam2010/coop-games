@@ -1,5 +1,5 @@
 // A stand-in player for the jobs with levels. He knows throws that lab.mjs and lab2.mjs found by practice on the real physics (practice.js), and then he is late, uneven and shaky as his skill (0..1) says.
-import { lay, comes, clamp, lerp } from './rules2.js'; import { Sheet } from './sheet.js'; import { Bot } from './bot2.js'; import { PRACTICE, WALLS } from './practice.js';
+import { lay, comes, clamp, lerp, ITEMS } from './rules2.js'; import { Sheet } from './sheet.js'; import { Bot } from './bot2.js'; import { PRACTICE, WALLS, SHOTS } from './practice.js';
 const W = 3.5, UP = .09;
 // Moving In: which practised throw now? The one that leaves the best chances for the rest of the things too
 const pose = (key, q, f) => ({ key, f, tilt: q[1], L: q[2], up: q[3], run: q[4], W: q[5], c: q[6], mx: q[7], wait: q[8] });
@@ -11,7 +11,7 @@ export class Bot3 extends Bot {
     if (s.ph !== 'play' || s.job === 'yard') return super.think(s, sh, dt); const me = this.me, m = sh.hands[me], L = lay(s), B = this.b3; if (this.x === null) { this.x = m.x; this.y = m.y; } if (B.try !== s.try) Object.assign(B, { try: s.try, p: null, set: 0, id: 0, flick: 0 }); const dir = me ? 1 : -1; this.t = (this.t || 0) + dt;
     const n = s.o.find((q) => !q.in && !q.gone && !q.down), o = n && sh.things.find((q) => q.id === n.i); let gx = L.mid + dir * W, gy = Math.min(5, L.y1), v = 14 + 10 * this.k;
     if (B.flick) { B.ft += dt; const up = B.up || UP, a = clamp(B.ft / up, 0, 1); this.y = B.y0 + B.L * a; if (B.run && B.rt < up) { this.x = clamp(this.x + B.run * dt, L.x0, L.x1); } B.rt += dt; if (B.ft > up + .25) { B.flick = 0; B.p = null; B.set = 0; } return this; }
-    const held = o && (o.on || (o.air || 0) < .5 && Math.abs(o.vy) < 7 && o.y < 7); if (s.job === 'china') { [gx, gy, v] = this.china(s, sh, L, o, dir, dt); }
+    const held = o && (o.on || (o.air || 0) < .5 && Math.abs(o.vy) < 7 && o.y < 7); if (s.job === 'china') { [gx, gy, v] = this.china(s, sh, L, o, dir, dt); } else if (s.job === 'ship') [gx, gy, v] = this.ship(s, sh, L, o, dt); else if (s.job === 'two') [gx, gy, v] = this.two(s, sh, L, dir, dt);
     else if (o && !held) { if (B.aim && o.vy < 0 && B.aim.id === o.id && o.air > .3) { const p = comes(s, o, B.aim.ty); if (p && Math.abs(p.x - B.aim.x) < 9) { const k = s.job + s.lv + o.m; (B.fix ??= {})[k] = clamp((B.fix[k] || 0) + (B.aim.x - p.x) * .5, -5, 5); } B.aim = null; } /* he learns from every throw */ const p = comes(s, o, 4.2); if (p) { gx = p.x + dir * W; gy = 5; } B.p = null; B.tl = 0; B.set = 0; B.hold = 0; if (o.vy > 0) { B.sy = this.g() * .5; } gx += B.sy || 0; }
     else if (o && held && (B.hold || 0) < .35) { gx = (sh.hands[0].x + sh.hands[1].x) / 2 + dir * W; gy = 5; v = 5; B.hold = Math.hypot(o.vx, o.vy) < 1.2 ? (B.hold || 0) + dt : B.hold || 0; }
     else if (o && held) { v = 4.5;
@@ -20,6 +20,21 @@ export class Bot3 extends Bot {
         B.err = [this.g() * .12, this.g() * .5]; if (!B.p) { this.none = `${s.job}${s.lv} ${o.tag} ${n.sec}`; B.p = { W, tilt: 2, L: 2.5, c: 4, mx: L.mid }; } }
       const p = B.p, lv = p.wait && !B.tl, cx = (x) => clamp(x, L.x0, L.x1); gx = cx(p.mx + dir * p.W); gy = p.c - (lv ? 0 : dir * p.tilt / 2) + B.err[1]; if (B.tl) { B.tl += dt; v = 14; } const calm = Math.hypot(o.vx, o.vy) < .7 && Math.abs(this.x - gx) < .3 && Math.abs(this.y - gy) < .3 && Math.abs(sh.hands[1 - me].x - cx(p.mx - dir * p.W)) < .8; B.set = calm ? B.set + dt : Math.max(0, B.set - dt); if (lv) { if (B.set > .5) B.tl = dt; } else if (p.wait ? B.tl > p.wait - .3 : B.set > .5) { B.tl = 0; B.flick = 1; B.up = p.up; B.run = p.run || 0; B.rt = -.3; B.ft = -Math.abs(this.g()) * .06 - (p.up ? .3 : 0); B.y0 = this.y; B.L = p.L * (1 + B.err[0]); } }
     gx = clamp(gx, L.x0, L.x1); gy = clamp(gy, 1.4, L.y1); const dx = gx - this.x, dy = gy - this.y, d = Math.hypot(dx, dy), k = Math.min(1, (v < 13 ? v : d > 2 ? v : v * .3 + d * 4) * dt / (d || 1)); this.x += dx * k; this.y += dy * k; return this;
+  }
+  // stand like a wall, wait for the ball, hold it for a moment, snap forward
+  ship(s, sh, L, o, dt) {
+    const B = this.b3, me = this.me, j = s.j, gun = o ? B.gun ?? 0 : j.gun ?? 0, sails = L.parts.some((p) => /sail|flag/.test(p.id) && !j.gone.includes(p.id)); if (!o) { B.gun = gun; B.t0 = 0; B.snap = 0; if (B.sh !== j.shot + '_' + j.gone.length) { B.sh = j.shot + '_' + j.gone.length; const l = []; B.bad ??= {}; if (B.did && j.miss > B.was) B.bad[B.did] = (B.bad[B.did] || 0) + 1; for (const p of L.parts) if (!j.gone.includes(p.id)) (SHOTS[s.lv][gun]?.[p.id] || []).forEach((q, i) => { if (!q[9] || !sails) l.push([q[0] * .6 ** (B.bad[gun + p.id + i] || 0), gun + p.id + i, q]); }); l.sort((a, b) => b[0] - a[0]); B.p = l[0]?.[2] || SHOTS[s.lv][gun].gun[0]; B.did = l[0]?.[1]; B.was = j.miss; B.err = [this.g() * .2, this.g() * .2, 1 + this.g() * .08, Math.abs(this.g()) * .025]; } }
+    const [, mx, top, low, lean, hold, fx, fy, up] = B.p, x = mx + (me ? lean : 0) + B.err[0], y = (me ? low : top) + B.err[1]; if (o && o.on && !B.t0) B.t0 = this.t; const t = B.t0 ? this.t - B.t0 - hold - B.err[3] : -1, k = clamp(t / up, 0, 1); if (B.t0 && t > .5) return [x, y, 12]; if (t >= 0) { this.x = clamp(x + fx * k * B.err[2], L.x0, L.x1); this.y = Math.min(L.y1, y + fy * k * B.err[2]); return [this.x, this.y, 0]; } return [x, y, 12];
+  }
+  // catch, let it lie, throw it straight up from where it lies (so every thing keeps its lane), go under the other one. The sheet stays level
+  two(s, sh, L, dir, dt) {
+    const B = this.b3, up = s.o.filter((q) => !q.in && !q.gone && !q.down).map((q) => sh.things.find((p) => p.id === q.i)).filter(Boolean), on = up.find((q) => q.on), w = 3.6, C = 4.4;
+    if (B.fl) { B.ft += dt; const a = clamp(B.ft / .11, 0, 1); this.y = B.y0 + B.L * a; if (B.ft > .3) B.fl = 0; return [this.x, this.y, 0]; }
+    const next = up.filter((q) => !q.on).map((q) => ({ q, p: comes(s, q, C - 1.2) })).filter((q) => q.p).sort((a, b) => a.p.t - b.p.t)[0];
+    if (on) { const mid = clamp(on.x, L.x0 + w, L.x1 - w), hx = (sh.hands[0].x + sh.hands[1].x) / 2, m = ITEMS[on.tag].m; if (B.oid !== on.id) { B.oid = on.id; B.tt = 0; B.dl = .12 + Math.abs(this.g()) * .35; B.v0 = on.vy; } B.tt += dt; if (Math.abs(on.vy) < 1.5) B.lie = (B.lie || 0) + dt;
+      if (B.v0 < -8 && B.tt < .5 ? B.tt > B.dl : B.lie > .6 && Math.abs(on.x - hx) < 1.2 && Math.abs(on.vx) < 1.5 && Math.abs(on.vy) < 1.5 && Math.abs(this.y - C) < .3) { B.fl = 1; B.lie = 0; B.ft = 0; B.y0 = this.y; B.L = Math.min(L.y1 - this.y, (m < 1.6 ? 3 : 5) * (1 + this.g() * .1)); return [this.x, this.y, 0]; } return B.tt < .5 ? [this.x, this.y, 0] : [mid + dir * w, C, 7]; }
+    B.oid = 0;
+    B.lie = 0; if (next) return [clamp(next.p.x, L.x0 + w, L.x1 - w) + dir * w + this.g() * .2, C, 30]; const q = s.j.sill; return [(q ? q[1] : 0) + dir * w, C, 14];
   }
   china(s, sh, L, o, dir, dt) {
     const B = this.b3; if (!o) { B.sink = 0; B.wt = 0; const q = s.j.sill; return q ? [q[1] + dir * 3.6, L.y1 - .2, 12] : [L.mid + dir * 3.6, L.y1 - .2, 12]; }

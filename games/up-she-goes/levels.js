@@ -1,14 +1,15 @@
 // Up She Goes: the jobs with three levels each. Rules only (host). Import rules2.js first: the two files use each other.
 // A job: { id, name, place, line, levels: [{ ...where the men can go, what stands there, feat }], solids(L), start(s, L), step(s, dt, ev, sh, cmd, L) }
 // L.y1 is the rope: no hand goes higher. L.hp: hearts. A miss costs one heart. No miss = gold, one = silver, done = bronze. L.feat: the star.
-import { ITEMS, add, drop, lob, trick, finishLevel } from './rules2.js';
-const box = (name, a, b, c, d, o) => ({ k: 'poly', p: [[a, c], [b, c], [b, d], [a, d]], name, ...o }), grass = { k: 'ground', y: 0, name: 'grass' }, NOCLOTH = { cloth: 0 };
+import { ITEMS, add, drop, lob, trick, finishLevel } from './rules2.js'; import { SHIP, TWO } from './jobs2.js';
+export const box = (name, a, b, c, d, o) => ({ k: 'poly', p: [[a, c], [b, c], [b, d], [a, d]], name, ...o }), grass = { k: 'ground', y: 0, name: 'grass' };
+export const NOCLOTH = { cloth: 0 };
 export function miss(s, ev, d) { const j = s.j; if (s.ph !== 'play') return; j.miss++; j.hp--; ev.push(['miss', 'ms' + s.try + '_' + j.miss, { hp: j.hp, ...d }]); if (j.hp <= 0) finishLevel(s, ev, false); }
 export function star(s, ev, x, y) { if (s.j.star) return; s.j.star = 1; ev.push(['star', 'st' + s.try, { x, y }]); }
-const live = (s) => s.o.filter((o) => !o.in && !o.gone), say = (s, ev, o, q, k, d) => ev.push([k, k + o.i, { i: o.i, x: q.x, y: q.y, k: o.k, ...d }]);
+export const live = (s) => s.o.filter((o) => !o.in && !o.gone), say = (s, ev, o, q, k, d) => ev.push([k, k + o.i, { i: o.i, x: q.x, y: q.y, k: o.k, ...d }]);
 const calm = (q) => Math.hypot(q.vx, q.vy) < 2.5;
 // things that cannot be used any more go; what is in goes after a moment
-function tidy(s, dt, ev, sh, cmd) {
+export function tidy(s, dt, ev, sh, cmd) {
   for (const o of live(s)) { const q = sh.get(o.i); if (!q) continue; o.still = !q.on && Math.hypot(q.vx, q.vy) < .6 ? (o.still || 0) + dt : 0; if (o.down && s.t - o.down > 1.1 || o.still > 2 || (o.pin = q.on && sh.hands.some((h) => Math.hypot(h.tx - h.x, h.ty - h.y) > 1.6) ? (o.pin || 0) + dt : 0) > 2 /* caught on an edge and it holds the hands */ || q.y < -5) { say(s, ev, o, q, 'poof'); drop(s, o, cmd); } }
   for (const o of s.o) if (o.in && !o.gone && s.t - o.it > 1.1) drop(s, o, cmd);
 }
@@ -58,7 +59,7 @@ export const SOFTEN = .1; // s: the force is smoothed over this, or one hard cor
 // The force on every thing, read after each tick of the physics (it changes nothing in it). Online the ticks come in lumps: one look per lump would count a short knock many times over.
 export function gauge(sh) { if (sh.soft) return sh; const tick = sh.tick, k = 1 - Math.exp(-1 / 120 / SOFTEN); sh.soft = new Map(); sh.tick = function () { tick.call(this); for (const o of this.things) { const g = this.soft.get(o.id) || { v: 0, top: 0 }; g.v += ((o.on ? o.load : 0) - g.v) * k; g.top = Math.max(g.top, g.v); this.soft.set(o.id, g); } if (this.soft.size > 12) for (const id of this.soft.keys()) if (!this.things.some((o) => o.id === id)) this.soft.delete(id); }; return sh; }
 const CHINA = {
-  id: 'china', name: 'Handle With Care', place: 'Puddle Hall', line: 'Go DOWN with it as it lands. Then lay it on the straw.', g: 13,
+  id: 'china', own: 1, name: 'Handle With Care', place: 'Puddle Hall', line: 'Go DOWN with it as it lands. Then lay it on the straw.', g: 13,
   levels: [
     { x0: -15, x1: 17, y1: 9, w0: -19, mid: -4, W: 45, cx: 1, hp: 3, lim: 6.9, put: 7, q: [[['vase', 0]], [['teapot', 1]], [['vase', 1]]], win: [[-3, 13], [-8, 14.5]], bed: { x0: 12, x1: 19, y: 1.2 }, feat: 'soft', say: 'Keep the ring green all the time.' },
     { x0: -15, x1: 13, y1: 9, w0: -19, mid: -4, W: 49, cx: 1, hp: 3, lim: 6.9, put: 7, q: [[['vase', 0]], [['urn', 1]], [['vase', 2]], [['urn', 0]]], win: [[-9, 16], [1, 18], [-4, 17]], bed: { x0: 12.5, x1: 19.5, y: 1.2 }, feat: 'lay', say: 'Lay all of them down very softly.' },
@@ -80,4 +81,4 @@ const CHINA = {
     if (j.ready > 2.4) { j.ready = 0; j.set.shift(); j.sill = null; const i = add(s, cmd, n[0], wx, wy, 0, 0); s.o.at(-1).w = n[1]; ev.push(['spawn', 'sp' + i, { i, k: n[0], x: wx, y: wy, sky: 1 }]); }
   },
 };
-export const EXTRA = { house: HOUSE, wall: WALL, china: CHINA };
+export const EXTRA = () => ({ house: HOUSE, wall: WALL, china: CHINA, ship: SHIP, two: TWO });

@@ -38,15 +38,20 @@ The start page and the help window (H) offer NEW RUN in every game; the run they
 - A test bot that repeats a harmless move for ever looks like a stalled game: let bots think again after a while.
 - Double Bounce: `tricks.js` decides what counts (`e.real`). Getting up never counts, failed tricks do not count, clean landings on back, front or (meant) seat do. Names with their meaning: `names.js`.
 
-## State, 30 December
-| Game | Open points |
+## State, 31 December
+Details are in each game's PLAN.md. Nobody has played what was added on 31 December; wait for their scores before building on.
+
+| Game | Live now |
 |---|---|
-| double-bounce | live: two trick races (first to land it, race the list), I Can Do That, Target Blitz; wait for scores |
-| beat-back | first try is live; nobody has listened yet. Next after their verdict: versus, more styles, album |
-| send-it (parkour) | first try is live, free running; wait for the score, then one mode (rooftop run together, race, tag, HORSE) |
-| leave-it | the game they like most. Live: every van another room. Next: spin and named tricks, new balls and houses, shorter waiting |
-| up-she-goes | live: job board, three jobs with three levels, hearts and medals; wait for the score |
-| lights-out, scrapball, under-the-table, ten-kings | half-finished local changes: no rushing, picture instructions. Check, finish, publish |
-| let-him-sleep, dirty-pool, sweep | stopped by the owner on 30 December: do not build further unless they ask. Still playable on the site |
-| one-more-bounce | diver clips; the goal may be too easy |
-| bigger-fish | voted NO, "potential": nothing planned |
+| double-bounce | levels Easy to Insane; The Launchpad, Let It Ride!, Greedy!, two trick races, I Can Do That, Target Blitz |
+| send-it (parkour) | rooftop run, race, tag, Copy me, free run; 26 moves, four levels |
+| one-more-bounce | 18 levels with space and castle, three new levels a day, crowns |
+| up-she-goes | job board, five jobs with three levels, a night shift that is new every day, sheets to win |
+| is-that-you | three nights, then endless nights from the fourth on |
+| beat-back | styles, versus; finished songs become a show and are kept |
+| leave-it | harder trick shots; another round is being made |
+| your-turn-ball | first try: three holes together, one versus mode |
+| high-bar | first try: five parts of a town together, copy my trick against each other |
+
+Stopped by the owner, still playable, do not build further unless they ask in a chat: lights-out, scrapball, under-the-table, ten-kings (these four have half-finished local changes, leave them), let-him-sleep, dirty-pool, sweep, bigger-fish, itll-fit, spot-your-brother, will-it-hold, act-normal.
+What they keep has one body or one action with depth and is fun within ten seconds; what they stop has quotas, planning, secret roles or a lot to read.

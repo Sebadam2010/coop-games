@@ -80,7 +80,7 @@ export class Floor {
     [this.w, this.g] = put(this.me); [this.hw, this.hg] = put(1 - this.me); this.J = new Judge(this.me); this.pilot = null; this.touches = []; this.his = []; this.period = 1.2; this.push = 0; this.hisLeft = null; this.vt = 0; this.db = null; this.popped = -1;
     const y = 1.15; this.blend = one ? new Blend(this.me ? this.hw.beds[0] : this.w.beds[0], this.me ? this.w.beds[0] : this.hw.beds[0], y) : null; this.beds = one ? [this.blend] : this.me ? [this.hw.beds[0], this.w.beds[0]] : [this.w.beds[0], this.hw.beds[0]]; this.gyms = this.me ? [this.hg, this.g] : [this.g, this.hg]; this.fresh = true;
   }
-  again() { this.g.stand(undefined, undefined, this.up); this.J.reset(); this.pilot = null; this.touches = []; this.his = []; this.fresh = true; }
+  again() { this.g.stand(undefined, undefined, this.up); this.J.reset(); this.pilot = null; this.touches = []; this.his = []; this.hisCall = ''; this.fresh = true; }
   level(skill) { this.skill = skill; Object.assign(this.g.skill, skill); this.g.assist = this.assist; }
   show(move) { this.pilot = new Pilot(this.g, 'perfect'); this.pilot.want(facing(move, this.g.info.face)); this.demo = 2; }
   // one 1/60 s; now: ms on my clock at this step;  track: his states;  late: how far behind I see him (s)
@@ -99,7 +99,7 @@ export class Floor {
     for (const t of this.J.step(f, ev)) if (t.fell && t.k === 'fell') this.out.push({ k: 'fell' }); else { const { split, of, ...r } = t; this.out.push({ ...r, k: 'trick', at: this.touches.length ? this.touches[this.touches.length - 1].at : now / 1000, d: this.late }); }
     const top = st.high?.[this.me]; if (top && f.phase === 'air' && f.height >= top && this.popped !== st.pk) { this.popped = st.pk; this.out.push({ k: 'pop', i: st.pi }); }
     // his gymnast, a moment late
-    if (his) { this.late = his.late / 1000; if (!his.same) this.hg.feed(his.s, clamp(his.age, 0, .2)); this.hw.step60(); this.hw.events.length = 0; this.hisCall = his.p.c || ''; } else if (!his && this.hg.puppet === false) { this.hw.step60(); this.hw.events.length = 0; }
+    if (his) { this.late = his.late / 1000; if (!his.same) this.hg.feed(his.s, clamp(his.age, 0, .2)); this.hw.step60(); this.hw.events.length = 0; this.hisCall = his.age > .35 ? '' : his.p.c || ''; } else { this.hisCall = ''; if (this.hg.puppet === false) { this.hw.step60(); this.hw.events.length = 0; } } // old news is no news: no name over his head
     if (this.blend) this.blend.mix(this.gyms.map((x) => { x.info.home = x.spot; return x.info; }));
   }
   // letting go a little too soon is forgiven for his first ten somersaults: he stays small until the moment is there (never on Nasty)

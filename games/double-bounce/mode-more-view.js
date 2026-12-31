@@ -222,7 +222,7 @@ export class MoreView {
         pop(d.who, `${d.i}/${d.n}`, col(d.who), 30);
         if (d.i === d.n) {
           const my = mine(d.who);
-          T.shout?.(my ? 'NOW ADD ONE!' : 'HE ADDS ONE', my ? 'Do any new trick' : 'Watch closely', '#ffe08a', 1.7);
+          T.shout?.(my ? 'NOW ADD ONE!' : 'HE MUST ADD ONE', my ? 'Do any new trick' : 'Watch closely', '#ffe08a', 1.7);
           snd('li_great', .45);
           T.arena?.cheer(.4);
         }
@@ -550,12 +550,12 @@ export class MoreView {
         const want = g.list[g.pos], seen = MM.open(g, me, g.pos);
         stepLine = my
           ? `Do trick #${g.pos + 1}${seen ? `: <b>${esc(want.n)}</b>` : ' <b>(?)</b>'}`
-          : `He does #${g.pos + 1}${seen ? `: <b>${esc(want.n)}</b>` : ' <b>(?)</b>'}`;
+          : `He must do #${g.pos + 1}${seen ? `: <b>${esc(want.n)}</b>` : ' <b>(?)</b>'}`;
         if (!my && seen && !MM.open(g, g.who, g.pos)) {
           stepLine += `<small class="mmTell">Tell him: ${esc(want.n)}!</small>`;
         }
       } else {
-        stepLine = my ? '<b>Add a new trick!</b>' : 'He adds a new trick!';
+        stepLine = my ? '<b>Add a new trick!</b>' : 'He must add a new trick!';
       }
       const line = `<b style="color:${this.team[g.who].css}">${my ? 'YOUR TURN' : 'HIS TURN'}</b><br>${stepLine}`;
       const btns = [];

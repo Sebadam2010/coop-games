@@ -17,3 +17,13 @@ rules-check.mjs lesson
 rules-check.mjs shared
 rules-check.mjs tour 1
 rules-check.mjs copy
+
+label-check.mjs plain,tricks
+label-check.mjs sleep,nofast
+label-check.mjs jump_back,jump_on
+turn-check.mjs copy 200
+turn-check.mjs echo 200
+turn-check.mjs bid 80
+turn-check.mjs blitz 200
+turn-check.mjs add 200
+turn-check.mjs copy 80

@@ -89,3 +89,8 @@ FIRST TO LAND IT (`first`): one trick for both, first to 7. RACE THE LIST (`list
 - Stuck: hint after 20 s, another trick after 40 s if both want it (X), in the list alone after 75 s. V shows the trick.
 - Tricks: table `T` with a level 1 to 5, measured with `rate`; `paper` plays thousands of races with those times (needs `rate` first; writes shots/race/rate.json).
 - Open: no human has played it. Two equally quick players often land easy tricks in the same flight, so those points are close.
+
+## Whose turn is it (fixed 30 December, late)
+The owner's bug: in Copycat the second player read that the brother was doing a trick when he was not. Causes: the words were drawn once per 6 pictures (a slow PC showed an old turn), the name of a trick stayed over his head when his packets stopped, and "Your brother does a trick" was shown all through his turn.
+Now: `fresh()` in main.js draws the words by the clock and at once when the turn changes; `hisCall` (online.js) is empty when his last picture is older than .35 s; the texts say what he must do, not what he does; no news from the host for 4 s says "Waiting for your brother's PC...".
+Checks: `turn-check.mjs copy|echo|bid|blitz|add [lag]` compares both real pages with the host's state, also after a refresh; `label-check.mjs` breaks the line in node.

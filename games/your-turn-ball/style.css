@@ -20,3 +20,6 @@
 #cur.gust { border-color: #bfefff; background: #bfefff33; border-style: double; }
 #back { position: fixed; inset: 0; z-index: 54; display: grid; place-items: center; background: #1d2b45aa; font: 400 28px Bungee; text-align: center; } #back[hidden] { display: none; } #back small { display: block; font: 500 18px Outfit; }
 #helpbox .how .ic { height: 1.4em; max-height: none; width: auto; }
+#why.title { top: 76px; font-size: 20px; } #why.title b { font-size: 34px; }
+#hold { position: fixed; z-index: 40; left: 50%; top: 44%; transform: translateX(-50%); background: #1d2b45f0; border: 3px solid #fff; border-radius: 16px; overflow: hidden; font: 400 26px Bungee; } #hold[hidden] { display: none; } #hold span { position: relative; display: block; padding: 12px 30px; } #hold i { position: absolute; inset: 0; background: #ff5a3c; transform-origin: left; animation: hold .8s linear both; } @keyframes hold { from { transform: scaleX(0); } }
+#hole small kbd { font-size: 13px; padding: 1px 7px; margin: 0 2px 0 6px; }

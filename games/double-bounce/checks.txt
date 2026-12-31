@@ -21,6 +21,10 @@ rules-check.mjs shared
 rules-check.mjs tour 1
 rules-check.mjs copy
 levels-check.mjs
+mode-launchpad-check.mjs parts
+mode-launchpad-check.mjs play 150 1
+mode-launchpad-check.mjs play 250 2 2
+mode-launchpad-check.mjs refresh
 rules-check.mjs tasks:0.2@3,2.0@3,3.2@3
 rules-check.mjs tasks:1.1@2,4.2@2,5.1@3
 

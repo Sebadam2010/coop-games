@@ -1,10 +1,12 @@
-# BEAT BACK, core (working notes)
-Files: rules.js (pure rules, dares, judge) | synth.js (every sound, made in code) | songs/street.js (one song = one file) | band.js (what sounds on each sixteenth) | clock.js (shared clock) | engine.js (WebAudio) | calib.js | art.js, view.js, guide.js (screen) | main.js (glue) | bot.js (test players) | sim.mjs, sound.mjs (node) | test.mjs (two pages)
-Later as own files: versus.js, album.js, shop.js, more songs/*.js.
-A round: prep (open end, SPACE records) > make > echo > copy > join (result falls on beat 2 on both PCs). Host appends bars to G.segs ahead of time; each PC reads them with its own clock.
+# BEAT BACK (working notes)
+Files: rules.js (pure rules, dares, judge) | versus.js (rules of versus, on top) + vsview.js (its words) | synth.js (every sound, made in code) | songs/*.js (one style = one file; make.js builds a band from patterns; all.js lists them) | looks.js (things and places of every style) | own.js (microphone: cut, pack, tune) | pick.js (choice before a song) | band.js (what sounds on each sixteenth) | clock.js (shared clock) | engine.js (WebAudio) | calib.js | art.js, view.js, guide.js (screen) | main.js (glue) | bot.js (test players)
+A new style: songs/x.js, NAMES in rules.js, ROOM (volume) in band.js, LOOK + LAMPS + PLACE in looks.js, all.js. sets.mjs then checks loudness, attack and drawings.
+Together: prep (open end, SPACE records) > make > echo > copy > join (result falls on beat 2 on both PCs). Host appends bars to G.segs ahead of time; each PC reads them with its own clock.
+Versus: prep > make > echo > copy by the setter ("proof") > join > [replay of a missed try] > echo > copy by the other ("try") > join. Proof right: a miss costs the copier a string. Proof wrong: a right copy costs the setter one. Beats must grow, no dots from round 3, no mistakes from round 6. segs carry pl = who plays.
+Levels (Together): a finished song leads to the next style (TOUR in rules.js, G.lv). From the fifth beat of a song (versus: from round 3) two of the four things are others: alt in songs/*.js, NEW in rules.js, NEWLOOK in looks.js, kitOf / kitAt. Every layer remembers its kit.
+Your own: each brother records 2 noises, sent as text in pieces of 6000 letters, kept in localStorage bbOwn on both PCs; a missing one is played by the Street thing.
 Hits are streamed one by one, so the echo has a whole bar to spare. Missing "made"/"verdict": the host repeats the bar, nobody is punished.
-Run (from the main folder): node tools/run.mjs games/beat-back/sim.mjs | sound.mjs ; node games/beat-back/test.mjs [song|end|refresh]
-Status: see the bottom.
-Status 30 Dec: the core is complete (co-op song, retry, strings, dares, jam, end, new song, refresh, calibration). test.mjs modes: song, lobby, late (argument 2 = delay), refresh, lose, calib.
-Open: nobody has LISTENED yet (first thing to do, above all the chicken and the mix with 8 beats). Play test with two people. In the simulation strings hardly ever matter on Normal: danger comes only from bold beats, so tune win/slips in rules.js after a real evening.
-Not begun: versus, album, shop, more songs, 3D.
+Checks: checks.txt. Node: sim, sound, sets, mash, versus-sim. Two pages: node games/beat-back/test.mjs song|sets|versus|mash|lobby|late|refresh|lose|calib.
+Fixed 30 Dec: fast hits threw a thing out of the picture, its shadow got a negative radius and the rest of the screen was not drawn (mash.mjs guards it).
+Fixed 31 Dec: V (my own last verdict) was added to the song again after the brother's next verdict, so one PC showed and played a beat twice (test.mjs song guards it). The refresh test got stuck once before the first beat on a full PC, cause not found, then passed five times; it says where when it happens again.
+Feedback: YES; "very pleasant music and unique idea", wanted more instruments. Open: nobody has heard the new styles, a real microphone or versus yet. A refresh while recording loses that take. In the simulation strings rarely matter on Normal (Together). Not begun: album of saved songs.

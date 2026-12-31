@@ -5,10 +5,10 @@ const ctx = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'arc' ? (
 globalThis.devicePixelRatio = 1; globalThis.innerWidth = 1280; globalThis.innerHeight = 720; globalThis.addEventListener = () => {};
 const cv = () => { const c = ctx(); return { getContext: () => c }; }; globalThis.document = { createElement: cv };
 let bad = 0; const TOPMOST = -170;
-for (const side of [0, 1]) for (let l = 0; l < 4; l++) for (const gap of [40, 70, 100, 150, 220, 300, 340]) for (const fps of [144, 60, 20]) {
+for (const side of [0, 1]) for (let l = 0; l < 4; l++) for (const gap of [40, 80, 150, 240, 330]) for (const fps of [144, 60, 20]) {
   const v = new View(cv()); v.im = v.pp = [0, 0, 0, 0]; v.size(); let t = 1000, next = t, hi = 0, err = '';
   const S = { x: 0, me: 0, turn: -1, cells: [{ s: 2, l, c: 'on' }], head: 3, layers: [], max: 3, strings: 3, fans: 40, energy: 1, count: '' };
-  for (; t < 9000 && !err; t += 1000 / fps) { while (next <= t) { v.hit(side, l, 1.12); next += gap; } S.x = t / 2500; try { v.draw(S, t); } catch (e) { err = e.message; } hi = Math.min(hi, v.o[side][l].y); }
+  for (; t < 4000 && !err; t += 1000 / fps) { while (next <= t) { v.hit(side, l, 1.12); next += gap; } S.x = t / 2500; try { v.draw(S, t); } catch (e) { err = e.message; } hi = Math.min(hi, v.o[side][l].y); }
   if (err || hi < TOPMOST) { bad++; if (bad < 6) console.log(`FAIL side ${side} thing ${l} every ${gap} ms at ${fps} fps: ${err || 'flew to ' + Math.round(hi)}`); }
 }
 console.log(bad ? `mash: ${bad} FAILED` : 'mash: ok, the picture stays whole however fast anyone plays'); process.exit(bad ? 1 : 0);

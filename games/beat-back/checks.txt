@@ -4,3 +4,8 @@ sound.mjs
 test.mjs song
 mash.mjs
 test.mjs mash
+sets.mjs
+test.mjs sets
+versus-sim.mjs
+test.mjs versus
+test.mjs refresh

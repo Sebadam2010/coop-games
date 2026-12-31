@@ -1,5 +1,5 @@
 // node tools/run.mjs games/beat-back/sound.mjs : renders the real mix in node and measures it. Nobody hears it here: numbers only.
-import { render } from './synth.js'; import { sounds, swing, clip, note } from './band.js'; import SONG from './songs/street.js'; import { rng, THINGS } from './rules.js';
+import { render } from './synth.js'; import { sounds, swing, clip, note } from './band.js'; import SONG from './songs/street.js'; import { rng } from './rules.js'; const THINGS = SONG.things;
 const SR = 48000, st = 60 / SONG.bpm / 4, B = {}, buf = (e) => B[e.i + e.m + (e.x || 0)] ??= render(e.i, e.m, e.x || 0, SR), db = (x) => (20 * Math.log10(x + 1e-9)).toFixed(1);
 const goertzel = (x, a, n, f) => { let s1 = 0, s2 = 0; const c = 2 * Math.cos(2 * Math.PI * f / SR); for (let i = a; i < a + n && i < x.length; i++) { const w = .5 - .5 * Math.cos(2 * Math.PI * (i - a) / n), s = x[i] * w + c * s1 - s2; s2 = s1; s1 = s; } return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2)) * 2 / n; };
 const pitch = (x, a, n, f0, lo = -300, hi = 300) => { let b = 0, bc = 0; for (let c = lo; c <= hi; c += 5) { const g = goertzel(x, a, n, f0 * 2 ** (c / 1200)); if (g > b) { b = g; bc = c; } } return bc; };

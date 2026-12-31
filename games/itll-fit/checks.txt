@@ -1,0 +1,7 @@
+check.mjs rules
+check.mjs a 20
+check.mjs b 20
+test.mjs yard
+test.mjs run
+test.mjs refresh
+test.mjs hands

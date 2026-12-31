@@ -1,0 +1,2 @@
+// Is an untouched bridge ever too weak? node whole.mjs [bridges]
+import { makeBridge, CANYONS } from './truss.js'; import { cross } from './bot.js'; let bad = 0; const N = +(process.argv[2] || 40); for (const [m, k] of [['normal', 1], ['nasty', .92]]) for (let c = 0; c < 4; c++) { let f = 0; for (let s = 1; s <= N; s++) f += !cross(makeBridge(c, s * 31, k), [], 2, [], 'lazy').ok; if (f) bad++; console.log(f ? '  FAIL' : '  ok  ', m, CANYONS[c].id, `${f} of ${N} whole bridges fall under the whale`); } process.exitCode = bad ? 1 : 0;

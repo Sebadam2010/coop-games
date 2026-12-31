@@ -1,0 +1,11 @@
+check.mjs truss
+whole.mjs 40
+check.mjs rules
+check.mjs skill 0
+check.mjs skill 1
+check.mjs skill 2
+check.mjs skill 3
+check.mjs runs
+test.mjs play
+test.mjs fall
+test.mjs end

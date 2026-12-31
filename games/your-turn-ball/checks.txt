@@ -1,0 +1,4 @@
+sim.mjs check
+test.mjs flow
+test.mjs duel
+test.mjs smooth

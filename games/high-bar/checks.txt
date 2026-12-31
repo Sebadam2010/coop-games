@@ -1,0 +1,12 @@
+sim.mjs check
+sim.mjs towns 1-4
+sim.mjs towns 5-8
+test-play.mjs tour 80 0
+test-play.mjs tour 250 1
+test-play.mjs tour 150 2 skilled,average
+test-play.mjs copy 80 0
+test-play.mjs copy 250 1 average,skilled
+test-play.mjs tour 150 3 skilled,skilled
+test-play.mjs refresh 150 0
+test.mjs flow
+test.mjs copy

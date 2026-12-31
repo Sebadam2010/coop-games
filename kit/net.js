@@ -32,16 +32,23 @@ export class Net {
     const k = setInterval(() => { if (this.connected) clearInterval(k); else ch.postMessage({ from, hi: 1 }); }, 200);
   }
   // Host a room. Resolves with the code once the room is reachable.
-  // With a code: open that same room again (after a refresh the room service can hold the old name for a while, so keep trying).
-  host(code, tries = 40) {
-    this.isHost = true; this.me = 0; this.code = code || Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+  // With a code: open that same room again. The room service keeps the old name for up to a minute after a page has gone; it gives it back at once to
+  // whoever shows the same token, so this browser always uses its own. Another tab that still has the room open lets go of it. No answer: try again.
+  host(code) {
+    this.isHost = true; this.me = 0; const gen = this._hg = (this._hg || 0) + 1, t0 = performance.now(), last = this.peer; this.peer = null; last?.destroy(); let key; try { key = localStorage.duoKey ||= Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36)).join(''); } catch { key = Math.random().toString(36).slice(2); }
+    this._tab ??= Math.random().toString(36).slice(2); if (!this._bc && globalThis.BroadcastChannel) { this._bc = new BroadcastChannel('duoHost'); this._bc.onmessage = (e) => { if (e.data.tab !== this._tab && this.isHost && e.data.id === this._id(this.code)) this._evict(); }; }
+    this.code = code; if (code) this._bc?.postMessage({ id: this._id(code), tab: this._tab });
     return new Promise((res, rej) => {
-      const p = this.peer = new Peer(this._id(this.code)); p.on('open', () => res(this.code));
-      p.on('error', (e) => { if (e.type === 'unavailable-id' && !code) { p.destroy(); this.host().then(res, rej); } else if (e.type === 'unavailable-id' && tries > 0) { p.destroy(); setTimeout(() => this.host(code, tries - 1).then(res, rej), 1500); } else rej(e); });
-      p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => p.reconnect(), 1500); });
-      p.on('connection', (c) => this._wire(c));
+      const go = () => {
+        if (gen !== this._hg) return; if (!code) this.code = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+        const p = this.peer = new Peer(this._id(this.code), { token: key + this.code }); let up = false, over = false;
+        const next = (ms, e) => { if (up || over) return; over = true; clearTimeout(quiet); p.destroy(); if (gen !== this._hg) return; if (performance.now() - t0 > 75000) rej(e); else setTimeout(go, ms); }, quiet = setTimeout(() => next(0, { type: 'the room service does not answer' }), 12000);
+        p.on('open', () => { if (over) return; up = true; clearTimeout(quiet); res(this.code); }); p.on('error', (e) => next(e.type === 'unavailable-id' && !code ? 0 : 1500, e));
+        p.on('disconnected', () => { if (up && !p.destroyed) setTimeout(() => { if (!p.destroyed) p.reconnect(); }, 1500); }); p.on('connection', (c) => this._wire(c));
+      }; go();
     });
   }
+  _evict() { this._hg++; const p = this.peer; this.peer = null; p?.destroy(); this.emit('@taken'); }
   join(code) {
     this.isHost = false; this.me = 1; this.code = code.trim().toUpperCase();
     return new Promise((res, rej) => { const p = this.peer = new Peer(); let ok = false; p.on('open', () => { this._dial(); }); p.on('error', (e) => { this.emit('@error', e); if (!ok && e.type !== 'peer-unavailable') rej(e); else if (!this.connected) this._again(2000); }); /* one timer for all: both channels of a call report the missing partner */ p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => p.reconnect(), 1500); }); this.on('@open', () => { ok = true; res(); }); });

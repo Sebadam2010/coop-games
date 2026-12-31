@@ -1,5 +1,6 @@
 // What sounds on one sixteenth. Pure: the game and the node check use the same function.
 //   sounds(c) -> [{i: sound, m: midi, v: volume, p: pan, o: seconds off the grid, x: variant}]
+import { showSounds, restSounds } from './show.js';
 export const SPREAD = [-.5, .5, -.28, .28, -.72, .72, -.4, .4]; // where each layer sits, left to right
 const LOOPS = { warm: .5, prep: .42, make: .3, echo: .22, replay: .22, copy: .3, join: .5, jam: .44, end: .42, over: .2 }, QUIET = { make: .35, echo: .35, replay: .35, copy: .45, prep: .8 };
 const ROOM = { pan: .8, bucket: 1, bottle: .62, chicken: .72, duck: .66, drop: .95, frog: .95, bug: .72, coin: .62, jump: .66, laser: .62, boom: 1, own0: .8, own1: .8, own2: .8, own3: .8, bell: .6, spring: .8, bird: .62, crab: .85, star: .58, alien: .6 }; // the same loudness is not the same loud
@@ -8,6 +9,7 @@ export const thing = (song, l, kit) => kit && song.alt?.[l]?.[0] || song.things[
 export const note = (song, k, n, v, p, kit = 0) => ({ i: thing(song, n.l, kit), m: kit && song.alt?.[n.l] ? song.alt[n.l][1][k % 8] : song.sets[k % 8][n.l], v: v * ROOM[thing(song, n.l, kit)] * (n.v ?? .9), p, o: (n.o || 0) / 1000, x: n.x ?? (n.s * 7 + n.l * 3 + k) % 4 });
 // c: {bar, s, ph, n, jb, layers, fresh: {pat, at} | null, echo: pattern | null, res: '' | got | again | broke, next: phase of the next bar}
 export function sounds(song, c) {
+  if (c.ph === 'jam') return showSounds(song, c, { note, thing, SPREAD }); if (c.ph === 'end') return restSounds(song, c, { note, SPREAD });
   const { s, ph, layers, res } = c, e = [], stop = ph === 'join' && (s < 4 || res && res !== 'got' && s < 8);
   if (stop) { // the held breath: a roll on beat 1, the answer on beat 2, the same moment in both houses
     if (s < 4) { e.push({ i: 'snare', v: .16 + s * .1, m: 0, p: 0, x: s % 2 }); if (s === 0) e.push({ i: 'kick', v: .8, m: 0, p: 0 }); } else if (s === 4) { e.push({ i: 'kick', v: .7, m: 0, p: 0 }, { i: 'wah', v: .5, m: res === 'broke' ? 53 : 57, p: 0 }); }

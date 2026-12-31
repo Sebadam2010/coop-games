@@ -1,8 +1,8 @@
 // The rules of BEAT BACK. No DOM, no sound: node can test it. Bars are counted from the start of the song's clock, x is a place in it (12.5 = the middle of bar 12).
 // G.segs says what every bar is for: [{ph, b}] sorted, the last one with b <= bar counts.
 //   warm (free, both ready) > prep (the maker tries things, no clock) > make > echo > copy > join > prep of the other ... > jam > end;   lost: over
-import * as VS from './versus.js';
-export const STEPS = 16, LAYERS = 8, JAM = 16, MIN = 3, MAX = 12;
+import * as VS from './versus.js'; import { BARS } from './show.js';
+export const STEPS = 16, LAYERS = 8, JAM = BARS, MIN = 3, MAX = 12;
 export const MODE = { relaxed: { win: .125, strings: 5 }, normal: { win: .105, strings: 3 }, nasty: { win: .075, strings: 3 } };
 // what the four things of a style are called
 export const NAMES = { street: ['pan', 'bucket', 'bottle', 'chicken'], pond: ['duck', 'drop', 'frog', 'bug'], arcade: ['coin', 'robot', 'ray gun', 'bomb'], own: ['yellow noise', 'blue noise', 'green noise', 'red noise'] };
@@ -53,7 +53,7 @@ export function space(G, p, x) {
   const s = segAt(G, Math.floor(x)), last = G.segs[G.segs.length - 1];
   if (last.ph === 'warm') { G.ready[p] = G.ready[p] ? 0 : 1; if (G.ready[0] && G.ready[1]) { G.ready = [0, 0]; prep(G, soon(x)); } return true; }
   if (last.ph === 'prep' && G.who === p && x >= last.b - .2) { const b = soon(x); G.mk = b; put(G, b, 'make', 'echo', 'copy', 'join'); G.why = ''; return true; }
-  if (s.ph === 'jam' && x < last.b - 1) { G.ready[p] = G.ready[p] ? 0 : 1; if (G.ready[0] && G.ready[1]) { G.ready = [0, 0]; const b = soon(x); cut(G, b); G.segs.push({ ph: 'end', b }); } return true; }
+  if (s.ph === 'jam' && x < last.b - 1) { G.ready[p] = G.ready[p] ? 0 : 1; if (G.re || G.ready[0] && G.ready[1]) { G.ready = [0, 0]; const b = soon(x); cut(G, b); G.segs.push({ ph: 'end', b }); } return true; }
   return false;
 }
 export function made(G, p, { b, pat }, x = b + 1) {
@@ -70,7 +70,7 @@ export function verdict(G, p, { b, ok, none, miss = 0, tr }, x = b + 1) {
   if (ok) { const pts = worth(G.cur); G.layers.push({ by: G.who, pat: G.cur, at: b + 1, pts, kit: kitOf(G) }); G.fans += pts; st.ok++; G.res = { b, kind: 'got', pts, miss }; }
   else if (G.tr === 1) { G.res = { b, kind: 'again', miss }; G.tr = 2; put(G, nx, 'echo', 'copy', 'join'); G.why = ''; return true; }
   else { G.strings--; st.no++; G.res = { b, kind: 'broke', miss }; if (G.strings <= 0) { put(G, nx, 'over'); return true; } }
-  if (G.layers.length >= LAYERS) { cut(G, nx); G.segs.push({ ph: 'jam', b: nx }, { ph: 'end', b: nx + JAM }); return true; }
+  if (G.layers.length >= LAYERS) { G.solo = [[], []]; G.last = [0, 0]; cut(G, nx); G.segs.push({ ph: 'jam', b: nx }, { ph: 'end', b: nx + JAM }); return true; }
   G.who = 1 - G.who; G.turn++; prep(G, nx); return true;
 }
 // Host, all the time: a message that is late gets one more bar instead of a verdict.
@@ -84,7 +84,7 @@ export function tick(G, x) {
 // After a lost connection or a refresh: go on from bar b at a safe place.
 export function rewind(G, b) {
   if (G.vs && G.win !== null) { delete G.at; G.ready = [0, 0]; G.segs = [{ ph: 'end', b }]; return true; } const p = G.at || (G.segs.some((s) => s.ph === 'jam') ? 'jam' : G.segs[G.segs.length - 1].ph); delete G.at; G.ready = [0, 0]; if (G.res) G.res.b = -99;
-  if (p === 'warm' || p === 'over' || p === 'end') G.segs = [{ ph: p, b }]; else if (G.layers.length >= LAYERS) G.segs = [{ ph: 'jam', b }, { ph: 'end', b: b + JAM }]; else if (G.cur) { G.segs = []; put(G, b, 'echo', 'copy', 'join'); } else { G.segs = []; prep(G, b); }
+  if (p === 'warm' || p === 'over' || p === 'end') G.segs = [{ ph: p, b }]; else if (G.layers.length >= LAYERS) G.last = [0, 0], G.segs = [{ ph: 'jam', b }, { ph: 'end', b: b + JAM }]; else if (G.cur) { G.segs = []; put(G, b, 'echo', 'copy', 'join'); } else { G.segs = []; prep(G, b); }
   return true;
 }
 // Judges one copy while it is played. t = seconds from the start of the bar as the player hears it, at(n) = when a note of the beat sounds.

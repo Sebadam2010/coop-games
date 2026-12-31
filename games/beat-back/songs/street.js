@@ -8,6 +8,7 @@ export default {
   sets: [[74, 50, 81, 77], [69, 45, 84, 74], [77, 48, 86, 81], [72, 43, 79, 72], [81, 50, 88, 69], [67, 45, 81, 79], [74, 48, 91, 74], [79, 43, 86, 77]],
   // from the fifth beat on two things are new: row: [sound, how high in each beat]
   alt: { 0: ['bell', [81, 86, 84, 79, 81, 88, 84, 86]], 2: ['spring', [57, 62, 60, 65, 55, 57, 62, 67]] },
+  fin: [38, 62, 69, 74, 77], // the last chord: bass, then the tune's instrument
   bassNotes: [...new Set(Object.values(BASS).flatMap(Object.values))], chordNotes: [...new Set([Dm, G7, Bb, C].flat())], tuneNotes: [...new Set([...TUNE.flatMap(Object.values), 69, 72, 74])],
   // c: {bar, s, n: layers so far, ph, jb: bar of the jam or -1, quiet: 0..1 for the parts that would cover the player}
   band({ bar, s, n, jb, quiet: q }) {

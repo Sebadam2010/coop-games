@@ -9,3 +9,5 @@ test.mjs sets
 versus-sim.mjs
 test.mjs versus
 test.mjs refresh
+showcheck.mjs
+test.mjs show

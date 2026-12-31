@@ -35,7 +35,7 @@ export const HOLES = [
     ['p1', 'parasol', 6, 2.7, -3, 0, [3, 5, -20], 1.6], ['p2', 'parasol', -5, 2.7, -9, 0, [-1, 5, -23], 1.5], ['w1', 'washing', 0, 4.6, -24, 0, [-3, 1.5, -43], 1.6],
     ['g1', 'window', 13, 3.4, -22.1, 0, [7, 1, -61], 2.7], ['c1', 'cow', -5.5, 1.3, -45, 12, [1.5, 2, -60], 1.6], ['b1', 'bell', 32, 12.6, 3, 0, [15, 3, -26], 2.2],
   ] },
-  { land: 'village', name: 'Catch the bus', idea: 'Wait for the bus. It throws you where it drives', par: 2, tee: [-26, 7], flag: [38, -64], things: [
+  { land: 'village', name: 'Catch the bus', idea: 'Wait for the bus. It throws you where it drives', par: 2, tee: [-28, 20], flag: [38, -64], things: [
     { id: 'u1', kind: 'bus', drive: [13.5, 12], mv: bus(0) }, { id: 'u2', kind: 'bus', drive: [13.5, 12], mv: bus(.5) },
     ['p1', 'parasol', 6, 2.7, -3, 0, [12, 6, -16], 1.7], ['p2', 'parasol', -5, 2.7, -9, 0, [-1, 5, -23], 1.5], ['t1', 'tramp', 1.5, 1, -19, 0, [2, 5, -35], 1.7], ['c1', 'cow', 8, 1.3, -47, 60, [32, 4, -60], 2], ['g1', 'window', 14, 3.4, -36.1, 0, [31, 3, -59], 2.2],
   ] },

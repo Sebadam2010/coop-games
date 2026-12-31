@@ -63,7 +63,7 @@ function bounce(b, n, deep, tuck, what, sv = null) { const m = tuck ? TUNE.tuck 
     else { const s = H(...tx), rub = Math.min(1, m.rub * M.mu * jn / (s || 1)); for (let i = 0; i < 3; i++) b.v[i] = tx[i] * (1 - rub) - n[i] * vn * e; }
     if (vn < -2.2) b.ev.push(['bump', what, -vn, [...b.p], [...n]]); } if (sv) for (let i = 0; i < 3; i++) b.v[i] += sv[i]; b.mat = M; }
 export const touches = (t, p, r) => { if (t.off) return false; const x = p[0] - t.x, y = p[1] - t.y, z = p[2] - t.z; if (t.r) return H(x, y, z) < t.r + r * .8; if (!t.h) return false; const lx = x * t.c + z * t.s, lz = -x * t.s + z * t.c; return Math.abs(lx) < t.h[0] + r * .6 && Math.abs(y) < t.h[1] + r * .8 && Math.abs(lz) < t.h[2] + r * .7; };
-const got = (w, b, t) => { const fresh = !b.hits.includes(t.id); if (fresh) { b.hits.push(t.id); b.kick = b.hits.length % 5 ? 1 : 2; } if (t.again) b.kick = Math.max(1, b.kick); if (t.once) b.down.push(t.id); return fresh; };
+const got = (w, b, t) => { const fresh = !b.hits.includes(t.id); if (fresh) { b.hits.push(t.id); b.kick = b.hits.length % 5 ? 1 : 2; } if (t.once) b.down.push(t.id); return fresh; };
 const gone = (w, b, t) => t.once && (w.gone.has(t.id) || b.down.includes(t.id));
 function fling(b, t, fresh) { const k = (b.tuck ? 1.12 : 1) * (fresh || t.again ? 1 : .6), side = .12; for (let i = 0; i < 3; i++) b.v[i] = t.v[i] * k + (i === 1 ? 0 : b.v[i] * side * (fresh ? .5 : 0)) + (t.drive ? t.vel[i] * .3 : 0); b.last = t.id; b.lastT = b.t; b.lock = 0; b.skips = 0; }
 export function step(w, b) {

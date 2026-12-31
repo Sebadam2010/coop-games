@@ -67,13 +67,13 @@ export const T = {
 export const EXTRA = Object.fromEntries(Object.entries(T).map(([k, x]) => ['rc ' + k, x.m]));
 export const same = (t, e) => Math.abs(e.quarters) === t.q && Math.abs(e.halves) === t.h && e.to === t.to && (t.back === undefined || !!e.back === t.back) && (!t.shape || e.shape === t.shape);
 export const ofLevel = (l) => Object.keys(T).filter((k) => T[k].l === l);
-const DEF = { tour: 1, copy: 1, add: 1, day: 1, launchpad: 1 };       // as the game was before there were levels
+const DEF = { tour: 1, copy: 1, add: 1, day: 1, launchpad: 1, ride: 1 };       // as the game was before there were levels
 // each brother's own level (races) or one for both
 export const get = (s, mode, who = 0) => { const x = s.lv?.[mode]; return x === undefined ? DEF[mode] || 2 : clampL(Array.isArray(x) ? x[who] : x); };
 const OWN = ['race'];
 export function set(s, mode, who, l) { s.lv ??= {}; if (OWN.includes(mode)) { const x = Array.isArray(s.lv[mode]) ? s.lv[mode] : [2, 2]; x[who] = clampL(l); s.lv[mode] = x; } else s.lv[mode] = clampL(l); }
 // which mode's level is it now? '' where there is none: show-off, free jumping, the lesson
-export const modeOf = (s) => ({ launchpad: 'launchpad', race: 'race', bid: 'bid', blitz: 'blitz', copy: 'copy', copyend: 'copy', menu: 'tour', intro: 'tour', play: 'tour', done: 'tour', more: { add: 'add', day: 'day', rules: 'copy' }[s.more?.g?.kind] }[s.ph] || '');
+export const modeOf = (s) => ({ ride: 'ride', launchpad: 'launchpad', race: 'race', bid: 'bid', blitz: 'blitz', copy: 'copy', copyend: 'copy', menu: 'tour', intro: 'tour', play: 'tour', done: 'tour', more: { add: 'add', day: 'day', rules: 'copy' }[s.more?.g?.kind] }[s.ph] || '');
 
 // ------------------------------------------------------------ for the pilot (bots, "show me")
 // what the pilot does not know: twists in a drop, piking down to the seat, shorter leaning from higher jumps (as in mode-blitz.js)

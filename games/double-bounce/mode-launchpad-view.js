@@ -40,7 +40,7 @@ export class LaunchView {
     };
   }
   snd = (n, v = .6, r = 1) => this.sound.play(n, { vol: v, rate: r });
-  buttons() { return Object.entries(B.KINDS).map(([k, x]) => `<button class="go" data-a="${k}"><span>${x.name}<small>${x.line}</small></span></button>`).join(''); }
+  buttons() { return Object.entries(B.KINDS).map(([k, x]) => `<button class="go" data-a="${k}"><span>${x.name}<i class="new" style="font-style:normal">NEW</i><small>${x.line}</small></span></button>`).join(''); }
   pages() { return PAGES.map(([h, text]) => ({ svg: svg(h), text })); }
   turn(k) { const s = this.session.s; if (!B.on(s) || s.lp.step !== 'intro') return false; const n = PAGES.length, rdy = () => this.session.act({ a: 'ready' }); if (k === 'back') this.page = Math.max(0, this.page - 1); else if (k === 'skip') { this.page = n - 1; if (!s.lp.ok[this.me]) rdy(); } else if (this.page < n - 1) this.page++; else rdy(); this.redraw = true; return true; }
   key(code) {

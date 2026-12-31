@@ -724,7 +724,7 @@ export class MoreView {
   }
 
   applyEffects(dt, s) {
-    const o = MM.silly(s);
+    const o = MM.looks(s);
     const vs = typeof this.views === 'function' ? this.views() : this.views;
 
     // 1. Giant heads + Tiny / Huge brother (always restore cleanly when off)
@@ -761,7 +761,7 @@ export class MoreView {
       this.windAcc += Math.min(dt, .05);
       if (this.windAcc >= .09) {
         this.windAcc = 0;
-        this.spawnWind(s.more?.sl?.wind || 1, 2);
+        this.spawnWind(s.ride?.blow || s.more?.sl?.wind || 1, 2);
       }
     } else {
       this.windAcc = 0;
@@ -822,7 +822,7 @@ export class MoreView {
   afterCam(dt, s) {
     const cam = this.st?.camera;
     if (!cam?.up) return;
-    const target = MM.silly(s)?.flip ? Math.PI : 0;
+    const target = MM.looks(s)?.flip ? Math.PI : 0;
     if (this.flipAng !== target) {
       const k = 1 - Math.exp(-Math.min(dt, .05) * 6);
       this.flipAng += (target - this.flipAng) * k;

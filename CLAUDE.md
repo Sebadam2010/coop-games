@@ -18,6 +18,7 @@ One chat per game. Work only in `games/<yours>/`; other chats may be working on 
 ## Publish: one command, in the background
 `bash tools/release.sh <game> "what is new" [index.html assets/thumb-x.jpg ...]` tests a clean copy (the lines of `games/<game>/checks.txt`, then load, refresh, rejoin, bar in two pages), pushes only if all pass, then plays the public copy. It answers with a line or two. `CHECK=1` tests only. `SKIP="folder"` leaves things out. A failure is never pushed around: find the cause, also when it "is only the bot".
 - The site: https://sebadam2010.github.io/coop-games/ . Cards of the games: `index.html` in the main folder (shared: change only your card).
+- Releases queue by themselves (first come, first served, two test at a time, each in its own copy `../_try/<game>`); what was copied at the start goes out, so you can go on working meanwhile. One release per game at a time. If it says the kit or a file changed during the tests, just run it again.
 - The clean copy is `../_publish`; never work or stash there. Never push from this folder by hand.
 - This repository is public: no names, mail addresses, keys or private notes in any file or commit. Keys are read at run time by `tools/keys.mjs`; sound and model credits only after asking the owner.
 

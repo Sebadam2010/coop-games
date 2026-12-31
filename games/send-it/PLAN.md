@@ -32,6 +32,8 @@ Live: picture lesson, free run in the schoolyard, four modes (keys 1 to 4 in the
 - Bugs: `dev/hunt.mjs [runs] [kind]` (messy fingers in every place: snapping limbs, lost keys, bodies in boxes, with an example each), `dev/late.mjs` (the brother over a bad line), `dev/play.mjs` (two pages, real keys, all modes).
 - The body that is shown is `r.shown` (`Calm` in `body.js` takes up jumps between moves); physics uses `r.body`. ↑ ↓ and SPACE pressed in the middle of a move are kept for a moment (`updown`, `pend`).
 
+- `turn-check.mjs [lag] [folder]`: Copy me on two pages, every text about who is up against the real state. Found on 31 December: a second ENTER on the start card began the line (now `m.hush`), a miss and the fall after it cost two tries (now attempts are numbered, `m.a`), texts meant for the other one. The one who waits is told what the brother REALLY does (runs, stands, looks at an example, is away) and what comes next.
+
 ## Open
 - Nobody has played or heard it: feel of SPACE, speed, sounds, camera; how long a chase lasts between people (simulated 3 to 99 s, middle about 20).
 - Nobody has tried the levels: is Easy friendly, are the double twists on Insane possible for real fingers (two quick taps of ↑)?

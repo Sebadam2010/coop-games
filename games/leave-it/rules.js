@@ -7,12 +7,12 @@ export const DOES = { teapot: 'Hit it: it flies off.', cat: 'It jumps away from 
 export const rung = (k) => LADDER.indexOf(k), SHORT = (k) => (k === 'moon' ? 'the MOON' : (/^[aeiou]/i.test(NAME[k]) ? 'an ' : 'a ') + NAME[k]);
 export const MODE = {
   // candle 0 = no clock at all: nobody is ever hurried. Only Nasty has one.
-  relaxed: { name: 'Relaxed', vans: 13, candle: 0, least: 0, see: [4, 2.2], pokes: 2, goal: 0, from: 0, rise: .03, step: .3, most: 1 },
-  normal: { name: 'Normal', vans: 12, candle: 0, least: 0, see: [1.6, .4], pokes: 1, goal: 0, from: .15, rise: .09, step: .55, most: 2 },
-  nasty: { name: 'Nasty', vans: 11, candle: 24, least: 14, see: [1.2, .4], pokes: 1, goal: 0, from: .4, rise: .07, step: .7, most: 2 },
+  relaxed: { name: 'Relaxed', vans: 13, candle: 0, least: 0, see: [4, 2.2], pokes: 2, goal: 0, from: 0, rise: .03, step: .25, climb: .1, most: 1 },
+  normal: { name: 'Normal', vans: 12, candle: 0, least: 0, see: [1.6, .4], pokes: 1, goal: 0, from: .9, rise: .07, step: .3, climb: .2, most: 3 },
+  nasty: { name: 'Nasty', vans: 11, candle: 24, least: 14, see: [1.2, .4], pokes: 1, goal: 0, from: 1, rise: .08, step: .35, climb: .22, most: 3 },
 };
-// The dealer gets harder to please: how many things the ball must touch before the target. It rises inside a van and from van to van.
-export const needFor = (mode, van, kicks) => { const m = MODE[mode]; return Math.max(0, Math.min(m.most, Math.floor(m.from + (van - 1) * m.rise + kicks * m.step))); };
+// The dealer gets harder to please: how many things the ball must touch before the target. It rises with every hit, with the size of the prize on the van (so your own big one is no easy start), and from van to van.
+export const needFor = (mode, van, kicks, prize = 0) => { const m = MODE[mode]; return Math.max(0, Math.min(m.most, Math.floor(m.from + (van - 1) * m.rise + kicks * m.step + prize * m.climb + 1e-6))); };
 // How far the dotted line goes on after the first bounce: shorter from van to van.
 export const sight = (mode, van) => { const [a, b] = MODE[mode].see; return Math.round((a + (b - a) * Math.min(1, Math.max(0, van - 1) / 9)) * 10) / 10; };
 export const candleFor = (mode, kicks) => { const m = MODE[mode]; return m.candle ? Math.max(m.least, m.candle - kicks * 2) : null; };
@@ -36,6 +36,9 @@ export const newer = (a, b) => !a ? b : !b ? a : b.rev > a.rev ? b : a;
 export const owned = (h) => LADDER.filter((k) => h.items[k]);
 // A second one of the same thing is not wasted: yours turns to gold, and gold survives being lost once.
 export function win(h, kind, place) { const had = h.items[kind]; if (had) { had.gold = 1; h.rev++; return 'gold'; } h.items[kind] = kind === 'moon' ? { out: 1 } : place ? { x: place.x, f: place.f } : { out: 1 }; h.kept++; if (rung(kind) > rung(h.best)) h.best = kind; h.rev++; return place ? 'in' : 'out'; }
+// The longest called shots of this house, the best first. Gives the place it took (1 to 5), or 0.
+export function record(h, s) { const l = h.shots = [...(h.shots || []), s].sort((a, b) => b.m - a.m).slice(0, 5), i = l.indexOf(s) + 1; if (i) h.rev++; return i; }
+export const shotText = (s) => cap([...s.via, s.t].map((k) => thing(k).replace('the ', '')).join(' \u2192 '));
 export function lose(h, kind) { if (!h.items[kind]) return; if (h.items[kind].gold) delete h.items[kind].gold; else delete h.items[kind]; h.lost++; h.rev++; }
 export const placeFor = (h, kind, x, f, room) => kind === 'moon' ? null : snapPlace(kind, x, f, h.items, room?.things);
 
@@ -59,7 +62,7 @@ export function awards(st, names = ['ORANGE', 'BLUE']) { // [title, line], funni
   const o = [], big = st.lost.reduce((a, k) => rung(k) > rung(a) ? k : a, ''), hit = Object.entries(st.hits).sort((a, b) => b[1] - a[1])[0], k = [0, 1].map((i) => pct(st.good[i], st.kicks[i])), c = [0, 1].map((i) => pct(st.came[i], st.calls[i]));
   if (big && rung(big) > 2) o.push(['The one that got away', `You had ${SHORT(big)} on that van. You had it.`]);
   if (st.kicks[0] + st.kicks[1] > 3) { const i = k[0] >= k[1] ? 0 : 1; o.push(['Golden boot', `${names[i]}: ${k[i]}% of his kicks came good. The other boot: ${k[1 - i]}%.`]); }
-  if (hit) o.push(['Most battered', `${THINGS[hit[0]][0].toUpperCase() + THINGS[hit[0]].slice(1)}, set off ${hit[1]} times. It did nothing wrong.`]);
+  if (hit) o.push(['Most battered', `${THINGS[hit[0]][0].toUpperCase() + THINGS[hit[0]].slice(1)}, set off ${hit[1]} ${hit[1] > 1 ? 'times' : 'time'}. It did nothing wrong.`]);
   if (st.calls[0] + st.calls[1] > 3) { const i = c[0] <= c[1] ? 0 : 1; if (c[i] < 100) o.push(['Terrible adviser', `${names[i]}: only ${c[i]}% of his targets were hit.`]); }
   if (st.saves) o.push(['The finger', `${st.saves} ${st.saves > 1 ? 'prizes' : 'prize'} saved by a push.`]); if (st.needless) o.push(['Trust issues', `${st.needless} ${st.needless > 1 ? 'pushes' : 'push'} at a shot that was going in anyway.`]); if (st.silly) o.push(['Helping', `${st.silly} good ${st.silly > 1 ? 'shots' : 'shot'} ruined by a push.`]);
   if (st.doubles) o.push(['Double trouble', `${st.doubles} double ${st.doubles > 1 ? 'hits' : 'hit'}.`]); if (st.lost.length > 1) o.push(['Generous', `${st.lost.length} prizes given back to the dealer.`]); if (st.longest > 3) o.push(['On a roll', `${st.longest} good kicks in a row for one prize.`]); if (st.broke > 5) o.push(['Home improvement', `${st.broke} things set off in your own house.`]);

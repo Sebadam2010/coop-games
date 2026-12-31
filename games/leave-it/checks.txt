@@ -3,3 +3,4 @@ test.mjs smoke
 test.mjs extras
 test.mjs flow
 test.mjs spin
+test.mjs called

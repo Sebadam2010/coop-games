@@ -56,3 +56,16 @@ export const ballAt = (b, [n, o, r]) => [...add(b.P[n], rot(b.Q[n], o)), r];
 export const pack = (b) => { const o = b.P.pelvis.map((v) => +v.toFixed(3)); for (const n of NAMES) for (const v of b.Q[n]) o.push(+v.toFixed(3)); return o; };
 export function unpack(b, a) { NAMES.forEach((n, i) => { const q = a.slice(3 + i * 4, 7 + i * 4), l = Math.hypot(...q) || 1; b.Q[n] = q.map((v) => v / l); }); SEG.forEach(([p, o], i) => { b.P[NAMES[i]] = p < 0 ? a.slice(0, 3) : add(b.P[NAMES[p]], rot(b.Q[NAMES[p]], o)); }); return b; }
 export const mixPack = (a, b, k) => { const o = [0, 1, 2].map((i) => mix(a[i], b[i], k)); for (let i = 3; i < a.length; i += 4) o.push(...nl(a.slice(i, i + 4), b.slice(i, i + 4), k)); return o; };
+
+// The body that is shown. The solved one may jump where one move hands over to the next (a free foot, a hand let go): any turn faster than muscles
+// can do it is taken up here as an offset that fades in about a tenth of a second. Physics never looks at it.
+const cj = (q) => [-q[0], -q[1], -q[2], q[3]], ID = [0, 0, 0, 1], ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+export class Calm {
+  constructor() { this.body = new Body(); this.reset(); } reset() { this.raw = null; this.off = SEG.map(() => ID); this.out = null; this.po = [0, 0, 0]; }
+  step(b, dt, v = 0) {
+    const L = SEG.map(([p], i) => (p < 0 ? b.Q[NAMES[i]] : qm(cj(b.Q[NAMES[p]]), b.Q[NAMES[i]]))), P = b.P.pelvis, fade = Math.exp(-12 * dt), s = this.body;
+    if (this.raw) { L.forEach((q, i) => { if (ang(q, this.raw[i]) > (i ? 14 : 30) * dt) this.off[i] = qm(cj(q), this.out[i]); }); const j = sub(P, this.rp); if (Math.hypot(...j) > .035 + v * dt * 1.5) this.po = sub(s.P.pelvis, P); }
+    this.off = this.off.map((o) => (o === ID ? ID : ang(o, ID) < .004 ? ID : nl(o, ID, 1 - fade))); this.po = mul(this.po, fade); this.raw = L; this.rp = [...P]; this.out = L.map((q, i) => (this.off[i] === ID ? q : qm(q, this.off[i])));
+    SEG.forEach(([p, o], i) => { const n = NAMES[i]; s.Q[n] = p < 0 ? this.out[i] : qm(s.Q[NAMES[p]], this.out[i]); s.P[n] = p < 0 ? add(P, this.po) : add(s.P[NAMES[p]], rot(s.Q[NAMES[p]], o)); }); return s;
+  }
+}

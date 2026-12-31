@@ -3,6 +3,7 @@ sim.mjs people
 sim.mjs keys
 sim.mjs random
 rules-check.mjs
+ladder-check.mjs
 modes-check.mjs rules
 modes-check.mjs team
 modes-check.mjs tag
@@ -11,3 +12,7 @@ modes-test.mjs roof 150
 modes-test.mjs race 150
 modes-test.mjs tag 150
 modes-test.mjs horse 150
+modes-test.mjs levels 150
+
+dev/hunt.mjs 2 check
+dev/late.mjs check

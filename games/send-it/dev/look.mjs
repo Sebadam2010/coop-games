@@ -1,0 +1,6 @@
+// node games/send-it/dev/look.mjs   pictures of the new moves in the real page (slide, palm spin, tag end)
+import { duo } from '../../../tools/duo.mjs'; import path from 'node:path'; await duo(path.basename(path.resolve(import.meta.dirname, '..')), async ({ host, guest, shot, wait, log }) => {
+  for (const p of [host, guest]) await p.evaluate(() => __game.act('next')); await wait(500); await host.evaluate(() => __game.skipTo('free')); await wait(1200);
+  const go = (p, x, l, key, kind, d) => p.evaluate(([x, l, key, kind, d]) => new Promise((res) => { const G = __game, k = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })); G.put(x, l); k('keydown', 'ArrowRight'); if (key) k('keydown', key); const f = () => { const h = G.r.hint(); if (h && h.kind === kind && h.tau < .02) { k('keydown', 'Space'); k('keyup', 'Space'); setTimeout(() => { if (key) k('keyup', key); res(G.r.mode); }, d); } else requestAnimationFrame(f); }; f(); }), [x, l, key, kind, d]);
+  const a = await Promise.all([go(host, 88, 1, '', 'slide', 330), go(guest, 88.6, 0, '', 'slide', 330)]); await shot('slide'); log(a.join()); await wait(1500); const b = await Promise.all([go(host, 12, 0, 'KeyA', 'palm', 520), go(guest, 12.5, 1, 'KeyA', 'palm', 520)]); await shot('palm'); log(b.join()); await wait(1200);
+}, { lag: 60, max: 60 });

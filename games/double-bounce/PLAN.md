@@ -107,7 +107,7 @@ Checks: `turn-check.mjs copy|echo|bid|blitz|add [lag]` compares both real pages 
 Scores as briefed > with changes: Launchpad 6.5 > 8.5 (build first), Let It Ride 6 > 8 (second, after they played the first: all four are "bank or lose it"), Greedy 5.5 > 7.5 (not yet), Air Mail 4.5 > 6.5 (do not build: it plays itself and is crack the egg again).
 - Launchpad, smallest version: one bed, three tiers (Backyard, Blimp, Orbit) with gravity 9.8 / 7 / 4 and the same fastest throw (online.js: below 9 the cap is 6.8 now). One good throw (q .6) always reaches the target, height earns nothing. The target asks for a trick of the ladder, held within .35 s of the peak, judged on the flyer's PC; missed = no loss. The launcher calls "now" (only his screen shows when the porthole is open) and CATCHES: touching down together (q .5) saves a stumble and is the next throw. Only a crash loses the haul. Then roles swap, Bank or Go on. First test, before any art: is throw and catch good at 150 to 250 ms with grey boxes?
 - Let It Ride: BUILT 31 December (below).
-- Greedy: only a crash wipes; S locks the chain, standing still .4 s banks it; stumble or a third plain bounce costs one step; tricks 10 / 25 / 50 / 90 by level, x1 to x5 by different tricks; a crash gives half to the brother if he banks his.
+- Greedy: BUILT 31 December as one shared pot with a key (below). Air Mail: reworked and scored once more (6.5), dropped: a rhythm chore, and crack the egg again.
 - Menu: done, tabs Together / Against / Practice (`MTAB` in main.js), NEW on the latest two.
 ### Launchpad, how it works (built; nobody but bots has played it, wait for a score)
 - One bed (`beds: [0]`), the mode answers `leave` itself (modes.js) and throws the flyer with exactly the speed of the tier. The THROW: the launcher curls up (S) on his way down = cannonball, and both touch down together (`launch()` q .6). Without the S nothing happens, so he picks the moment. Only his screen shows when the porthole will be open at the flyer's peak: he has to say "now".
@@ -124,3 +124,10 @@ Scores as briefed > with changes: Launchpad 6.5 > 8.5 (build first), Let It Ride
 - Only tricks that turn over count as a try, plain jumps are free. Another trick, or a shape under 8.5 on a "clean" card: one more chance. A fall loses the pot, unless the brother lands at the same moment (`launch() >= .4`), rings show him when.
 - Five deals; the world of the next one is told first: moon (place 5), wind, super springs, upside down. The last three are the silly settings (`st.silly`, `looks()` in mode-more.js for the picture).
 - Average bots: Easy about 20 of 21 deals done, Medium 18 of 21, Hard 6 of 9; 20 s a deal, on Hard 45 s.
+
+### Greedy!, how it works (built 31 December; only bots have played it, wait for a score)
+- `mode-greedy.js` (rules, braking, bot), `-view.js` (GreedyView), `-check.mjs` (`parts`, `play <lag> <seed> [levels] [bots]`, `refresh`, `rate`). Against each other, one pot between two beds, no clock, first to 900.
+- Critic, second run: 5 as one pot for everybody (staying low and stopping first always won), 8 with the KEY: the best trick in the pot holds it, as good is enough, seen already = half. Pot opens at 150. Braking (S) sounds the siren; standing still 1.2 s takes it; an equal trick landed before that snatches the key; a fall drops it.
+- Own level per brother moves the prices (`PRICE`): Easy 25/50/90, Medium 10/25/50/90, Hard 5/10/25/50.
+- Average bots: 5 to 6 minutes, 38 sirens: 20 takes, 10 snatched. If people hardly ever snatch, make `STAND` longer.
+- Host waits `LATE` .45 s for late news before a pot is gone; what counts is the landing time.

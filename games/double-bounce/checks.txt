@@ -29,6 +29,10 @@ mode-ride-check.mjs parts
 mode-ride-check.mjs play 150 1
 mode-ride-check.mjs play 250 2 2
 mode-ride-check.mjs refresh
+mode-greedy-check.mjs parts
+mode-greedy-check.mjs play 150 1
+mode-greedy-check.mjs play 250 2 1,2 beginner,average
+mode-greedy-check.mjs refresh
 rules-check.mjs tasks:0.2@3,2.0@3,3.2@3
 rules-check.mjs tasks:1.1@2,4.2@2,5.1@3
 

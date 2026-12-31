@@ -7,9 +7,10 @@ import * as BZ from './mode-blitz.js';
 import * as RC from './mode-race.js';
 import * as LP from './mode-launchpad.js';
 import * as RI from './mode-ride.js';
+import * as GY from './mode-greedy.js';
 import * as D from './ladder.js';
 
-export const MODES = [VS, MM, BD, BZ, RC, LP, RI];
+export const MODES = [VS, MM, BD, BZ, RC, LP, RI, GY];
 export const of = (s) => MODES.find((m) => m.on(s)) || null;
 export const on = (s) => !!of(s);
 export const stage = (s) => of(s).stage(s);
@@ -47,4 +48,4 @@ const GONE = ['dunk', 'party', 'roof', 'pvp'];
 export function clear(s) {
   let gone = GONE.includes(s.ph) || s.ph === 'vs' && s.vs?.kind !== 'show'; for (const k of GONE) if (s[k]) delete s[k]; if (s.vs && s.vs.kind !== 'show') s.vs = null; return gone;
 }
-export { VS, MM, BD, BZ, RC, LP, RI, D };
+export { VS, MM, BD, BZ, RC, LP, RI, GY, D };

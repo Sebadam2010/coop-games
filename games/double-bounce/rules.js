@@ -111,7 +111,7 @@ const blank = () => ({ tricks: [0, 0], falls: [0, 0], turns: [0, 0], top: [0, 0]
 // what older saves do not have yet
 const fill = (s) => { s.rec ??= { h: [0, 0], x: [0, 0] }; s.rec.q ??= {}; if (s.les && !LESSON[s.les.i]) s.les = { i: 0, ok: [0, 0] }; s.eve ??= null; s.nights ??= 0; s.wins ??= [0, 0]; s.skEdit ??= false; if (!s.tv) { s.tv = 2; for (const k of ['0.1', '1.0', '2.0', '2.2', '3.0', '4.2', '5.0', '5.2']) delete s.rec.q[k]; } return s; };      // tv: these tasks are new ones, so an old best does not fit; medals stay
 // after a load: a task that was running starts again, the rest carries on
-const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more', 'bid', 'blitz', 'race', 'launchpad', 'ride'];
+const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more', 'bid', 'blitz', 'race', 'launchpad', 'ride', 'greedy'];
 export function revive(s) { if (M.clear(s) || !PH.includes(s.ph)) { s.run = null; go(s, 'menu'); } M.back(null, s); fill(s); if (!PLACES[s.place]?.tasks[s.task]) s.place = s.task = 0; s.cc && (s.cc.t = 25); if (s.ph === 'play' || s.ph === 'intro') start(s, s.place, s.task, []); s.ok = [0, 0]; s.sid++; return s; }
 export const skills = (s) => { const o = {}; for (const k in SKILLS) o[k] = 1 + s.skill[k] * SKILLS[k].k; return o; };
 // THE LEVELS OF THE TOUR: Easy is the tour as it always was; Medium and Hard ask for other tricks in the same places. Medals of their own (s.tl)

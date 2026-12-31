@@ -1,0 +1,9 @@
+# what tools/release.sh runs before publishing: one script with its arguments per line
+sim.mjs basics
+sim.mjs careful
+sim.mjs careless
+sim-bots.mjs 24 beginner
+sim-bots.mjs 24 medium
+sim-bots.mjs 24 good
+test.mjs play 150
+test.mjs refresh 250

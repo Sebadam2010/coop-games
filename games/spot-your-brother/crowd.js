@@ -1,0 +1,43 @@
+// The crowd: 45 figures made in code, drawn with about ten instanced meshes. Both pages and the replay use the same poses, so nobody looks special.
+import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; import { ACT, N } from './rules.js';
+const M = THREE.Matrix4, V = THREE.Vector3, E = THREE.Euler, Q = THREE.Quaternion, sin = Math.sin;
+export const COAT = ['#e0402f', '#2f7fe0', '#f2b51d'];
+export const paint = (g, col) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const c = new THREE.Color(col), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+export const part = (g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => paint(g.applyMatrix4(new M().compose(new V(x, y, z), new Q().setFromEuler(new E(rx, ry, rz)), new V(sx, sy, sz))), col);
+export const merge = (l) => mergeGeometries(l); const S = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), C = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n);
+const SKIN = '#f3b98d', DARK = '#2a2233';
+const GEO = {
+  body: () => new THREE.LatheGeometry([[0, .3], [.3, .3], [.37, .42], [.38, .62], [.31, .86], [.2, 1.02], [0, 1.06]].map(([x, y]) => new THREE.Vector2(x, y)), 18),
+  // the shirt front stays with the body, the head turns
+  front: () => merge([part(S(.17, 12, 8), '#fff6e6', 0, .82, .21, -.25, 0, 0, .8, 1.25, .5), part(new THREE.ConeGeometry(.07, .12, 8), DARK, -.06, .99, .27, 0, 0, -1.57), part(new THREE.ConeGeometry(.07, .12, 8), DARK, .06, .99, .27, 0, 0, 1.57), part(S(.028, 8, 6), '#ffd75a', 0, .72, .375), part(S(.028, 8, 6), '#ffd75a', 0, .58, .39)]),
+  head: () => merge([part(S(.25, 18, 14), SKIN, 0, .18, 0, 0, 0, 0, 1, .95, .95), part(S(.085, 10, 8), '#ee8f70', 0, .16, .26), part(S(.05, 8, 6), '#fff', -.09, .24, .2), part(S(.05, 8, 6), '#fff', .09, .24, .2), part(S(.026, 6, 5), DARK, -.085, .24, .243), part(S(.026, 6, 5), DARK, .085, .24, .243), part(S(.1, 10, 6), '#5a3522', -.085, .085, .225, 0, 0, .35, 1.05, .42, .5), part(S(.1, 10, 6), '#5a3522', .085, .085, .225, 0, 0, -.35, 1.05, .42, .5), part(S(.05, 8, 6), SKIN, -.25, .18, 0), part(S(.05, 8, 6), SKIN, .25, .18, 0)]),
+  arm: () => merge([part(new THREE.CapsuleGeometry(.075, .3, 4, 8), '#ffffff', 0, -.2, 0), part(C(.09, .09, .06, 10), '#ffffff', 0, -.36, 0)]),
+  hand: () => part(S(.085, 10, 8), '#fffaf0', 0, -.45, 0),
+  leg: () => merge([part(C(.08, .08, .28, 8), '#3b3350', 0, -.14, 0), part(S(.12, 10, 8), DARK, 0, -.29, .05, 0, 0, 0, .8, .5, 1.25)]),
+  hat0: () => merge([part(C(.3, .3, .035, 20), '#241d30', 0, .34, 0), part(C(.21, .185, .36, 18), '#241d30', 0, .53, 0), part(C(.193, .19, .08, 18), '#d8453a', 0, .4, 0)]),
+  hat1: () => merge([part(C(.42, .43, .035, 22), '#f0d48a', 0, .33, 0), part(C(.2, .22, .15, 18), '#f0d48a', 0, .42, 0), part(C(.223, .226, .06, 18), '#2f6fd0', 0, .375, 0)]),
+  hat2: () => merge([part(new THREE.ConeGeometry(.2, .5, 16), '#ff62b0', 0, .57, 0), part(C(.115, .145, .07, 16), '#fff36b', 0, .55, 0), part(C(.17, .195, .06, 16), '#fff36b', 0, .4, 0), part(S(.075, 10, 8), '#ffffff', 0, .83, 0)]),
+  cup: () => merge([part(C(.075, .055, .13, 10), '#ffffff', 0, -.5, .1), part(C(.065, .065, .01, 10), '#6b3f22', 0, -.435, .1), part(new THREE.TorusGeometry(.04, .013, 6, 10), '#ffffff', 0, -.5, .19, 0, 1.57)]) };
+const P = ['lean', 'up', 'al', 'ar', 'sp', 'yaw', 'pit', 'cup', 'roll', 'sq'], K = P.length; // lean, hop, arms left/right, arms out, head turn/nod, cup, body roll, squash
+const tmpA = new M(), tmpB = new M(), tmpC = new M(), q = new Q(), e = new E(), v = new V(), one = new V(1, 1, 1), HIDE = new M().makeScale(0, 0, 0);
+const mat = (out, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => out.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), s === 1 ? one : new V(s, s, s));
+export class Crowd {
+  constructor(scene) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), plain = new THREE.MeshStandardMaterial({ roughness: .8 }); this.g = {};
+    for (const k in GEO) { const g = GEO[k](), n = k === 'arm' || k === 'hand' || k === 'leg' ? N * 2 : N, im = new THREE.InstancedMesh(g, k === 'body' ? plain : m, n); im.castShadow = k !== 'front' && k !== 'cup' && k !== 'hand'; im.frustumCulled = false; scene.add(im); this.g[k] = im; }
+    this.f = Array.from({ length: N }, (_, i) => ({ x: 0, z: 0, h: 0, act: 0, t: i, ph: i * 1.7, p: new Float32Array(K), v: 0, seen: false })); this.looks = null; }
+  // only: everybody else turns grey (replay)
+  dress(looks, only = -1) { this.looks = looks; const c = new THREE.Color(), gray = new THREE.Color('#b9b4ba'), white = new THREE.Color('#fff'); looks.forEach((l, i) => { const g = only >= 0 && i !== only; c.set(g ? gray : COAT[Math.floor(l / 3)]); this.g.body.setColorAt(i, c); this.g.arm.setColorAt(i * 2, c); this.g.arm.setColorAt(i * 2 + 1, c); for (const k of ['head', 'front', 'hat0', 'hat1', 'hat2', 'cup']) this.g[k].setColorAt(i, white); for (const k of ['hand', 'leg']) { this.g[k].setColorAt(i * 2, white); this.g[k].setColorAt(i * 2 + 1, white); } }); for (const k in this.g) if (this.g[k].instanceColor) this.g[k].instanceColor.needsUpdate = true; }
+  jump() { for (const f of this.f) f.seen = false; } // after a cut nobody walks across the screen
+  // src(i) -> x, z, heading, act: the same four numbers for everybody
+  update(dt, src) { const T = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < N; i++) { const s = src(i), f = this.f[i]; if (!f.seen) { f.x = s.x; f.z = s.z; f.seen = true; } const d = Math.hypot(s.x - f.x, s.z - f.z); f.x = s.x; f.z = s.z; f.h = s.h; f.v += ((dt > 0 ? d / dt : 0) - f.v) * Math.min(1, dt * 12); if (s.act !== f.act) { f.act = s.act; f.t = 0; } f.t += dt; f.ph += d * 5.2;
+      const t = f.t, a = f.act, go = a === ACT.walk ? Math.min(1, f.v / 1.2) : 0, sw = sin(f.ph), br = sin(t * 2 + i); T.fill(0); T[4] = .22;
+      if (go) { T[1] = Math.abs(Math.cos(f.ph)) * .06 * go; T[2] = sw * .7 * go; T[3] = -sw * .7 * go; T[8] = sw * .05 * go; T[0] = .06; } else T[1] = br * .008;
+      if (a === ACT.look) { T[5] = sin(t * 1.5) * .8; T[6] = -.2; } else if (a === ACT.sip) { T[7] = 1; T[3] = -1.75 - .35 * Math.max(0, sin(t * 2.2)); T[6] = -.35 * Math.max(0, sin(t * 2.2)); } else if (a === ACT.lean || a === ACT.prank) { T[0] = .42; T[2] = -1.05; T[3] = -1.05; T[6] = .2; T[4] = .05; if (a === ACT.lean) { T[3] += sin(t * 2.6) * .16; T[8] = sin(t * 1.4) * .03; } else { T[2] += sin(t * 15) * .38; T[3] -= sin(t * 15) * .38; T[8] = sin(t * 15) * .045; } } else if (a === ACT.chat) { T[3] = -1 + sin(t * 4) * .35; T[2] = -.3; T[5] = sin(t * 1.1) * .35; T[8] = sin(t * 4) * .025; }
+      else if (a === ACT.wave) { T[3] = -2.9; T[4] = .3 + sin(t * 11) * .35; T[1] = Math.abs(sin(t * 6.5)) * .16; T[6] = -.25; } else if (a === ACT.gasp) { T[2] = T[3] = -2.7; T[4] = .45; T[1] = Math.max(0, sin(Math.min(t * 7, 3.14))) * .34; T[0] = -.12; } else if (a === ACT.net) { T[9] = .3; T[2] = -1.6 + sin(t * 9 + i) * .5; T[3] = -1.6 - sin(t * 9 + i) * .5; T[8] = sin(t * 7 + i) * .13 * (t < 6 ? 1 : .3); T[0] = .15; }
+      const k = Math.min(1, dt * (a === ACT.wave || a === ACT.gasp || a === ACT.prank ? 18 : go ? 16 : 9)), p = f.p; for (let j = 0; j < K; j++) p[j] += (T[j] - p[j]) * k;
+      const G = this.g, legK = go, base = mat(tmpA, f.x, p[1] - p[9] * .25, f.z, p[0], f.h, p[8]); if (p[9] > .01) base.scale(v.set(1 + p[9] * .3, 1 - p[9] * .5, 1 + p[9] * .3)); G.body.setMatrixAt(i, base); G.front.setMatrixAt(i, base);
+      tmpB.multiplyMatrices(base, mat(tmpC, 0, 1.02, 0, p[6], p[5], 0)); G.head.setMatrixAt(i, tmpB); const hat = this.looks ? this.looks[i] % 3 : 0; for (let h = 0; h < 3; h++) G['hat' + h].setMatrixAt(i, h === hat ? tmpB : HIDE);
+      tmpB.multiplyMatrices(base, mat(tmpC, -.3, .86, 0, p[2], 0, -p[4])); G.arm.setMatrixAt(i * 2, tmpB); G.hand.setMatrixAt(i * 2, tmpB); tmpB.multiplyMatrices(base, mat(tmpC, .3, .86, 0, p[3], 0, p[4])); G.arm.setMatrixAt(i * 2 + 1, tmpB); G.hand.setMatrixAt(i * 2 + 1, tmpB); if (p[7] > .5) { tmpB.multiply(mat(tmpC, 0, -.45, .05, -p[3], 0, 0)).multiply(mat(tmpC, 0, .5, -.03)); G.cup.setMatrixAt(i, tmpB); } else G.cup.setMatrixAt(i, HIDE);
+      const root = mat(tmpA, f.x, p[9] * -.2, f.z, 0, f.h, 0), up = p[1] > .1 ? p[1] : 0; for (let L = 0; L < 2; L++) { tmpB.multiplyMatrices(root, mat(tmpC, L ? .14 : -.14, .34 + up + (go ? Math.max(0, L ? Math.cos(f.ph) : -Math.cos(f.ph)) * .06 : 0), 0, (L ? sw : -sw) * .75 * legK)); G.leg.setMatrixAt(i * 2 + L, tmpB); } }
+    for (const k in this.g) this.g[k].instanceMatrix.needsUpdate = true; } }

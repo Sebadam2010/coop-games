@@ -11,3 +11,4 @@ test.mjs refresh 150
 test.mjs watch 150
 test.mjs night3 150
 test.mjs night4 150
+test.mjs swap 100

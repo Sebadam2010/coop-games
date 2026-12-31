@@ -49,6 +49,7 @@ function happened(e) {
     case 'step': sound.play(e.wall ? 'li_kick' : 'boot', { vol: e.wall ? .3 : .05 + .02 * v, rate: 1.25, jitter: .12 }); if (v > 5.5 && !e.wall) st.parts.burst({ pos: foot(), n: 2, shape: 'smoke', col: ['#d9d2c4'], speed: .7, up: .4, size: .07, life: .3, grav: .3 }); break;
     case 'jump': sound.play('ball_whoosh', { vol: .22, rate: 1.1 }); if (!e.bar) puff(st, foot(), .15); break;
     case 'hand': sound.play('li_land', { vol: .45, rate: 1.1 }); { const p = r.pins?.hL?.p || r.pins?.hR?.p; if (p) puff(st, V(p[0], p[1] + .03, p[2]), .2); } break;
+    case 'stumble': sound.play('mat_flop', { vol: .25 }); puff(st, foot(), .35); { const o = combo.fall(); cashOut(o); } break;
     case 'grab': sound.play(e.cat ? 'li_land' : 'li_clink', { vol: .45 }); break; case 'whoosh': sound.play('twist_whoosh', { vol: .35 }); break; case 'roll': case 'slide': sound.play('li_roll', { vol: .4 }); puff(st, foot(), .4); break;
     case 'land': if (e.v > 2.2) { sound.play('li_land', { vol: clamp(e.v * .06, .1, .4), rate: .85 }); puff(st, foot(), clamp(e.v / 14, .1, .5)); } break; case 'heavy': sound.play('mat_flop', { vol: .3 }); st.shake(.16); break;
     case 'fall': sound.play('mat_flop', { vol: .5 }); sound.play('li_oh', { vol: .4 }); st.shake(.25); puff(st, foot(), .6); { const o = combo.fall(); if (o && o.n > 1) st.pop('OUCH', at().setY(r.y + .9), { col: '#ffb08a', size: 34 }); cashOut(o); } se.feel({ k: 'fall', a: attempt, x: +r.x.toFixed(1) }); break; case 'thud': sound.play('li_tumble', { vol: .3 }); break;

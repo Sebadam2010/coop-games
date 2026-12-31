@@ -34,6 +34,8 @@ Live: picture lesson, free run in the schoolyard, four modes (keys 1 to 4 in the
 
 - `turn-check.mjs [lag] [folder]`: Copy me on two pages, every text about who is up against the real state. Found on 31 December: a second ENTER on the start card began the line (now `m.hush`), a miss and the fall after it cost two tries (now attempts are numbered, `m.a`), texts meant for the other one. The one who waits is told what the brother REALLY does (runs, stands, looks at an example, is away) and what comes next.
 
+- Second round, 31 December: a press in the middle of a move is kept up to 0.65 s if something to jump is in reach (`dev/press.mjs`: ignored presses 85 of 178 before, 34 of 155 after); an edge missed by a hair is a stumble (`stumble`, keeps his feet, ends the combo), not a fall. New moves: big bounce (`tramp`), underbar (`under`: a box with `under`), wall spin (`wallspin`: A at a painted wall). New places: yard from x 113 to 163, on the roofs the blocks `bounce` (one in every run) and `bars`. Pictures: `dev/look2.mjs`.
+
 ## Open
 - Nobody has played or heard it: feel of SPACE, speed, sounds, camera; how long a chase lasts between people (simulated 3 to 99 s, middle about 20).
 - Nobody has tried the levels: is Easy friendly, are the double twists on Insane possible for real fingers (two quick taps of ↑)?

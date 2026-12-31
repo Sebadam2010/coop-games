@@ -13,11 +13,13 @@ const MEAN = {
   'Back half-in': DB + ', ½ twist in the first', 'Back half-out': DB + ', ½ twist in the second', 'Barani-in': DF + ', ½ twist in the first', 'Half-out': DF + ', ½ twist in the second',
   'Back half-in half-out': DB + ', ½ twist in each', 'Half-in half-out': DF + ', ½ twist in each', 'Full-in': DB + ', full twist in the first', 'Full-out': DB + ', full twist in the second', 'Front Full-in': DF + ', full twist in the first', 'Front Full-out': DF + ', full twist in the second',
   'Full-half': DF + ', full twist, then ½ twist', 'Rudy-in': DF + ', 1½ twists in the first', 'Rudy-out': DF + ', 1½ twists in the second', 'Full-in full-out': DB + ', full twist in each', 'Double full double back': DB + W(2), 'Miller': DB + W(3), 'Randy-out': DF + W('2½'), 'Triffis': 'Triple front somersault' + H,
+  '1½ twist jump': 'Turn 1½ times, stand on your feet', 'Back drop with full twist': 'Fall back, turn once, land on your back', 'Front drop with full twist': 'Fall forward, turn once, land on your front', 'Double back with full twist': DB + ', full twist in the second', 'Double front with half twist': DF + ', ½ twist in the second', 'Double back with half twist': DB + ', ½ twist in the second',
   'Tuck jump': 'Pull your knees to your chest', 'Pike jump': 'Straight legs up, touch your toes', 'Seat drop': 'Land sitting, legs straight', 'Back drop': 'Land flat on your back', 'Front drop': 'Land flat on your front', 'Knee drop': 'Land on your knees',
 };
 const PART = { seat: 'your seat', knees: 'your knees', back: 'your back', front: 'your front' };
 export function explain(name) {
   let n = String(name || '').replace(/ \((tuck|pike|straight)\)$/, ''), to = ''; if (MEAN[n]) return MEAN[n];
+  if (/^\d?[¼½¾]|^\d[¼½¾]/.test(n) && / (back|front) somersault to /.test(n)) { const [, k, d, p] = /^(\S+) (back|front) somersault to (\w+)/.exec(n); return `${{ '1¼': 'One turn and a quarter', '1¾': 'Nearly two turns', '2¼': 'Two turns and a quarter', '2¾': 'Nearly three turns' }[k] || k} ${d === 'back' ? 'backwards' : 'forwards'}, land on ${PART[p]}`; }
   n = n.replace(/ to (seat|knees|back|front)$/, (_, p) => ((to = p), '')); const m = MEAN[n];
   return m && to ? `${m}, land on ${PART[to]}` : '';
 }

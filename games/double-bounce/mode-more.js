@@ -12,7 +12,7 @@
 //   g = { kind: 'add' | 'day' | 'rules', step, ok, list: [trick], who, pos, hearts, ... }     steps: intro play over show end | watch
 //   a trick = { n name, q quarter somersaults, h half twists, b backwards, s shape, f from, t to, w who added it }
 // Buttons: add, day, horse, ready (NEXT, again: taken back), moreagain, morewatch, moreout, moretell, silly { k }, hx { k, v }, menu
-import { Pilot, MOVES } from './pilot.js'; import { PAGES } from './mode-more-pics.js';
+import { Pilot, MOVES } from './pilot.js'; import { PAGES } from './mode-more-pics.js'; import * as L from './ladder.js';
 export const PLUG = {
   'rules.js': [
     ["import * as V from './", "import * as MM from './mode-more.js';\nimport * as V from './"],
@@ -64,8 +64,11 @@ export const mayAdd = (list, t) => (list.slice(-TUNE.near).some((x) => alike(x, 
 export function keysOf(t, face = 1) {
   const k = []; if (t.f !== 'feet') return k; if (t.q < 3 && /back|front/.test(t.t)) k.push(t.b === face > 0 ? '←' : '→', 'F'); else if (t.q >= 3) k.push(t.b === face > 0 ? '←' : '→', t.s === 'pike' ? 'D' : t.s === 'straight' ? 'F' : 'S'); else if (t.t === 'seat') k.push('D'); else if (!t.h && t.t === 'feet') k.push(t.s === 'pike' ? 'D' : 'S'); for (let i = 0; i < Math.min(4, t.h); i++) k.push('↑'); return k;
 }
+// does he know it from before the ladder? Then that one: it is jumped higher, never straight from sitting
+const known = (t) => Object.entries(MOVES).some(([n, m]) => !/^(rc|bz|more)/.test(n) && !m.seat && (m.som || 0) === Math.round(t.q / 4) && (!t.q || m.dir === (t.b ? -1 : 1)) && (m.tw?.[0] || 0) === t.h);
 // its name for the pilot; what he does not know yet he learns here (only for "show me", watching and the test bots)
 export function moveOf(t) {
+  { const k = t.lad || Object.keys(L.T).find((n) => L.T[n].l > 1 && L.same(L.T[n], { quarters: t.q, halves: t.h, to: t.t, back: t.b, shape: t.s })); if (k && t.f === 'feet' && !(t.t === 'feet' && known(t))) return 'rc ' + k; }
   if (t.q === 1 && !t.h && /back|front/.test(t.t)) return t.t === 'back' ? 'Back drop' : 'Front drop';
   const som = Math.round(t.q / 4), dir = t.b ? -1 : 1; for (const n in MOVES) { const m = MOVES[n]; if ((m.som || 0) === som && (!som || m.dir === dir) && (m.tw?.[0] || 0) === t.h && !!m.seat === (t.t === 'seat') && (som || t.h || m.seat || m.shape === t.s) && (!som || t.h || m.shape === (t.s === 'loose' ? 'tuck' : t.s))) return n; }
   for (const n in MOVES) { const m = MOVES[n]; if (som && m.som === som && m.dir === dir && (m.tw?.[0] || 0) === t.h) return n; }
@@ -86,9 +89,15 @@ const two = () => ({ i: 0, got: [0, 0], at: [0, 0], d: [0, 0], tog: 0, miss: [0,
 export function start(s, kind, out, quick) {
   const m = mine(s), g = { kind, step: 'intro', pt: 0, t: 0, ok: [0, 0], seed: Math.floor(Math.random() * 1e6), pend: [null, null], fell: [-9, -9], list: [], who: 0, pos: 0, hearts: TUNE.hearts, won: 0 }; if (s.ph !== 'more' || m.g?.show) s.sid++;
   if (kind === 'add') { g.who = m.g?.kind === 'add' ? 1 - (m.g.first || 0) : hash(g.seed, 9) < .5 ? 0 : 1; g.first = g.who; g.turn = 1; g.bad = [0, 0]; g.added = [0, 0]; g.miss = {}; g.peek = []; g.sad = 0; }
-  if (kind === 'day') { g.day = today(); g.list = daily(g.day); }
+  if (kind === 'day') { g.day = today(); } if (kind !== 'rules') level(s, g);
   m.g = g; s.ph = 'more'; s.pt = 0; s.cc = null; s.run = null; s.res = null; out.push(['moremode', { kind }]); if (quick) begin(s, out);
 }
+// how hard (ladder.js). Add One: the trick that is added must be this hard; more hearts on Hard and Insane. Today's list: one list for each level.
+// best and stamps are those of Easy as before; the other levels have their own in bestL and stampL
+function level(s, g) { g.lv = L.get(s, g.kind); if (g.kind === 'day') g.list = daily(g.day, g.lv); else g.hearts = g.max = TUNE.hearts + Math.max(0, g.lv - 2); }
+export function relevel(s) { const g = on(s) ? s.more.g : null; if (g && ['add', 'day'].includes(g.kind) && g.step === 'intro') level(s, g); }
+export const bestOf = (m, l = 1) => (l > 1 ? m?.bestL?.[l] : m?.best) || null, stampOf = (m, day, l = 1) => (l > 1 ? m?.stampL?.[l]?.[day] : m?.stamps?.[day]) || 0;
+const easy = (g, t) => (g.lv || 1) > 1 && L.rank({ quarters: t.q, halves: t.h, to: t.t, shape: t.s, back: t.b }) < g.lv;
 function begin(s, out) { const g = s.more.g; if (g.kind === 'day') return together(s, out); to(g, 'play'); out.push(['go', { from: 0 }], ['moreturn', { who: g.who, n: 0, first: 1 }]); }
 // both do the whole list at the same time, on the big stage. re: a trick that went wrong is tried again (today's list)
 function together(s, out) { const g = s.more.g; g.show = two(); g.re = g.kind === 'day'; g.all = 1; s.sid++; to(g, 'show'); g.pend = [null, null]; out.push(['go', { from: 0 }], ['moreshow', { n: g.list.length }]); }
@@ -103,7 +112,7 @@ export function act(s, who, a, out) {
   const end = g.step === 'end', next = k === 'ready' && ['intro', 'over', 'rules', 'show'].includes(g.step) || k === 'moreagain' && end && g.pt > .5;
   if (next) { g.ok[who] = g.ok[who] ? 0 : 1; out.push(['moreok', { who, on: g.ok[who] }]); if (g.ok[0] && g.ok[1]) onward(s, out); }
   else if (k === 'ready' && g.step === 'watch') unwatch(s, out);
-  else if (k === 'morewatch' && (end || g.step === 'over' || g.step === 'intro' && s.more.best)) { const l = g.step === 'intro' ? s.more.best.list : g.list; if (l.length) { g.w = { l, back: g.step, n: (g.w?.n || 0) + 1, seen: [0, 0] }; to(g, 'watch'); out.push(['morewatch', { n: l.length }]); } }
+  else if (k === 'morewatch' && (end || g.step === 'over' || g.step === 'intro' && bestOf(s.more, g.lv))) { const l = g.step === 'intro' ? bestOf(s.more, g.lv).list : g.list; if (l.length) { g.w = { l, back: g.step, n: (g.w?.n || 0) + 1, seen: [0, 0] }; to(g, 'watch'); out.push(['morewatch', { n: l.length }]); } }
   else if (k === 'moreout' && canOut(g)) { const [t] = g.list.splice(g.pos, 1); g.miss = {}; g.peek = []; if (!g.list.length) g.pos = 0; out.push(['moreout', { who, name: t.n }]); }
   else if (k === 'morestop' && g.step === 'play') { g.stop ??= [0, 0]; g.stop[who] = g.stop[who] ? 0 : 1; out.push(['moreok', { who, on: g.stop[who] }]); if (g.stop[0] && g.stop[1]) over(s, out, 'stop'); }
   return true;
@@ -138,14 +147,15 @@ export function feel(s, who, e, out) {
   if (e.k !== 'trick' || e.up) return; if (e.failed) return g.list.length || g.pos ? wrong(s, 'missed', '', out) : void out.push(['morefree', { who }]); if (!e.real) return;
   settle(s, out); if (g.step !== 'play' || who !== g.who) return; const t = small(e, who), want = g.list[g.pos];
   if (want ? !alike(want, t) && jump(t) : false) return;                                          // S to brake, D to steer: a jump on its own is never a mistake
-  g.pend[who] = { t, left: TUNE.stay, x: e.exec }; if (want ? alike(want, t) : !mayAdd(g.list, t)) out.push(['morehit', { who, i: g.pos, t, add: !want }]);
+  g.pend[who] = { t, left: TUNE.stay, x: e.exec }; if (want ? alike(want, t) : !mayAdd(g.list, t) && !easy(g, t)) out.push(['morehit', { who, i: g.pos, t, add: !want }]);
 }
 function settle(s, out) {
   const g = s.more.g, who = g.who, p = g.pend[who]; if (!p) return; g.pend[who] = null; const want = g.list[g.pos];
   if (want) { if (!alike(want, p.t)) return wrong(s, 'other', p.t.n, out); g.pos++; out.push(['moregood', { who, i: g.pos, n: g.list.length }]); return; }
+  if (easy(g, p.t)) { out.push(['easy', { who, name: p.t.n, l: g.lv }]); return; }
   const no = mayAdd(g.list, p.t); if (no) { out.push(['moreused', { who, why: no, name: p.t.n }]); return; }
   g.list.push(p.t); g.added[who]++; const n = g.list.length; out.push(['moreadd', { who, t: p.t, n }]); if (silly(s)) g.sad = 1; g.won = Math.max(g.won, n); if (n > (g.top?.length || 0)) g.top = g.list.slice();
-  if (TUNE.heartAt.includes(n) && g.hearts < TUNE.hearts && (g.hl || 0) < n) { g.hl = n; g.hearts++; out.push(['moreheart', { n: g.hearts }]); } if (n >= TUNE.max) return over(s, out, 'all');
+  if (TUNE.heartAt.includes(n) && g.hearts < (g.max || TUNE.hearts) && (g.hl || 0) < n) { g.hl = n; g.hearts++; out.push(['moreheart', { n: g.hearts }]); } if (n >= TUNE.max) return over(s, out, 'all');
   g.who = 1 - who; g.pos = 0; g.miss = {}; g.peek = []; g.stop = [0, 0]; g.turn++; g.pend = [null, null]; out.push(['moreturn', { who: g.who, n }]);
 }
 function wrong(s, why, name, out) {
@@ -153,8 +163,8 @@ function wrong(s, why, name, out) {
   out.push(['moreoops', { who: g.who, why, name, i, want: want && open({ ...g, pos: i }, 1 - g.who, i) ? want.n : '', left: g.hearts }]); if (g.hearts <= 0) over(s, out, 'hearts');
 }
 function over(s, out, why) {
-  const g = s.more.g, m = s.more; g.list = g.top || []; g.all = 1; g.why = why; const n = g.list.length; g.rec = n >= 2 && !g.sad && !silly(s) && n > (m.best?.n || 0); g.was = m.best?.n || 0;
-  if (g.rec) m.best = { n, list: g.list.slice(), at: today() }; to(g, 'over'); out.push(['moreover', { n, why, rec: g.rec }]);
+  const g = s.more.g, m = s.more; g.list = g.top || []; g.all = 1; g.why = why; const n = g.list.length; g.rec = n >= 2 && !g.sad && !silly(s) && n > (bestOf(m, g.lv)?.n || 0); g.was = bestOf(m, g.lv)?.n || 0;
+  if (g.rec) { const b = { n, list: g.list.slice(), at: today() }; if ((g.lv || 1) > 1) (m.bestL ??= {})[g.lv] = b; else m.best = b; } to(g, 'over'); out.push(['moreover', { n, why, rec: g.rec }]);
 }
 
 // ============================================================ BOTH AT ONCE: the routine at the end, and today's list
@@ -174,7 +184,7 @@ function both(s, out) {
 }
 function showStep(s, dt, out) { const g = s.more.g; for (const i of [0, 1]) if (g.step === 'show' && g.pend[i] && (g.pend[i].left -= dt) <= 0) keepIt(s, i, out); }
 function finish(s, out) {
-  const g = s.more.g, h = g.show, m = s.more; if (g.kind === 'day' && h) { const all = h.i >= g.list.length, n = h.miss[0] + h.miss[1]; g.medal = !all ? 0 : n <= DAY.gold ? 3 : n <= DAY.silver ? 2 : 1; g.old = m.stamps[g.day] || 0; if (g.medal > g.old) m.stamps[g.day] = g.medal; const k = Object.keys(m.stamps).sort(); while (k.length > 60) delete m.stamps[k.shift()]; }
+  const g = s.more.g, h = g.show, m = s.more; if (g.kind === 'day' && h) { const all = h.i >= g.list.length, n = h.miss[0] + h.miss[1]; g.medal = !all ? 0 : n <= DAY.gold ? 3 : n <= DAY.silver ? 2 : 1; const l = g.lv || 1; g.old = stampOf(m, g.day, l); if (g.medal > g.old) { if (l > 1) ((m.stampL ??= {})[l] = { [g.day]: g.medal }); m.stamps[g.day] = Math.max(l > 1 ? 0 : g.medal, m.stamps[g.day] || 0) || (l > 1 ? 1 : 0); } const k = Object.keys(m.stamps).sort(); while (k.length > 60) delete m.stamps[k.shift()]; }
   to(g, 'end'); out.push(['moreend', { kind: g.kind, tog: h?.tog || 0, n: g.list.length, medal: g.medal }]);
 }
 
@@ -182,8 +192,10 @@ function finish(s, out) {
 export const DAY = { n: 5, gold: 2, silver: 6 };
 const D = (n, q, h, b, s, t = 'feet') => ({ n, q, h, b, s, f: 'feet', t, w: 0 }), EASY = [D('Tuck jump', 0, 0, false, 'tuck'), D('Pike jump', 0, 0, false, 'pike'), D('Half twist', 0, 1, false, 'loose'), D('Full twist', 0, 2, false, 'loose'), D('Seat drop', 0, 0, false, 'pike', 'seat')], FLIP = [D('Back somersault', 4, 0, true, 'tuck'), D('Front somersault', 4, 0, false, 'tuck')], HARD = [D('Barani', 4, 1, false, 'straight'), D('Back full', 4, 2, true, 'straight'), D('Double back', 8, 0, true, 'tuck'), D('Double front', 8, 0, false, 'tuck'), D('1½ twist', 0, 3, false, 'loose')];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export function daily(day) {
+const RISE = [, , [1, 2, 2, 2, 2], [2, 3, 2, 3, 3], [3, 4, 3, 4, 4]];
+export function daily(day, lv = 1) {
   const k = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7), wd = new Date(day + 'T12:00').getDay(), hard = wd === 0 || wd === 6 ? 2 : wd % 2, l = []; let r = 0; const pick = (p) => { const f = p.filter((t) => !l.some((x) => alike(x, t))), a = f.length ? f : p; return a[Math.floor(hash(k, ++r) * a.length)]; };
+  if (lv > 1) { for (const x of RISE[lv]) { const p = L.ofLevel(x).filter((n) => { const t = L.T[n]; return t.q !== 1 && !l.some((o) => o.lad === n); }), n = p[Math.floor(hash(k + lv, ++r) * p.length)], t = L.T[n]; l.push({ ...D(t.n, t.q, t.h, !!t.back, t.shape || t.m.shape || 'loose', t.to), lad: n }); } return l; }
   for (const p of [EASY, FLIP, EASY, hard > 1 ? HARD : hash(k, 50) < .5 ? FLIP : EASY, hard ? HARD : FLIP]) l.push({ ...pick(p) }); return l;
 }
 

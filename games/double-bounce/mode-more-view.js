@@ -8,7 +8,7 @@
 //   .key(code)       KeyU silly drawer toggle + intro paging / Enter shortcuts
 //   .frame(dt, s)    every frame (even when !MM.on(s)): routine strip, Silly Settings UI, 3D silly effects
 //   .afterCam(dt, s) after cam.update: smooth camera flip for silly.flip
-import { ex } from './names.js'; import * as MM from './mode-more.js';
+import { ex } from './names.js'; import * as MM from './mode-more.js'; import { LEVELS } from './ladder.js';
 import { tile, HIDE, PLUS, heart, icon } from './mode-more-pics.js';
 
 export const SFX = [
@@ -461,13 +461,13 @@ export class MoreView {
       const title = MM.KINDS[g.kind]?.name || 'Add One';
       let extra = '';
       if (g.kind === 'day') {
-        const st = m.stamps?.[g.day] || 0;
+        const st = MM.stampOf(m, g.day, g.lv);
         extra = `<p class="mmStampCount">${esc(g.day || MM.today())}${st ? ` · Today: <b>${MEDALS[st]}</b>` : ''}</p>` +
           `<div class="mmPrev">${g.list.map((t) => `<div class="mmMini">${tile(t)}<span>${esc(t.n)}</span></div>`).join('')}</div>`;
-      } else if (g.kind === 'add' && m.best?.n) {
-        extra = `<p class="mmStampCount">Best routine: <b>${m.best.n}</b> tricks</p>`;
+      } else if (g.kind === 'add' && MM.bestOf(m, g.lv)?.n) {
+        extra = `<p class="mmStampCount">Best routine: <b>${MM.bestOf(m, g.lv).n}</b> tricks</p>`;
       }
-      const watchBtn = g.kind === 'add' && m.best?.list?.length
+      const watchBtn = g.kind === 'add' && MM.bestOf(m, g.lv)?.list?.length
         ? `<button class="btn alt" data-a="morewatch">Watch best routine</button>` : '';
       return `<h2>${title}</h2><div class="mmpic">${L[i].svg}</div><p class="mmline">${L[i].text}</p><p class="mmnum">${i + 1} of ${n}</p>${extra}` +
         `<div class="row">${i ? '<button class="btn alt" data-mm="back">BACK</button>' : ''}<button class="btn" data-mm="next">${i < n - 1 ? 'ENTER: NEXT' : g.ok[me] ? 'ENTER: not ready' : 'ENTER: START'}</button>${i < n - 1 && !g.ok[me] ? '<button class="btn alt" data-mm="skip">Skip</button>' : ''}${watchBtn}<button class="btn alt" data-a="menu">Menu</button></div>${this.dots(g.ok)}`;
@@ -544,7 +544,7 @@ export class MoreView {
 
     if (g.step === 'play') {
       const my = g.who === me;
-      const hearts = `<div class="mmHearts">${Array.from({ length: MM.TUNE.hearts }, (_, k) => `<span class="mmH">${heart(k < g.hearts ? 1 : 0)}</span>`).join('')}</div>`;
+      const hearts = `<div class="mmHearts">${Array.from({ length: g.max || MM.TUNE.hearts }, (_, k) => `<span class="mmH">${heart(k < g.hearts ? 1 : 0)}</span>`).join('')}</div>`;
       let stepLine = '';
       if (g.pos < g.list.length) {
         const want = g.list[g.pos], seen = MM.open(g, me, g.pos);
@@ -555,7 +555,7 @@ export class MoreView {
           stepLine += `<small class="mmTell">Tell him: ${esc(want.n)}!</small>`;
         }
       } else {
-        stepLine = my ? '<b>Add a new trick!</b>' : 'He must add a new trick!';
+        stepLine = my ? '<b>Add a new ' + (g.lv > 1 ? LEVELS[g.lv].n.toUpperCase() + ' ' : '') + 'trick!</b>' : 'He must add a new trick!';
       }
       const line = `<b style="color:${this.team[g.who].css}">${my ? 'YOUR TURN' : 'HIS TURN'}</b><br>${stepLine}`;
       const btns = [];

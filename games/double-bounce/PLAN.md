@@ -82,15 +82,38 @@ Every new mode is its own pair of files, `mode-<name>.js` (pure rules, runs in n
 - a trick counts only if `e.real` (tricks.js); one that is followed by a fall within .75 s does not count.
 - only the host changes the state; what happened to a body is decided on that body's own PC and told as an event; the other one is seen 80 to 250 ms late, so never let a late picture cost anybody anything.
 
+## Levels: how hard are the tricks (ladder.js, level-view.js)
+Easy, Medium, Hard, Insane; the Relaxed / Normal / Nasty of the start page is something else (help with landing, clocks).
+- One table `T` of 43 tricks sorted by measuring (`ladder-check.mjs try`): how long an average bot needs for one clean landing. `rank(e)` says how hard a done trick was. BOSS tricks (5) come only as the last trick of an Insane match.
+- `s.lv[mode]`; act `{ a: 'lv', l }`, counts from the next round. In the two races each brother has his own level (a handicap), else one level for both. Row of four pictures on the start and end pages, button "Level" on the score card.
+- Races: tricks of that level, harder = shorter (first to 7, 7, 5, 3). I can do that: other cards (`DECKS`). Blitz: rows twisted and double. Copycat and Add One: easier tricks do not count ("Too easy"). Today's list: one list for each level. Tour: Easy (as it was), Medium, Hard (`UP` in rules.js) with medals of their own (`s.tl`).
+- No levels: Show-off (free tricks, hard ones already pay more), free jumping, lesson.
+- Old saves: old totals, medals and bests stay with Easy; a race that was running goes on.
+
 ## The two trick races (mode-race.js, -view.js, -check.mjs)
 FIRST TO LAND IT (`first`): one trick for both, first to 7. RACE THE LIST (`list`): the same 8 or 14 tricks for both. One module, state `s.race`.
 - Same start: the `go` message (`quiet`: no shout) puts both on the bed at a shared time; 1.7 s later (`floor.rcGo`, own clock) the trick shows. Only flights that begin after that count.
 - Fair: each PC stamps its own landing and says four times a second how far it is (`rct`). The host decides when both are .75 s past the landing. Within .03 s: a point for both (first).
 - Stuck: hint after 20 s, another trick after 40 s if both want it (X), in the list alone after 75 s. V shows the trick.
-- Tricks: table `T` with a level 1 to 5, measured with `rate`; `paper` plays thousands of races with those times (needs `rate` first; writes shots/race/rate.json).
+- Tricks: table `T` in ladder.js; `paper` plays thousands of races with those times (needs `rate` first; writes shots/race/rate.json).
 - Open: no human has played it. Two equally quick players often land easy tricks in the same flight, so those points are close.
 
 ## Whose turn is it (fixed 30 December, late)
 The owner's bug: in Copycat the second player read that the brother was doing a trick when he was not. Causes: the words were drawn once per 6 pictures (a slow PC showed an old turn), the name of a trick stayed over his head when his packets stopped, and "Your brother does a trick" was shown all through his turn.
 Now: `fresh()` in main.js draws the words by the clock and at once when the turn changes; `hisCall` (online.js) is empty when his last picture is older than .35 s; the texts say what he must do, not what he does; no news from the host for 4 s says "Waiting for your brother's PC...".
 Checks: `turn-check.mjs copy|echo|bid|blitz|add [lag]` compares both real pages with the host's state, also after a refresh; `label-check.mjs` breaks the line in node.
+
+## Next modes (briefs of the owner, one critic run, 30 December, late)
+Scores as briefed > with changes: Launchpad 6.5 > 8.5 (build first), Let It Ride 6 > 8 (second, after they played the first: all four are "bank or lose it"), Greedy 5.5 > 7.5 (not yet), Air Mail 4.5 > 6.5 (do not build: it plays itself and is crack the egg again).
+- Launchpad, smallest version: one bed, three tiers (Backyard, Blimp, Orbit) with gravity 9.8 / 7 / 4 and the same fastest throw (online.js: below 9 the cap is 6.8 now). One good throw (q .6) always reaches the target, height earns nothing. The target asks for a trick of the ladder, held within .35 s of the peak, judged on the flyer's PC; missed = no loss. The launcher calls "now" (only his screen shows when the porthole is open) and CATCHES: touching down together (q .5) saves a stumble and is the next throw. Only a crash loses the haul. Then roles swap, Bank or Go on. First test, before any art: is throw and catch good at 150 to 250 ms with grey boxes?
+- Let It Ride: the pot is multiplied: Safe x1.2 (once in a run), Bold x2, Reckless x3; five deals, a twist from deal 2. The one who watches is the spotter: landing within .15 s of his brother turns a stumble into a hit. One screen: three cards, each with you / me / both (both = 2x the gain).
+- Greedy: only a crash wipes; S locks the chain, standing still .4 s banks it; stumble or a third plain bounce costs one step; tricks 10 / 25 / 50 / 90 by level, x1 to x5 by different tricks; a crash gives half to the brother if he banks his.
+- Menu: three big picture buttons Together / Against / Practice, the modes as cards inside, "New" on the latest.
+### Launchpad, how it is to work (decided, not built)
+- One bed (`beds: [0]`), the mode answers `leave` itself (modes.js) and throws the flyer with exactly the speed of the tier. The THROW: the launcher curls up (S) on his way down = cannonball, and both touch down together (`launch()` q .6). Without the S nothing happens, so he picks the moment. Only his screen shows when the porthole will be open at the flyer's peak: he has to say "now".
+- The TOP: the flyer must be in the middle of the asked trick (ladder, level of the mode) while he passes the porthole, .35 s round the peak: too early is as wrong as too late. Missed = the next throw, nothing lost.
+- The CATCH: a ring on the launcher's screen shows when the flyer comes down; landing together (q .5) turns a fall into "SAVED" (host's rule, `fell` within the catch). Off the bed is always a crash: the haul is gone.
+- After a hit: roles swap, both choose Bank or Go on (new tier = new stage, fresh start). Garden 9.8, blimp 7, orbit 4. Best haul per level.
+- First: node test with two Sessions at 150 and 250 ms: share of throws, hits, catches for beginner / average / master.
+- Measured (`mode-launchpad-try.mjs`, average bot, no brother): thrown at 10.2 / 10.2 / 8.5 m/s under 9.8 / 7 / 4 he flies 2.1 / 2.9 / 4.3 s, lands 3 to 5 of 6 somersaults and doubles, falls with the rest (so the catch matters), and is in the middle of the trick at the top nearly every time. A tuck jump has no "middle": use tricks that turn.
+- Rules and bots are there (`mode-launchpad.js`, `-check.mjs rate [lag] [level]`), average bots: Easy 12 of 13 throws hit, Medium 8 of 12, Hard 5 of 11; one throw about every 18 s, caught a third of the time. Open: view, stage pictures, refresh, whole matches, a quicker way to find the beat.

@@ -11,16 +11,19 @@
 // steps:   intro -> play -> dart -> play ... -> round -> play ... -> end
 // buttons: { a: 'blitz' } start, 'ready' (intro, both), 'bzpass', 'bznext', 'bzheck' k 0..3, 'bzagain' (both), 'menu'
 // out:     bzmode bzok bzround bzturn bzhit bzfell bzdart bzfree bzpass bzlast bzwon bzheck bzend
+import * as D from './ladder.js';
 export const id = 'blitz';
 export const KINDS = { blitz: { name: 'Target blitz', line: 'Your landings are darts. Three in a row wins' } };
 export const BEST = 2, HOLD = .75, SHOW = 2.1, WAIT = .7, LAST = 3, CAP = 26, LOOSE = 5;             // rounds to win; s until a landing is safe; s a dart is shown; last darts each when the board is full
 export const on = (s) => !!s && s.ph === 'blitz' && !!s.blitz;
 const hash = (a, b = 0) => { let t = (a * 7919 + b * 104729 + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-export const COLS = { feet: 'Feet', seat: 'Seat', back: 'Back', front: 'Belly' }, ROWS = { none: 'No spin', half: 'Half twist', full: 'Full twist', som: 'Somersault' }, LOCK = { none: 99, half: 98, full: 97, som: 86 };
+export const COLS = { feet: 'Feet', seat: 'Seat', back: 'Back', front: 'Belly' }, ROWS = { none: 'No spin', half: 'Half twist', full: 'Full twist', som: 'Somersault', tw: 'Twisted', dbl: 'Double' }, LOCK = { none: 99, half: 98, full: 97, som: 86, tw: 82, dbl: 76 };
 export const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const how = (e) => { const q = Math.abs(e.quarters), h = Math.abs(e.halves); return q >= 3 ? 'som' : h === 0 ? 'none' : h === 1 ? 'half' : h === 2 ? 'full' : 'more'; };
 // which square a landing belongs to, -1: none
-export const cellOf = (v, e) => { const r = v.rows.indexOf(how(e)), c = v.cols.indexOf(e.to); return r < 0 || c < 0 ? -1 : r * 3 + c; };
+// a double or a somersault with a twist has a row of its own on the harder boards, else it is a somersault
+export const rowOf = (v, q, h, plain) => ['dbl', 'tw', 'som'].filter((k) => v.rows.includes(k)).find((k) => (k === 'dbl' ? q >= 7 : q >= 3 && (k === 'som' || h))) || (q < 3 ? plain : '');
+export const cellOf = (v, e) => { const r = v.rows.indexOf(rowOf(v, Math.abs(e.quarters), Math.abs(e.halves), how(e))), c = v.cols.indexOf(e.to); return r < 0 || c < 0 ? -1 : r * 3 + c; };
 // (from higher up everybody drifts more: the same distance costs less)
 export const score = (exec, off, fly = 1.2) => Math.round(Math.max(1, Math.min(100, 100 - 130 * off / Math.max(.8, fly) ** 1.8 - 2.5 * (10 - exec))));
 export const line = (b, w) => LINES.find((l) => l.every((i) => b[i].o === w)) || null;
@@ -34,8 +37,10 @@ export function over(v) {
   if (full && v.b.every((x) => x.k)) return { won: most, why: 'most' }; if (full && v.last === null) v.last = LAST * 2; else if (v.last !== null && v.last > 0) v.last--; return !tied && (v.last === 0 || v.th >= CAP) ? { won: most, why: 'most' } : null;
 }
 // rows and columns of a round. Feet and somersault are always there; the first round is the simplest
-export function layout(seed, rd) {
-  const mix = (l, k) => l.map((x, i) => [hash(seed + rd * 31, k + i), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); if (!rd) return { cols: ['feet', 'seat', 'back'], rows: ['none', 'half', 'som'] };
+export function layout(seed, rd, lv = 2) {
+  const mix = (l, k) => l.map((x, i) => [hash(seed + rd * 31, k + i), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); if (lv === 1) return { cols: rd ? mix(['feet', 'seat', 'back'], 5) : ['feet', 'seat', 'back'], rows: ['none', rd % 2 ? 'full' : 'half', 'som'] };
+  if (lv > 2) return { cols: rd ? mix(['feet', 'back', 'front'], 5) : ['feet', 'back', 'front'], rows: lv > 3 ? ['som', 'tw', 'dbl'] : [rd % 2 ? 'half' : 'full', 'som', 'tw'] };      // no seat there: a double to the seat does not work
+  if (!rd) return { cols: ['feet', 'seat', 'back'], rows: ['none', 'half', 'som'] };
   const c = mix(['seat', 'back', 'front'], 1).slice(0, 2), r = [['half', 'full'], ['none', 'full'], ['none', 'half']][(rd - 1 + (seed % 2)) % 3]; return { cols: mix(['feet', ...c], 5), rows: mix(['som', ...r], 9) };
 }
 
@@ -43,23 +48,23 @@ export function layout(seed, rd) {
 export function start(s, out, again) {
   const old = on(s) ? s.blitz : null; if (!old) s.sid++; const f = old ? 1 - old.open : Math.random() < .5 ? 0 : 1;
   s.blitz = { step: 'intro', pt: 0, seed: Math.floor(Math.random() * 1e6), ok: [0, 0], wins: [0, 0], rd: -1, open: f, first: f, turn: f, a: 0, b: board(), cols: [], rows: [], th: 0, last: null, chance: -1, saved: 0, pend: null, d: null, res: null, won: -1, heck: 9 };
-  s.ph = 'blitz'; s.pt = 0; s.cc = s.run = s.res = s.vs = null; out.push(['bzmode', {}]); if (again) round(s.blitz, out);
+  s.ph = 'blitz'; s.pt = 0; s.cc = s.run = s.res = s.vs = null; out.push(['bzmode', {}]); if (again) round(s, out);
 }
 const to = (v, step) => { v.step = step; v.pt = 0; v.ok = [0, 0]; };
-function round(v, out) { v.rd++; Object.assign(v, layout(v.seed, v.rd), { b: board(), th: 0, last: null, chance: -1, saved: 0, pend: null, d: null, res: null, turn: v.first }); to(v, 'play'); v.a++; out.push(['bzround', { rd: v.rd, who: v.turn }]); }
+function round(s, out) { const v = s.blitz; v.rd++; Object.assign(v, layout(v.seed, v.rd, D.get(s, 'blitz')), { b: board(), th: 0, last: null, chance: -1, saved: 0, pend: null, d: null, res: null, turn: v.first }); to(v, 'play'); v.a++; out.push(['bzround', { rd: v.rd, who: v.turn }]); }
 function turn(v, out) { v.turn = 1 - v.turn; v.pend = null; v.a++; to(v, 'play'); out.push(['bzturn', { who: v.turn, last: v.last, chance: v.chance, saved: v.saved }]); }
 export function stage(s) { const v = s.blitz; return { id: s.sid, place: 4, g: 9.81, beds: [-2.8, 2.8], fly: -1, kind: 'blitz', nudge: 0, high: null, bell: false, pi: 0, pk: 0, blitz: { step: v.step, who: v.turn, a: v.a } }; }
 export function act(s, who, a, out) {
   const k = a.a, v = s.blitz; if (k === 'blitz' && s.ph === 'menu') { start(s, out); return true; } if (!on(s)) return false;
   if (k === 'menu') { s.sid++; s.blitz = null; s.ph = 'blitzoff'; return false; }
   const both = () => { v.ok[who] = v.ok[who] ? 0 : 1; out.push(['bzok', { who, on: v.ok[who] }]); return v.ok[0] && v.ok[1]; };
-  if (k === 'ready' && v.step === 'intro') { if (both()) round(v, out); } else if (k === 'bzagain' && v.step === 'end' && v.pt > .5) { if (both()) start(s, out, true); }
+  if (k === 'ready' && v.step === 'intro') { if (both()) round(s, out); } else if (k === 'bzagain' && v.step === 'end' && v.pt > .5) { if (both()) start(s, out, true); }
   else if (k === 'bzpass' && v.step === 'play' && v.turn === who && !v.pend) dart(v, { who, pass: 1, cell: -1, why: 'pass' }, out);
   else if (k === 'bznext' && v.step === 'round' && v.pt > 1) onward(s, out);
   else if (k === 'bzheck' && v.step === 'play' && who !== v.turn && a.k >= 0 && a.k < 4 && v.heck > .45) { v.heck = 0; out.push(['bzheck', { who, k: a.k | 0 }]); }
   return true;
 }
-function onward(s, out) { const v = s.blitz, w = v.wins.findIndex((x) => x >= BEST); if (w >= 0) { v.won = w; s.blitzw ??= [0, 0]; s.blitzw[w]++; to(v, 'end'); out.push(['bzend', { won: w }]); } else { v.first = 1 - v.open; round(v, out); } }
+function onward(s, out) { const v = s.blitz, w = v.wins.findIndex((x) => x >= BEST); if (w >= 0) { v.won = w; s.blitzw ??= [0, 0]; s.blitzw[w]++; to(v, 'end'); out.push(['bzend', { won: w }]); } else { v.first = 1 - v.open; round(s, out); } }
 // somebody came back: board and rounds stay, a landing in the air is forgotten
 export function back(F, s) { if (F) { F.bzA = -1; F.bzArm = false; } if (!on(s)) return; const v = s.blitz; if (v.step === 'play') { v.pend = null; v.a++; } }
 export function run(s, dt) { if (on(s)) s.blitz.pt += dt; }
@@ -87,9 +92,9 @@ export function body(F) {
 export const leave = (F) => !!F.st?.blitz;
 
 // ------------------------------------------------------------ bots for tests. CAN: how often they land it (measured), beginner / average / very good
-export const CAN = { none: { feet: [1, 1, 1], seat: [1, 1, 1], back: [.8, .9, 1], front: [.7, .9, 1] }, half: { feet: [1, 1, 1], seat: [1, 1, 1], back: [.8, .9, 1], front: [.8, .9, 1] }, full: { feet: [1, 1, 1], seat: [1, 1, 1], back: [.4, .7, .9], front: [.45, .85, .95] }, som: { feet: [.86, .93, 1], seat: [.7, .75, .9], back: [.7, .8, .93], front: [.85, .85, .93] } };
+export const CAN = { none: { feet: [1, 1, 1], seat: [1, 1, 1], back: [.8, .9, 1], front: [.7, .9, 1] }, half: { feet: [1, 1, 1], seat: [1, 1, 1], back: [.8, .9, 1], front: [.8, .9, 1] }, full: { feet: [1, 1, 1], seat: [1, 1, 1], back: [.4, .7, .9], front: [.45, .85, .95] }, som: { feet: [.86, .93, 1], seat: [.7, .75, .9], back: [.7, .8, .93], front: [.85, .85, .93] }, tw: { feet: [.7, .85, .95], back: [.4, .65, .9], front: [.4, .65, .9] }, dbl: { feet: [.1, .7, .95], back: [.1, .6, .9], front: [.05, .45, .85] } };
 const drop = (dir, tws) => ({ dir, som: 0, drop: .14, tws, fly: tws ? 1 : .95 });
-export const EXTRA = { 'bz none feet': { som: 0, shape: 'tuck', fly: .8 }, 'bz none seat': { som: 0, seat: true, fly: .7 }, 'bz none back': drop(-1), 'bz none front': drop(1), 'bz half feet': { som: 0, tw: [1, 0], fly: .8 }, 'bz half seat': { som: 0, seat: true, tw: [1, 0], fly: .8 }, 'bz half back': drop(1, 1), 'bz half front': drop(-1, 1), 'bz full feet': { som: 0, tw: [2, 0], fly: 1 }, 'bz full seat': { som: 0, seat: true, tw: [2, 0], fly: 1 }, 'bz full back': drop(-1, 2), 'bz full front': drop(1, 2),
+export const EXTRA = { 'bz tw feet': D.T.bar.m, 'bz tw back': D.T.lazyh.m, 'bz tw front': D.T.crashh.m, 'bz dbl feet': D.T.db.m, 'bz dbl back': D.T.f7.m, 'bz dbl front': D.T.b7.m, 'bz none feet': { som: 0, shape: 'tuck', fly: .8 }, 'bz none seat': { som: 0, seat: true, fly: .7 }, 'bz none back': drop(-1), 'bz none front': drop(1), 'bz half feet': { som: 0, tw: [1, 0], fly: .8 }, 'bz half seat': { som: 0, seat: true, tw: [1, 0], fly: .8 }, 'bz half back': drop(1, 1), 'bz half front': drop(-1, 1), 'bz full feet': { som: 0, tw: [2, 0], fly: 1 }, 'bz full seat': { som: 0, seat: true, tw: [2, 0], fly: 1 }, 'bz full back': drop(-1, 2), 'bz full front': drop(1, 2),
   'bz som feet': { dir: -1, som: 1, shape: 'tuck', fly: 1 }, 'bz som seat': { dir: -1, som: .88, shape: 'pike', open: 1, fly: 1.15 }, 'bz som back': { dir: 1, som: .75, shape: 'tuck', fly: 1 }, 'bz som front': { dir: -1, som: .75, shape: 'tuck', fly: 1 } };
 // worth of a board for one player: lines that are still possible
 export const worth = (b, w, next) => { let t = 0; for (const l of LINES) { const m = l.filter((i) => b[i].o === w), f = l.filter((i) => b[i].o === 1 - w); if (f.some((i) => b[i].k)) continue; const soft = f.length; t += [0, 1, next ? 26 : 4, 60][m.length] * [1, next ? .45 : .35, .1, 0][soft] * (1 + .25 * m.filter((i) => b[i].k).length); } return t; };
@@ -104,4 +109,4 @@ export function wish(H) {
 }
 // what the pilot does not know: twists in a drop, piking down to the seat, shorter leaning from higher jumps
 export function extra(p, f, u) { const m = p.move || p.fly; if (!m) return; if (m.drop && f.phase === 'bed' && p.stage === 'load') u.lean = p.bed < m.drop * Math.min(1, .95 / f.next) ** 1.6 + p.eT ? m.dir : 0; if (p.go && f.phase === 'air') { if (m.tws && !p.tapped && p.air > .06 + p.eTw) { u.twist += m.tws; p.tapped = true; } if (m.open && p.opened) { u.pike = true; u.straight = false; } } }
-export function rival(H, u, was) { const i = H.se.floor.g.info; if (H.idle) { u.push = u.tuck = u.pike = u.straight = false; u.lean = 0; u.twist = was; return; } if (!on(H.se.s)) return; extra(H.p, i, u); if (i.phase === 'bed' && i.next >= H.fmax && H.p.stage !== 'load') u.push = false; if (i.phase !== 'bed') H.stood = 0; else if ((H.stood = (H.stood || 0) + 1) > 150) { H.stood = 0; H.se.floor.push = 4.4; } }
+export function rival(H, u, was) { const i = H.se.floor.g.info, m = EXTRA[H.want]; if (m) { H.fmax = Math.max(H.fmax, m.fly + .1); D.turnTo(H.p, m, i); } if (H.idle) { u.push = u.tuck = u.pike = u.straight = false; u.lean = 0; u.twist = was; return; } if (!on(H.se.s)) return; extra(H.p, i, u); if (i.phase === 'bed' && i.next >= H.fmax && H.p.stage !== 'load') u.push = false; if (i.phase !== 'bed') H.stood = 0; else if ((H.stood = (H.stood || 0) + 1) > 150) { H.stood = 0; H.se.floor.push = 4.4; } }

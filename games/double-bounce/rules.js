@@ -7,7 +7,7 @@
 //   evening(s, wall clock ms)             a new evening gets new goals;  goals(s) for the menu;  open(s, place)
 //   stage(s)                              what stands on the grass now: beds, places to stand, who flies
 // out gets [name, data] pairs for sound and pictures on both PCs.
-import * as M from './modes.js'; import * as MM from './mode-more.js';
+import * as D from './ladder.js'; import * as M from './modes.js'; import * as MM from './mode-more.js';
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const NAMES = ['Orange', 'Blue'], WORD = 'FLOP';
 
@@ -28,9 +28,12 @@ export const WANT = {
   trick: { name: 'Trick', free: true, keys: 'Any trick, landed well', move: 'Back somersault (tuck)' },
   any: { name: 'Any somersault', q: 4, keys: 'Hold LEFT until you fly up. Then hold S, let go to open', move: 'Back somersault (tuck)' },
 };
+// every trick of the ladder too, by its name there with a dot: '.bar'. min: how hard it must be at least
+for (const k in D.T) { const t = D.T[k]; WANT['.' + k] = { name: t.n, lad: k, q: t.q, h: t.h, to: t.to, back: t.back, keys: t.hint, move: 'rc ' + k }; }
+Object.assign(WANT, { twisted: { name: 'Somersault with a twist', min: 2, test: (t) => Math.abs(t.quarters) >= 4 && Math.abs(t.halves) >= 1, keys: 'Do a somersault. Tap UP on the way', move: 'rc bar' }, triple: { name: 'Triple somersault', qmin: 12, keys: 'Very high. Then S for three turns', move: 'rc tb' } });
 export const keysOf = (w, face) => (face < 0 && w.back !== undefined ? w.keys.replace(/LEFT|RIGHT/, (k) => (k === 'LEFT' ? 'RIGHT' : 'LEFT')) : w.keys);      // he faces the other way after a half twist
 export const clock = (s) => !!TUNE[s.mode].clock;                                                                      // only Nasty has one
-export const isIt = (t, w) => !!t && !t.fell && !t.failed && !t.up && !!w && (w.free ? t.real && t.diff > 0 : !w.qmin ? fits(t, w) : Math.abs(t.quarters) >= w.qmin);
+export const isIt = (t, w) => !!t && !t.fell && !t.failed && !t.up && !!w && (w.lad ? t.real && !t.stumble && D.same(D.T[w.lad], t) : w.test ? t.real && w.test(t) : w.free ? t.real && t.diff > 0 : !w.qmin ? fits(t, w) : Math.abs(t.quarters) >= w.qmin);
 const fits = (t, w) => Math.abs(t.quarters) === w.q && (w.h === undefined || Math.abs(t.halves) === w.h) && (!w.shape || t.shape === w.shape) && (w.back === undefined || t.back === w.back) && t.to === (w.to || 'feet') && (w.from || 'feet') === t.from;
 export const same = (a, b) => Math.abs(a.quarters) === Math.abs(b.quarters) && (!a.quarters || a.back === b.back) && Math.abs(a.halves) === Math.abs(b.halves) && a.shape === b.shape && a.to === b.to && a.from === b.from;
 const like = (a, b) => Math.abs(a.quarters) === Math.abs(b.quarters) && (!a.quarters || a.back === b.back) && Math.abs(a.halves) === Math.abs(b.halves) && a.to === b.to && a.from === b.from && (!!a.quarters || !!a.halves || a.shape === b.shape);      // brothers are not judges
@@ -108,13 +111,38 @@ const blank = () => ({ tricks: [0, 0], falls: [0, 0], turns: [0, 0], top: [0, 0]
 // what older saves do not have yet
 const fill = (s) => { s.rec ??= { h: [0, 0], x: [0, 0] }; s.rec.q ??= {}; if (s.les && !LESSON[s.les.i]) s.les = { i: 0, ok: [0, 0] }; s.eve ??= null; s.nights ??= 0; s.wins ??= [0, 0]; s.skEdit ??= false; if (!s.tv) { s.tv = 2; for (const k of ['0.1', '1.0', '2.0', '2.2', '3.0', '4.2', '5.0', '5.2']) delete s.rec.q[k]; } return s; };      // tv: these tasks are new ones, so an old best does not fit; medals stay
 // after a load: a task that was running starts again, the rest carries on
-const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more', 'bid', 'blitz', 'race'];
+const PH = ['menu', 'lesson', 'intro', 'play', 'done', 'copy', 'copyend', 'free', 'vs', 'more', 'bid', 'blitz', 'race', 'launchpad'];
 export function revive(s) { if (M.clear(s) || !PH.includes(s.ph)) { s.run = null; go(s, 'menu'); } M.back(null, s); fill(s); if (!PLACES[s.place]?.tasks[s.task]) s.place = s.task = 0; s.cc && (s.cc.t = 25); if (s.ph === 'play' || s.ph === 'intro') start(s, s.place, s.task, []); s.ok = [0, 0]; s.sid++; return s; }
 export const skills = (s) => { const o = {}; for (const k in SKILLS) o[k] = 1 + s.skill[k] * SKILLS[k].k; return o; };
-export const task = (s) => PLACES[s.place]?.tasks[s.task];
+// THE LEVELS OF THE TOUR: Easy is the tour as it always was; Medium and Hard ask for other tricks in the same places. Medals of their own (s.tl)
+// rank: only tricks at least so hard count (ladder.js)
+const both = (n, k, l = 'moment') => ['Both do: ' + n + '.', `Land at the same ${l}. ${k} times.`], R2 = 'Only medium tricks or harder count.', R3 = 'Only hard tricks count.', sy = (w, need) => ({ want: w, need, name: WANT[w].name + ', together', how: both(WANT[w].name, need), gold: need * 2 + 1, silver: need + 2 }), ec = (rank, need) => ({ rank, need, name: rank > 2 ? 'Copy hard tricks' : 'Copy medium tricks', how: [`One does a ${rank > 3 ? 'very hard' : rank > 2 ? 'hard' : 'medium'} trick.`, `The other does the same. ${need} times.`], gold: 2, silver: 6 }), sc = (rank, goal, gold, silver) => ({ rank, goal, name: `Get ${goal} points`, gold, silver, how: [`Get ${goal} points together.`, rank > 2 ? R3 : R2] }), re = (...list) => ({ list, gold: 2, silver: 6 }), fi = (rank) => ({ rank, how: [rank > 2 ? R3 : R2, 'Points: hard, clean, landing together.'] });
+const UP = [, , {
+  '0.0': sy('.bsom', 4), '0.1': sc(2, 500, 7, 11), '0.2': re('.hseat', '.bsom', '.h3', '.fsom', '.crash', '.bar'), '0.3': { want: 'twisted', need: 8, name: 'Somersaults with a twist', how: ['Do 8 somersaults with a twist.', 'Landing together counts as 3.'], gold: 2, silver: 6 },
+  '1.0': { ...re('.fseat', '.hback', '.crash', '.hfront', '.lazy', '.b5'), name: 'Land without your feet' }, '1.1': ec(2, 6), '1.2': sy('full', 5), '1.3': re('.bar', '.bhalf', '.bseat', '.b5', '.f5', '.bar'),
+  '2.0': sy('.bar', 4), '2.1': { want: 'any', min: 8.5, need: 9, name: 'Clean somersaults', how: ['Do 9 somersaults with shape 8.5 or more.', 'Landing together counts as 3.'] }, '2.2': ec(2, 8), '2.3': re('.bpike', '.h3', '.bhalf', '.f5', '.lazy', '.db'),
+  '3.0': sy('.crash', 3), '3.1': sc(2, 1100, 9, 13), '3.2': sy('.bhalf', 3), '3.3': re('.bar', '.f7', '.bhalf', '.db', '.lazyh', '.df'),
+  '4.0': fi(2), '4.1': ec(2, 6), '4.2': sc(2, 1500, 12, 17), '4.3': fi(2),
+  '5.0': re('.db', '.bar', '.df', '.bhalf', '.db', '.f7'), '5.1': { need: 9, how: ['Do 9 double somersaults, both of you.', 'Landing together counts as 3.'] }, '5.2': ec(3, 5), '5.3': sc(3, 2500, 12, 18),
+}, {
+  '0.0': sy('.bar', 4), '0.1': sc(3, 900, 7, 11), '0.2': re('.bpike', '.lazyh', '.db', '.fullback', '.crashh', '.f7'), '0.3': { want: 'multi', need: 6, name: 'Double somersaults', how: ['Do 6 double somersaults, both of you.', 'Landing together counts as 3.'], gold: 3, silver: 8 },
+  '1.0': { ...re('.bseat', '.crashh', '.lazyh', '.fullback', '.f7', '.fullfront'), name: 'Land without your feet' }, '1.1': ec(3, 5), '1.2': sy('.h3', 4), '1.3': re('.bfull', '.db', '.bpike', '.df', '.ffull', '.db'),
+  '2.0': sy('.bhalf', 4), '2.1': { want: 'twisted', min: 8.5, need: 8, name: 'Clean twisted somersaults', how: ['Somersaults with a twist, shape 8.5 or more. 8 times.', 'Landing together counts as 3.'], gold: 4, silver: 9 }, '2.2': ec(3, 6), '2.3': re('.db', '.crashh', '.ffull', '.f7', '.bfull', '.df'),
+  '3.0': sy('.bpike', 3), '3.1': sc(3, 1700, 9, 13), '3.2': sy('.db', 3), '3.3': re('.db', '.bfull', '.f7', '.df', '.ffull', '.hout'),
+  '4.0': fi(3), '4.1': ec(3, 6), '4.2': sc(3, 2500, 12, 17), '4.3': { ...fi(3), name: 'The Final: 5 tricks each', jumps: 5 },
+  '5.0': re('.tb', '.b9', '.db', '.tf', '.hout', '.f9'), '5.1': { want: 'triple', name: 'Triple somersaults', how: ['Do 6 triple somersaults, both of you.', 'Landing together counts as 3.'], gold: 3, silver: 8 }, '5.2': ec(4, 4), '5.3': sc(4, 4000, 12, 18),
+}];
+const TASKS = [, PLACES.map((p) => p.tasks), ...[2, 3].map((l) => PLACES.map((p, i) => p.tasks.map((t, k) => ({ ...t, ...UP[l][i + '.' + k] }))))];
+export const level = (s) => clamp(s.lv?.tour ?? 1, 1, 3);
+export const tasksOf = (s, p) => TASKS[level(s)][p];
+export const task = (s) => tasksOf(s, s.place)?.[s.task];
+// another level: its own medals and best results come out of the drawer
+export function setLevel(s, l) { const o = level(s); if (l === o) return; const won = s.eve ? medals(s) - s.eve.m : 0; s.tl ??= {}; s.tl[o] = { m: s.medal, q: s.rec.q }; const x = s.tl[l] || {}; s.medal = x.m || {}; s.rec.q = x.q || {}; (s.lv ??= {}).tour = l; if (s.eve) s.eve.m = medals(s) - won; }
+const hardEnough = (s, e, T = task(s)) => !T.rank || D.rank(e) >= T.rank;
 export const medals = (s) => Object.values(s.medal).reduce((a, b) => a + b, 0);
 export const won = (s, p) => PLACES[p].tasks.filter((_, k) => s.medal[p + '.' + k]).length;                     // tasks of a place with a medal
-export const open = (s, p) => p === 0 || won(s, p - 1) >= PLACES[p - 1].tasks.length - 1;                        // one may stay undone
+const enough = (m, p) => PLACES[p].tasks.filter((_, k) => m[p + '.' + k]).length >= PLACES[p].tasks.length - 1;
+export const open = (s, p) => p === 0 || enough(s.medal, p - 1) || Object.values(s.tl || {}).some((x) => enough(x.m, p - 1));                        // one may stay undone
 export const grav = (s) => PLACES[s.place]?.g || 9.81;
 // ---- something to reach tonight: three goals, new ones each evening (8 hours apart)
 export function evening(s, t) { fill(s); if (!s.eve || t - s.eve.at > 288e5) s.eve = { at: t, m: medals(s), b: Object.keys(s.book).length, need: [Math.min(8, Math.max(1, 63 + 6 - medals(s))), 3, 20], c: 0, ok: [0, 0, 0] }; else s.eve.at = t; }
@@ -134,7 +162,9 @@ function start(s, p, k, out) {
 }
 const leaveOne = (s) => { if (oneBed(s)) s.sid++; };
 
-export function act(s, who, a, out) { if (M.act(s, who, a, out)) return;
+export function act(s, who, a, out) {
+  if (a.a === 'lv' && D.modeOf(s) === 'tour') { const l = clamp(a.l | 0, 1, 3); if ((s.ph === 'menu' || s.ph === 'intro') && l !== level(s)) { setLevel(s, l); out.push(['lvset', { m: 'tour', who, l }]); if (s.ph === 'intro') start(s, s.place, s.task, out); } return; }
+  if (M.act(s, who, a, out)) return;
   const k = a.a;
   if (k === 'menu') { if (s.ph === 'menu') return; leaveOne(s); s.run = null; s.cc = null; go(s, 'menu'); out.push(['menu', {}]); }
   else if (k === 'tour' && s.ph !== 'lesson' && !open(s, clamp(a.p | 0, 0, PLACES.length - 1))) out.push(['locked', { who }]); else if (k === 'tour' && s.ph !== 'lesson') start(s, clamp(a.p | 0, 0, PLACES.length - 1), clamp(a.k ?? next(s, a.p | 0), 0, PLACES[a.p | 0].tasks.length - 1), out);
@@ -224,13 +254,13 @@ function counts(s, who, out) {
   if (s.ph !== 'play') return;
   const T = task(s), r = s.run;
   if (T.kind === 'sync' || T.kind === 'final') {
-    const fin = T.kind === 'final'; if (fin) { if (!e.real || r.left[who] < 1) return; r.left[who]--; r.n++; r.sum[0] += e.diff; r.sum[1] += e.exec; out.push(['mark', { who, name: e.name, left: r.left[who], x: e.exec }]); }
+    const fin = T.kind === 'final'; if (fin) { if (!e.real || r.left[who] < 1) return; if (!hardEnough(s, e, T)) return void out.push(['easy', { who, name: e.name, l: T.rank }]); r.left[who]--; r.n++; r.sum[0] += e.diff; r.sum[1] += e.exec; out.push(['mark', { who, name: e.name, left: r.left[who], x: e.exec }]); }
     const it = fin || isIt(e, WANT[T.want]), ok = it && (!T.min || e.exec >= T.min); r.last[who] = { ok, name: e.name, at: e.at, d: e.d || 0, on: r.spent, fell: false, x: it && !ok ? e.exec : 0 }; pair(s, out, r.spent);
   } else if (T.kind === 'relay' && who === r.turn && isIt(e, WANT[T.list[r.i]])) { r.i++; r.n++; r.turn = 1 - r.turn; out.push(['pass', { who, i: r.i }]); if (r.i >= T.list.length) finish(s, out, true); }
   else if (T.kind === 'relay') { if (who === r.turn && e.real && e.from === 'feet') slip(s, who, 'trick', out, { name: e.name }); }
-  else if (T.kind === 'score' && e.real && e.diff > 0) { const fresh = !r.seen.includes(e.name), p = points(e) * (fresh ? 2 : 1); if (fresh) r.seen.push(e.name); r.pts += p; r.n++; r.miss++; out.push(['pts', { who, p, fresh }]); if (r.pts >= T.goal) finish(s, out, true); }
+  else if (T.kind === 'score' && e.real && e.diff > 0) { if (!hardEnough(s, e, T)) return void out.push(['easy', { who, name: e.name, l: T.rank }]); const fresh = !r.seen.includes(e.name), p = points(e) * (fresh ? 2 : 1); if (fresh) r.seen.push(e.name); r.pts += p; r.n++; r.miss++; out.push(['pts', { who, p, fresh }]); if (r.pts >= T.goal) finish(s, out, true); }
   else if (T.kind === 'echo' && e.real) {
-    if (!r.want) { if (who !== r.turn) return; if (r.prev && like(r.prev, e)) { out.push(['ccused', { who }]); return; } r.want = r.prev = { name: e.name, quarters: e.quarters, halves: e.halves, shape: e.shape, back: e.back, from: e.from, to: e.to }; r.dud = 0; out.push(['echo', { who, name: e.name }]); }
+    if (!r.want) { if (who !== r.turn) return; if (!hardEnough(s, e, T)) return void out.push(['easy', { who, name: e.name, l: T.rank }]); if (r.prev && like(r.prev, e)) { out.push(['ccused', { who }]); return; } r.want = r.prev = { name: e.name, quarters: e.quarters, halves: e.halves, shape: e.shape, back: e.back, from: e.from, to: e.to }; r.dud = 0; out.push(['echo', { who, name: e.name }]); }
     else if (who !== r.turn) { if (like(r.want, e)) { r.want = null; r.turn = who; r.n++; out.push(['echoed', { who, n: r.n }]); if (r.n >= T.need) finish(s, out, true); } else if (e.from === 'feet') { slip(s, who, 'trick', out, { name: e.name, want: r.want.name }); if (++r.dud > 2) { r.want = null; out.push(['noecho', { who }]); } } }
   }
 }
@@ -262,16 +292,17 @@ const shapeless = (s, a, b, out, i = -1) => { [a, b].forEach((l, k) => { if (l.x
 function copyTrick(s, who, e, out) {
   const c = s.cc; if (!c || !e.real || e.failed || e.fell || e.up || e.stumble) return;                                // only cleanly landed tricks count
   if (c.step === 'lead' && who === c.lead) {
-    if (MM.ccnot(s, who, e, out)) return; if (c.used.some((u) => same(u, e))) { out.push(['ccused', { who, name: e.name }]); return; }
-    c.want = { name: e.name, quarters: e.quarters, halves: e.halves, shape: e.shape, back: e.back, from: e.from, to: e.to, x: e.exec }; c.used.push(c.want); if (c.used.length > 60) c.used.shift(); c.step = 'copy'; c.t = 30 * TUNE[s.mode].time; c.tries = MM.tries(s) || TUNE[s.mode].tries; c.dud = 0; out.push(['ccset', { who, name: e.name }]);
+    if (MM.ccnot(s, who, e, out)) return; const L = D.get(s, 'copy'); if (D.rank(e) < L) { out.push(['easy', { who, name: e.name, l: L }]); return; } if (c.used.some((u) => same(u, e))) { out.push(['ccused', { who, name: e.name }]); return; }
+    c.want = { name: e.name, quarters: e.quarters, halves: e.halves, shape: e.shape, back: e.back, from: e.from, to: e.to, x: e.exec }; c.used.push(c.want); if (c.used.length > 60) c.used.shift(); c.step = 'copy'; c.t = 30 * TUNE[s.mode].time; c.tries = MM.tries(s) || TUNE[s.mode].tries + (D.get(s, 'copy') > 2 ? 1 : 0); c.dud = 0; out.push(['ccset', { who, name: e.name }]);
   } else if (c.step === 'copy' && who !== c.lead) { if (same(c.want, e) && MM.clean(s, c.want, e, who, out)) { out.push(['cccopy', { who, name: c.want.name }]); if (MM.lastGone(s)) return copyEnd(s, out, who); turn(s, out); } else if (e.at - (c.at || -9) > .1) { c.at = e.at; miss(s, out, e.name); } }
 }
-function leadFail(s, out, why) { const c = s.cc; c.dud++; out.push(['ccdud', { who: c.lead, why }]); if (MM.lastGone(s)) return copyEnd(s, out, 1 - c.lead); turn(s, out); }
+// harder levels: he may miss his own trick once more for each level before the turn is gone
+function leadFail(s, out, why) { const c = s.cc; if (why !== 'time' && (c.lf = (c.lf || 0) + 1) < D.get(s, 'copy')) { out.push(['ccmore', { who: c.lead, left: D.get(s, 'copy') - c.lf }]); return; } c.dud++; out.push(['ccdud', { who: c.lead, why }]); if (MM.lastGone(s)) return copyEnd(s, out, 1 - c.lead); turn(s, out); }
 function miss(s, out, name) {
   const c = s.cc, w = 1 - c.lead; if (name && --c.tries > 0) { out.push(['ccagain', { who: w, name }]); return; }
   if (MM.saved(s, out)) return turn(s, out); c.l[w]++; out.push(['letter', { who: w, n: c.l[w], name }]); if (c.l[w] >= MM.word(s).length) { if (MM.last(s, w, out)) return turn(s, out); return copyEnd(s, out, c.lead); } turn(s, out);
 }
-function turn(s, out) { const c = s.cc; c.lead = 1 - c.lead; c.step = 'lead'; c.t = 30 * TUNE[s.mode].time; c.want = null; c.round++; if (c.round > MM.rounds(s)) { const d = c.l[0] - c.l[1]; return copyEnd(s, out, d === 0 ? -1 : d < 0 ? 0 : 1); } out.push(['ccturn', { who: c.lead }]); }
+function turn(s, out) { const c = s.cc; c.lead = 1 - c.lead; c.step = 'lead'; c.t = 30 * TUNE[s.mode].time; c.want = null; c.lf = 0; c.round++; if (c.round > MM.rounds(s)) { const d = c.l[0] - c.l[1]; return copyEnd(s, out, d === 0 ? -1 : d < 0 ? 0 : 1); } out.push(['ccturn', { who: c.lead }]); }
 function copyEnd(s, out, won) { s.cc.won = won; s.wins ??= [0, 0]; if (won >= 0 && !MM.silly(s)) s.wins[won]++; go(s, 'copyend'); out.push(['ccend', { won }]); }
 
 export const label = (s) => { const n = Object.keys(s.book).length, t = medals(s); return `${t} medal point${t === 1 ? '' : 's'}, ${n} trick${n === 1 ? '' : 's'}`; };

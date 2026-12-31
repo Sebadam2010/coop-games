@@ -5,6 +5,7 @@ import * as MM from './mode-more.js';
 import * as BD from './mode-bid.js';
 import * as BZ from './mode-blitz.js';
 import * as RC from './mode-race.js';
+import * as D from './ladder.js';
 
 export const MODES = [VS, MM, BD, BZ, RC];
 export const of = (s) => MODES.find((m) => m.on(s)) || null;
@@ -13,6 +14,8 @@ export const stage = (s) => of(s).stage(s);
 export const wish = (H) => of(H.se.s)?.wish?.(H) || '';
 
 export function act(s, who, a, out) {
+  // how hard (ladder.js): { a: 'lv', l: 1..4 }. In a race my own level, else the one of both. It counts from the next round
+  if (a.a === 'lv') { const m = D.modeOf(s), l = D.clampL(a.l); if (m && a.l >= 1 && D.get(s, m, who) !== l) { D.set(s, m, who, l); MM.relevel(s); out.push(['lvset', { m, who, l }]); } return true; }
   for (const m of MODES) if (m.act?.(s, who, a, out)) return true;
   return false;
 }
@@ -42,4 +45,4 @@ const GONE = ['dunk', 'party', 'roof', 'pvp'];
 export function clear(s) {
   let gone = GONE.includes(s.ph) || s.ph === 'vs' && s.vs?.kind !== 'show'; for (const k of GONE) if (s[k]) delete s[k]; if (s.vs && s.vs.kind !== 'show') s.vs = null; return gone;
 }
-export { VS, MM, BD, BZ, RC };
+export { VS, MM, BD, BZ, RC, D };

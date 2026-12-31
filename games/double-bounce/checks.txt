@@ -4,19 +4,25 @@ versus-check.mjs
 mode-more-check.mjs
 mode-bid-check.mjs parts
 mode-bid-check.mjs play 150 5
+mode-bid-check.mjs play 150 5 average,average 4
 mode-bid-check.mjs refresh
 mode-blitz-check.mjs parts
 mode-blitz-check.mjs play 150 5
+mode-blitz-check.mjs play 150 5 average,average 4
 mode-blitz-check.mjs refresh
 mode-race-check.mjs parts
 mode-race-check.mjs play first 250 5
 mode-race-check.mjs play list 150 5
+mode-race-check.mjs play first 150 2 average,average 0 4,4
 mode-race-check.mjs fair 2
 mode-race-check.mjs refresh
 rules-check.mjs lesson
 rules-check.mjs shared
 rules-check.mjs tour 1
 rules-check.mjs copy
+levels-check.mjs
+rules-check.mjs tasks:0.2@3,2.0@3,3.2@3
+rules-check.mjs tasks:1.1@2,4.2@2,5.1@3
 
 label-check.mjs plain,tricks
 label-check.mjs sleep,nofast

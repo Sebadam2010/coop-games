@@ -9,7 +9,7 @@
 // launch() rates how well they fell together; anything between "together in truth" and "together on the launcher's
 // screen" is perfect. The flyer's PC decides, throws him, and tells the other, who shouts the same thing.
 import { World } from './physics.js'; import { Judge, nameOf } from './tricks.js'; import { Pilot, MOVES } from './pilot.js';
-import * as R from './rules.js'; import * as M from './modes.js'; import * as MM from './mode-more.js';
+import * as R from './rules.js'; import * as M from './modes.js'; import * as MM from './mode-more.js'; import * as D from './ladder.js'; import { launch } from './beat.js'; Object.assign(MOVES, D.EXTRA);
 const clamp = R.clamp, G = 9.81, PI = Math.PI;
 
 // ------------------------------------------------------------ clocks and the late picture
@@ -55,8 +55,7 @@ export class Track {
   }
 }
 // ------------------------------------------------------------ the double bounce
-// dt: launcher's touch minus flyer's, in truth;  d: how late the launcher sees the flyer. 0..1
-export function launch(dt, d) { const lo = -.06, hi = clamp(d + .05, .08, .26), e = dt < lo ? lo - dt : dt > hi ? dt - hi : 0; return clamp(1 - e / .16, 0, 1); }
+export { launch };
 export const BOOST = .95, CAP = 10.2;                                                       // share of the launcher's energy; fastest throw (m/s) on Earth
 export const thrown = (v, vl, q, cap = CAP) => Math.max(v, Math.min(cap, Math.sqrt(v * v + BOOST * q * vl * vl)));
 
@@ -86,7 +85,7 @@ export class Floor {
   // one 1/60 s; now: ms on my clock at this step;  track: his states;  late: how far behind I see him (s)
   step(now, his) {
     const { g, w, keys: k, st } = this, u = g.input, f = g.info; this.now = now;
-    if (this.pilot) { this.pilot.step(); if (this.pilot.stage === 'done' && !this.pilot.move) { this.pilot = null; this.demo = 1; this.out.push({ k: 'shown' }); } this.taps = 0; }
+    if (this.pilot) { this.pilot.step(); D.help(this.pilot, f, u); if (this.pilot.stage === 'done' && !this.pilot.move) { this.pilot = null; this.demo = 1; this.out.push({ k: 'shown' }); } this.taps = 0; }
     else { u.push = this.auto ? this.autoPush(f) : k.push; u.tuck = k.tuck; u.pike = k.pike; u.straight = k.straight; this.early(f, k, u); u.lean = this.load(f, (k.right ? 1 : 0) - (k.left ? 1 : 0)); u.twist += this.taps; this.taps = 0; u.reset = k.reset; }
     if (this.push) { const a = Math.abs(this.push) < .4 ? this.push : this.push * .45; g.kick(a); this.push -= a; }
     w.step60(); const ev = w.events.splice(0), sec = (e) => now / 1000 - (w.t - e.t);
@@ -106,7 +105,7 @@ export class Floor {
   early(f, k, u) { const h = k.tuck ? 'tuck' : k.pike ? 'pike' : ''; if (h || f.phase !== 'air' || k.straight) { this.small = f.phase === 'air' ? h : ''; return; } if (!this.small || !this.help || this.good > 9) return; const o = this.open(); if (o && o.bent && o.x > .012 && o.x < this.help) u[this.small] = true; else this.small = ''; }
   // low flights: a beginner's tap goes on by itself until it is enough for one whole turn, and holding on never becomes too much
   load(f, l) {
-    if (f.phase !== 'bed') { this.held = 0; this.lean = 0; return l; } const help = this.help && f.next * Math.sqrt(this.gv / G) < 1.35, need = .28; if (!help) { if (l) this.held = (this.held || 0) + 1 / 60; return l; }
+    if (f.phase !== 'bed') { this.held = 0; this.lean = 0; return l; } const help = this.help && !this.st.lp && f.next * Math.sqrt(this.gv / G) < 1.35, need = .28; if (!help) { if (l) this.held = (this.held || 0) + 1 / 60; return l; }
     if (l) this.lean = l; else if (!(this.good < 3 && f.next > .7)) this.lean = 0; if (!this.lean) return 0; this.held = (this.held || 0) + 1 / 60; return this.held > need ? 0 : this.lean;
   }
   autoPush(f) { if (f.phase !== 'bed') { this.vt = 0; return false; } this.vt = Math.min(this.vt, f.vy); return f.vy > this.vt * .55; }
@@ -168,7 +167,7 @@ export class Session {
     const t = this.now(); if (e.at !== undefined && this.clock.off === null) this.clock.guess(e.at * 1000, t);
     const at = e.at === undefined ? t / 1000 : this.clock.mine(e.at * 1000) / 1000;
     if (this.host) this.rule(1 - this.me, { ...e, at: e.at === undefined ? 0 : at });
-    M.heard(this.floor, e); if (e.k === 'touch') { this.floor.heard(at, e.v); this.floor.hisFlight = e.flight; } this.late.push([clamp(at * 1000 + this.track.late, t, t + 1000), 'his', e]);
+    M.heard(this.floor, { ...e, mine: at }); if (e.k === 'touch') { this.floor.heard(at, e.v); this.floor.hisFlight = e.flight; } this.late.push([clamp(at * 1000 + this.track.late, t, t + 1000), 'his', e]);
   }
   rule(who, e) { const o = []; if (!this.paused && this.wait <= 0) R.feel(this.s, who, e, o); const b = o.length > 0; this.tell(o, b); if (b) this.fit(); }
   // call often; runs every 1/60 s that has passed. lock: this screen draws at 60, so one step for each picture
@@ -198,19 +197,19 @@ export class Hands {
     const F = this.se.floor; if (!F.g) return; F.good = Math.max(F.good, 12); if (this.g !== F.g) { this.g = F.g; this.fake.info = F.g.info; this.fake.world = F.g.world; this.p = new Pilot(this.fake, this.level, this.r); this.want = ''; }
     const u = this.fake.input, was = u.twist, p = this.p, w = this.order || this.wish(), i = F.g.info; if (w !== this.want || w && !p.move && p.stage !== 'go') { this.want = w; if (w && w !== 'STOP') { if (p.stage !== 'go') p.want(facing(w, i.face)); } else { p.move = null; if (p.stage !== 'go') p.stage = 'idle'; } }
     const s0 = this.se.s, T0 = s0?.ph === 'play' ? R.task(s0) : null; p.flyMax = 9; let brake = false; if (T0?.kind === 'chart') { const h = T0.list[s0.run.turn === this.se.me ? s0.run.i : s0.run.i + 1] ?? 1.5, T = Math.sqrt(8 * h / F.gv); p.flyMax = T - .05; brake = i.next > T * 1.12; } else if (T0?.kind === 'relay') p.flyMax = (MOVES[R.WANT[T0.list[s0.run.i + (s0.run.turn === this.se.me ? 0 : 1)]]?.move]?.fly || 1.2) * Math.sqrt(G / F.gv) + .1; else if (s0?.ph === 'lesson' && R.LESSON[s0.les.i].id === 'pair') p.flyMax = Math.max(.9, (F.hisFlight || 0) + .04); else if (['sync', 'final', 'catch'].includes(T0?.kind) && !T0.either) { const w = this.wish(), m = MOVES[w] || MOVES[R.WANT[T0.want]?.move], hi = T0.kind === 'catch' ? Math.sqrt(8 * (Math.max(...(T0.list[s0.run.i] || [2])) + .3) / F.gv) : 0; p.flyMax = Math.max((m?.fly || .9) * Math.sqrt(G / F.gv) + .08, hi, (F.hisFlight || 0) + .04); }
-    p.step(); M.rival(this, u, was); if (brake && i.phase === 'bed') { u.tuck = true; u.push = false; } if (w === 'STOP' && i.phase !== 'down') { u.push = i.next < .8 && !this.high; u.tuck = !!this.high && i.phase === 'bed'; if (i.next > .8) this.high = 1; if (i.next < .45) this.high = 0; }
+    p.step(); D.help(p, i, u); M.rival(this, u, was); if (brake && i.phase === 'bed') { u.tuck = true; u.push = false; } if (w === 'STOP' && i.phase !== 'down') { u.push = i.next < .8 && !this.high; u.tuck = !!this.high && i.phase === 'bed'; if (i.next > .8) this.high = 1; if (i.next < .45) this.high = 0; }
     const s = this.se.s; if (s?.ph === 'play' && ['sync', 'final'].includes(R.task(s).kind) && !R.task(s).either && t - (this.beatT || 0) > 2600) { this.near = false; if (this.se.me && !w && i.next > .7) u.push = false; }
     this.put({ push: !!u.push, tuck: !!u.tuck, pike: !!u.pike, straight: !!u.straight, left: u.lean < 0, right: u.lean > 0 }, u.twist - was);
   }
   wish() {
     const s = this.se.s, me = this.se.me, F = this.se.floor; if (!s) return ''; if (M.on(s)) return M.wish(this); if (s.ph === 'lesson') { const l = R.LESSON[s.les.i]; return s.les.ok[me] ? '' : l.id === 'stop' ? 'STOP' : l.want ? R.WANT[l.want].move : ''; }
-    if (s.ph === 'play') { const T = R.task(s), r = s.run, slow = Math.sqrt(G / F.gv), SHOW = ['Back somersault (tuck)', 'Half twist jump', 'Front somersault (tuck)', 'Full twist jump', 'Back somersault (pike)', 'Barani (straight)'];
-      if (T.kind === 'echo') { if (r.want) return r.turn === me ? '' : Object.keys(MOVES).find((m) => m.toLowerCase().startsWith(r.want.name.toLowerCase())) || (r.want.name[0] === 'B' ? 'Back somersault (tuck)' : 'Half twist jump'); return r.turn === me ? SHOW[r.n % 4] : ''; }
+    if (s.ph === 'play') { const T = R.task(s), r = s.run, slow = Math.sqrt(G / F.gv), SHOW = T.rank ? D.SHOW[T.rank] : ['Back somersault (tuck)', 'Half twist jump', 'Front somersault (tuck)', 'Full twist jump', 'Back somersault (pike)', 'Barani (straight)'];
+      if (T.kind === 'echo') { if (r.want) return r.turn === me ? '' : D.moveOf(r.want) || Object.keys(MOVES).find((m) => m.toLowerCase().startsWith(r.want.name.toLowerCase())) || (r.want.name[0] === 'B' ? 'Back somersault (tuck)' : 'Half twist jump'); return r.turn === me ? SHOW[r.n % 4] : ''; }
       if (T.kind === 'score') return SHOW[(r.n + me * 3) % 6]; if (T.kind === 'final' && !r.left[me]) return ''; if (T.either) return R.WANT[T.want].move;
       if (T.kind === 'sync' || T.kind === 'final') { const f = F.g.info, t = this.se.now(), go = this.p.stage === 'go' || this.p.stage === 'load', touch = f.phase === 'air' ? t + f.left * 1000 : t, m = T.kind === 'final' ? SHOW[(r.left[me] || 0) % 3] : R.WANT[T.want].move, need = MOVES[m].fly * slow - .02;
         if (!me && !go && this.near && f.phase === 'air' && f.left > .3 && f.next > need && (F.hisFlight || 0) > need - .1 && t > this.plan + 900) { this.plan = touch; this.se.net.send('bot', touch); } if (T.kind === 'final' && (!r.left[1 - me] || r.spent > 25 && f.next > need)) return m; return go || Math.abs(touch - this.plan) < 450 && f.next > need - .1 ? m : ''; }
       return T.kind === 'relay' && s.run.turn === me ? R.WANT[T.list[s.run.i]].move : ''; }
-    if (s.ph === 'copy') { const c = s.cc; if (c.step === 'lead' && c.lead === me) return this.pick ??= ['Half twist jump', 'Back somersault (tuck)', 'Seat drop', 'Front somersault (tuck)', 'Pike jump', 'Full twist jump', 'Double back (tuck)', 'Back somersault (pike)', 'Double front (tuck)', 'Tuck jump', 'Back drop', 'Front drop', 'Barani (straight)', 'Back somersault (straight)', 'Back full (straight)', 'Double back (pike)', 'Half-out (tuck)', 'Rudy (straight)', 'Double full (straight)', 'Full-out (tuck)', 'Triple back (tuck)', 'Triple front (tuck)'].find((m) => !(this.tried ??= new Set()).has(m) && !c.used.some((u) => m.toLowerCase().startsWith(u.name.toLowerCase())) && this.tried.add(m)) || (this.tried.clear(), 'Back somersault (tuck)'); this.pick = undefined; if (c.step === 'copy' && c.lead !== me) return Object.keys(MOVES).find((m) => m.toLowerCase().startsWith(c.want.name.toLowerCase())) || 'Tuck jump'; }
+    if (s.ph === 'copy') { const c = s.cc; if (c.step === 'lead' && c.lead === me) return this.pick ??= [...D.SHOW[D.get(s, 'copy')], 'Half twist jump', 'Back somersault (tuck)', 'Seat drop', 'Front somersault (tuck)', 'Pike jump', 'Full twist jump', 'Double back (tuck)', 'Back somersault (pike)', 'Double front (tuck)', 'Tuck jump', 'Back drop', 'Front drop', 'Barani (straight)', 'Back somersault (straight)', 'Back full (straight)', 'Double back (pike)', 'Half-out (tuck)', 'Rudy (straight)', 'Double full (straight)', 'Full-out (tuck)', 'Triple back (tuck)', 'Triple front (tuck)'].find((m) => !(this.tried ??= new Set()).has(m) && !c.used.some((u) => D.moveOf(u) === m || m.toLowerCase().startsWith(u.name.toLowerCase())) && this.tried.add(m)) || (this.tried.clear(), D.SHOW[D.get(s, 'copy')][0] || 'Back somersault (tuck)'); this.pick = undefined; if (c.step === 'copy' && c.lead !== me) return D.moveOf(c.want) || Object.keys(MOVES).find((m) => m.toLowerCase().startsWith(c.want.name.toLowerCase())) || 'Tuck jump'; }
     return '';
   }
 }

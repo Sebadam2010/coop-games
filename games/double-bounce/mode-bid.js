@@ -8,6 +8,7 @@
 // buttons: { a: 'bid' } start, 'ready' (intro, both), 'bidup' k: the new number, 'bidshow' k: the number doubted, 'bidswap' (both: other card),
 //          'bidgo' = Q, 'bidquit', 'bidtry', 'bidpass', 'bidnext', 'bidheck' k 0..3, 'bidagain' (both), 'menu'
 // out:     bdmode bdok bdcard bdup bdroll bdwarm bdgo bdland bdundo bdres bdsecond bdpass bdheck bdend
+import * as D from './ladder.js';
 export const id = 'bid';
 export const KINDS = { bid: { name: 'I can do that', line: 'Say how many you can do. Then do it' } };
 export const WIN = 5, FREE = .5, HOLD = .8, ROLL = 2.6, READ = 5;                      // FREE: smaller hops use no bounce; HOLD: s until a landing is safe
@@ -43,9 +44,20 @@ export const CARDS = [
   { id: 'halves', t: 'Half twists, all together', land: FEET, b: 3, from: 4, max: 14, typ: [6, 9, 11], f: (S, i) => { if (i.to !== 'feet') return 'Not on your feet'; if (!i.h) return 'No twist'; S.n += Math.abs(i.h); return ''; }, top: (S, l) => S.n + 6 * l, lab: (i) => Math.abs(i.h), go: (S, l) => spin(l + 2) },
   { id: 'pike', t: 'Pike tricks', sub: 'Hold D in the air', land: ANY, b: 6, from: 2, max: 6, typ: [4,5,5], f: each((i) => i.sh === 'pike', 'No pike'), go: () => 'Pike jump' },
   { id: 'hard', t: 'Every trick harder than the last', land: ANY, b: 8, from: 2, max: 8, typ: [3,4,5], f: (S, i) => { const d = Math.round(i.d * 10); if (d <= S.d) return `${d} is not harder than ${S.d}`; S.d = d; return up1(S); }, lab: (i) => Math.round(i.d * 10), go: (S) => RISE.find((r) => r[0] > S.d)?.[1] || SB },
-  { id: 'som1', t: 'Somersaults in ONE jump', land: ANY, b: 3, from: 1, max: 4, typ: [1,2,3], one: 1, f: (S, i) => best(S, i.q >> 2, som(i) ? `Only ${i.q >> 2} this time` : 'No somersault'), top: any, lab: (i) => i.q >> 2, go: (S, l, n) => [, SB, 'Double back (tuck)', 'Triple back (tuck)'][n] || SB },
+  { id: 'som1', t: 'Somersaults in ONE jump', land: ANY, b: 3, from: 1, max: 4, typ: [1,2,3], one: 1, f: (S, i) => best(S, i.q >> 2, som(i) ? `Only ${i.q >> 2} this time` : 'No somersault'), top: any, lab: (i) => i.q >> 2, hi: 1.65, go: (S, l, n) => [, SB, 'Double back (tuck)', 'Triple back (tuck)'][n] || SB },
   { id: 'dsom', t: 'Different somersaults', land: ANY, b: 8, from: 1, max: 8, typ: [1,2,3], f: (S, i) => { if (!som(i)) return 'No somersault'; const k = kindOf(i); if (S.k[k]) return 'Same one again'; S.k[k] = 1; return up1(S); }, go: (S, l) => DSOM[l][S.i % DSOM[l].length] },
+  // the harder cards (levels Medium, Hard, Insane). New ones only at the end: a saved run knows a card by its number
+  { id: 'tws', t: 'Somersaults with a twist', land: ANY, b: 6, from: 1, max: 6, typ: [2, 4, 5], f: each((i) => som(i) && i.h, 'No somersault with a twist'), go: () => 'rc bar' },
+  { id: 'dive', t: 'Somersaults to your back or belly', sub: '¾ of a turn or more', b: 7, from: 1, max: 7, typ: [1, 4, 4], f: each((i) => i.q >= 3 && (i.to === 'back' || i.to === 'front'), 'Not that way'), go: () => 'rc crash' },
+  { id: 'fulls', t: 'Somersaults with a FULL twist', sub: 'One whole twist or more', land: ANY, b: 6, from: 1, max: 6, typ: [1, 3, 4], hi: 1.65, f: each((i) => som(i) && Math.abs(i.h) >= 2, 'No full twist'), lab: (i) => Math.abs(i.h), go: () => 'rc bfull' },
+  { id: 'dbl', t: 'Double somersaults', land: ANY, b: 6, from: 1, max: 6, typ: [2, 4, 5], hi: 1.65, f: each((i) => i.q >= 8, 'Not a double'), lab: (i) => i.q >> 2, go: () => 'rc db' },
+  { id: 'fdbl', t: 'Double FRONT somersaults', land: ANY, b: 6, from: 1, max: 6, typ: [1, 2, 5], hi: 1.65, f: each((i) => i.q >= 8 && !i.b, 'Not a double front'), lab: (i) => i.q >> 2, go: () => 'rc df' },
+  { id: 'dchain', t: 'Doubles in a row', sub: 'No plain jump between them', land: ANY, b: 7, from: 1, max: 7, typ: [1, 1, 3], hi: 1.7, f: row((i) => i.q >= 8, 'Start again from 0'), top: rowTop, go: () => 'rc db' },
+  { id: 'dtw', t: 'Doubles with a twist', land: ANY, b: 6, from: 1, max: 6, typ: [1, 1, 3], hi: 1.75, f: each((i) => i.q >= 8 && i.h, 'No double with a twist'), go: () => 'rc hout' },
+  { id: 'tri', t: 'Triple somersaults', land: ANY, b: 5, from: 1, max: 5, typ: [1, 2, 2], hi: 1.98, f: each((i) => i.q >= 12, 'Not a triple'), lab: (i) => i.q >> 2, go: () => 'rc tb' },
 ];
+// which cards belong to which level (ladder.js)
+export const DECKS = [, ['back', 'lback', 'seat', 'half1', 'front', 'pike', 'belly', 'list', 'diff', 'score', 'low'], ['swap', 'chain', 'clean', 'nofeet', 'halves', 'stair', 'hard', 'turns', 'dsom', 'tws', 'dive', 'low'], ['som1', 'turns', 'fulls', 'dbl', 'fdbl', 'dsom', 'hard', 'dchain'], ['dbl', 'fdbl', 'fulls', 'dchain', 'dtw', 'tri']];
 // the steps of the list card, easy ones first
 export const STEPS = {
   tuck: { t: 'Tuck jump', ok: (i) => !i.q && i.sh === 'tuck' && i.to === 'feet', go: 'Tuck jump' }, pike: { t: 'Pike jump', ok: (i) => !i.q && i.sh === 'pike' && i.to === 'feet', go: 'Pike jump' }, half: { t: 'Half twist', ok: (i) => !i.q && Math.abs(i.h) === 1 && i.to === 'feet', go: TW[1] }, seat: { t: 'Seat landing', ok: (i) => i.to === 'seat', go: 'Seat drop' },
@@ -76,22 +88,23 @@ export const most = (c, S, left) => (S.dead ? S.n : left <= 0 ? S.n : c.top ? c.
 export function start(s, out, again) {
   const old = on(s) ? s.bid : null; if (!old) s.sid++;
   s.bid = { step: 'intro', pt: 0, seed: Math.floor(Math.random() * 1e6), ok: [0, 0], pts: [0, 0], deck: -1, card: 0, first: old ? 1 - old.open : Math.random() < .5 ? 0 : 1, turn: 0, n: 0, by: -1, who: -1, second: 0, a: 0, list: [], left: 0, got: 0, hold: 0, res: null, won: -1, heck: 9 };
-  s.bid.open = s.bid.first; s.ph = 'bid'; s.pt = 0; s.cc = null; s.run = null; s.res = null; s.vs = null; out.push(['bdmode', {}]); if (again) deal(s.bid, out);
+  s.bid.open = s.bid.first; s.ph = 'bid'; s.pt = 0; s.cc = null; s.run = null; s.res = null; s.vs = null; out.push(['bdmode', {}]); if (again) deal(s, out);
 }
 const to = (v, step) => { v.step = step; v.pt = 0; v.ok = [0, 0]; };
 // every card once, then again. The first three are ones that anybody understands at once
-export function order(seed) { const r = (k) => (i) => hash(seed, k + i), at = (k) => CARDS.findIndex((c) => c.id === k), e = mix(['back', 'lback', 'half1', 'seat', 'front'], r(1)).slice(0, 3).map(at), rest = CARDS.map((_, i) => i).filter((i) => !e.includes(i)); return [...e, ...mix(rest, r(50))]; }
-function deal(v, out) { v.deck++; v.card = order(v.seed)[v.deck % CARDS.length]; Object.assign(v, { turn: v.first, n: 0, by: -1, who: -1, second: 0, res: null, list: [], got: 0, left: 0 }); to(v, 'bid'); out.push(['bdcard', { who: v.first, card: v.card }]); }
+export function order(seed, lv) { if (lv) return mix(DECKS[lv], (i) => hash(seed, 70 + i)).map((k) => CARDS.findIndex((c) => c.id === k)); return first(seed); }
+function first(seed) { const r = (k) => (i) => hash(seed, k + i), at = (k) => CARDS.findIndex((c) => c.id === k), e = mix(['back', 'lback', 'half1', 'seat', 'front'], r(1)).slice(0, 3).map(at), rest = CARDS.map((_, i) => i).filter((i) => !e.includes(i)); return [...e, ...mix(rest, r(50))]; }
+function deal(s, out) { const v = s.bid, l = D.get(s, 'bid'); if (v.lv !== l) { v.lv = l; v.at = -1; } v.deck++; v.at = (v.at ?? v.deck - 1) + 1; const o = order(v.seed, l); v.card = o[v.at % o.length]; Object.assign(v, { turn: v.first, n: 0, by: -1, who: -1, second: 0, res: null, list: [], got: 0, left: 0 }); to(v, 'bid'); out.push(['bdcard', { who: v.first, card: v.card }]); }
 function warm(v, who, out) { v.who = who; v.list = []; v.got = 0; v.hold = 0; v.left = card(v).b; to(v, 'warm'); out.push(['bdwarm', { who, second: v.second }]); }
-function next(s, out) { const v = s.bid, w = v.pts.findIndex((p) => p >= WIN); if (w >= 0) { v.won = w; s.bidw ??= [0, 0]; s.bidw[w]++; to(v, 'end'); out.push(['bdend', { won: w }]); } else { v.first = 1 - v.first; deal(v, out); } }
+function next(s, out) { const v = s.bid, w = v.pts.findIndex((p) => p >= WIN); if (w >= 0) { v.won = w; s.bidw ??= [0, 0]; s.bidw[w]++; to(v, 'end'); out.push(['bdend', { won: w }]); } else { v.first = 1 - v.first; deal(s, out); } }
 export function stage(s) { const v = s.bid; return { id: s.sid, place: 4, g: 9.81, beds: [-2.8, 2.8], fly: -1, kind: 'bid', nudge: 0, high: null, bell: false, pi: 0, pk: 0, bid: { step: v.step, who: v.who, a: v.a } }; }
 export function act(s, who, a, out) {
   const k = a.a, v = s.bid; if (k === 'bid' && s.ph === 'menu') { start(s, out); return true; } if (!on(s)) return false;
   if (k === 'menu') { s.sid++; s.bid = null; s.ph = 'bidoff'; return false; }
   const both = () => { v.ok[who] = v.ok[who] ? 0 : 1; out.push(['bdok', { who, on: v.ok[who] }]); return v.ok[0] && v.ok[1]; }, his = v.who >= 0 && who === 1 - v.who;
-  if (k === 'ready' && v.step === 'intro') { if (both()) deal(v, out); }
+  if (k === 'ready' && v.step === 'intro') { if (both()) deal(s, out); }
   else if (k === 'bidagain' && v.step === 'end' && v.pt > .5) { if (both()) start(s, out, true); }
-  else if (k === 'bidswap' && v.step === 'bid' && !v.n) { if (both()) deal(v, out); }
+  else if (k === 'bidswap' && v.step === 'bid' && !v.n) { if (both()) deal(s, out); }
   else if (k === 'bidup' && v.step === 'bid' && v.turn === who && a.k === nextBid(v)) { v.n = a.k; v.by = who; v.turn = 1 - who; v.ok = [0, 0]; v.pt = 0; out.push(['bdup', { who, n: v.n, q: Math.floor(hash(v.seed + v.deck, 60 + v.n) * HOT.length) }]); }
   else if (k === 'bidshow' && v.step === 'bid' && v.turn === who && v.n && a.k === v.n) { v.who = v.by; to(v, 'roll'); out.push(['bdroll', { who: v.by, n: v.n }]); }
   else if (k === 'bidgo' && v.step === 'warm' && v.who === who) { v.a++; to(v, 'try'); out.push(['bdgo', { who, left: v.left }]); }
@@ -142,7 +155,7 @@ export const leave = (F) => !!F.st?.bid;                                        
 export const LV = { first: 0, beginner: 0, average: 1, master: 2 }; const FMAX = [1.2, 1.6, 1.95];
 // a person goes on with the next trick on the very next bounce; the pilot alone would leave one out
 export const quick = (p, f) => { if (f.phase === 'bed' && p.bed < .06) p.bed = 0; };
-export const flyFor = (c, l) => c.fly || FMAX[l];
+export const flyFor = (c, l) => c.fly || Math.max(FMAX[l], c.hi || 0);
 export function wish(H) {
   const v = H.se.s.bid, me = H.se.me, l = LV[H.level] ?? 1, t = H.se.now(), c = card(v), do1 = (a, sec) => { const k = `${v.step}/${v.deck}/${v.n}/${v.second}/${v.a}`; if (H.bk !== k) { H.bk = k; H.bt = t; } if (t - H.bt > sec * 1000) { H.bt = t + 1500; H.se.act(a); } }; H.fmax = flyFor(c, l); if (H.idle) return '';
   if (v.step === 'bid' && v.turn === me) { if (H.guess0 !== v.deck) { H.guess0 = v.deck; H.guess = c.typ[l] + Math.floor(H.r() * 3) - 1; } const k = nextBid(v); do1(k && (!v.n || k <= H.guess) ? { a: 'bidup', k } : { a: 'bidshow', k: v.n }, 1.2); }

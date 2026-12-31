@@ -1,5 +1,6 @@
 sim.mjs check
 test.mjs flow
 test.mjs hands
-test.mjs play 8 45
-test.mjs play 9 45
+test.mjs hands2
+test.mjs play 13 45
+test.mjs play 17 45

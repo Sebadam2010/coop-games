@@ -13,3 +13,5 @@ body { background: #efe9dc; color: #23222a; } kbd { font: 800 .84em Outfit; back
 #tools .off { font: 800 14px Outfit; text-align: center; background: #f6f1e4; border-radius: 10px; padding: 6px 2px; }
 #job, #have, #note, #keys, #tools, #say small, #screen h1 { filter: url(#wob2); } .up #say b { font-size: 30px !important; -webkit-text-stroke-width: 7px; }
 #lobby h1 { font: 800 clamp(54px, 9vw, 96px)/1 Outfit !important; filter: url(#wob); } #screen h1, #helpbox h2 { font: 800 50px Outfit !important; }
+.known #keys .w { opacity: 0; transition: opacity 2s; }
+.scare :is(#job, #keys, #have, #note, #say) { visibility: hidden; }

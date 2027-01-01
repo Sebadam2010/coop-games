@@ -63,7 +63,7 @@ float outline(vec2 u,float r){vec2 o=r/res;vec4 c=texture2D(tG,u);float z=Z(u),e
 void main(){ vec2 px=v*res; float s=uSeed; vec2 w1=(vec2(vn(px/(46.*uPx)+s),vn(px/(46.*uPx)+40.+s))-.5)*(3.4+uFear*3.)*uPx/res,w2=(vec2(vn(px/(70.*uPx)+80.+s*1.7),vn(px/(70.*uPx)+120.+s))-.5)*(7.5+uFear*6.)*uPx/res;
   vec4 g=texture2D(tG,v+w1*.35); float e1=outline(v+w1,1.15*uPx),e2=outline(v+w2,.85*uPx); float pr=.62+.5*vn(px/(23.*uPx)+s*.3); float e=max(e1*pr,e2*.5*vn(px/(60.*uPx)+9.));
   float gr=h2(floor(px/max(1.,uPx*.9)))*.55+vn(px/(2.3*uPx))*.45, ink=max(g.r,e*1.05); ink=clamp(ink*1.22-gr*.42*(1.-ink*.55),0.,1.);
-  vec3 paper=vec3(.945,.925,.875)*(.955+.06*vn(px/(3.*uPx)))*(.97+.05*vn(px/(190.*uPx))), lead=mix(vec3(.17,.17,.2),vec3(.055,.055,.075),ink), red=vec3(.80,.055,.07), blue=vec3(.10,.27,.74);
+  vec3 paper=vec3(.945,.925,.875)*(.955+.06*vn(px/(3.*uPx)))*(.97+.05*vn(px/(190.*uPx))), lead=mix(vec3(.17,.17,.2),vec3(.055,.055,.075),ink), red=vec3(.80,.055,.07), blue=vec3(.13,.22,.47);
   float ck=texture2D(tG,(floor((v+w1*.35)*res)+.5)/res).b; vec3 c=ck>.75?red:ck>.3?blue:lead; vec2 q=v*2.-1.; float vg=smoothstep(.72,1.5,length(q*vec2(.92,1.))); ink=max(ink,vg*(.55+.35*vn(vec2(px.x-px.y,px.x+px.y)/(5.*uPx)*vec2(.12,1.))));
   vec3 col=mix(paper,c,ink); col=mix(col,vec3(.98,.97,.94),uWhite); gl_FragColor=vec4(col,1.); }`;
 export class Page { constructor(fov = 72) { const r = this.r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.domElement.id = 'stage'; document.body.prepend(r.domElement); r.autoClear = true; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(fov, 1, .04, 60); this.cam.rotation.order = 'YXZ'; this.q = 1;

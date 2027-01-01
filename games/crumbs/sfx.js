@@ -1,0 +1,15 @@
+// CRUMBS: sounds made in code: metal spoon, tiny feet on stone, hands on an edge, wind, the small motor.
+import { sound } from '../../kit/audio.js';
+export function make() {
+  const c = sound.ctx; if (!c || sound.buf.cr_kick) return; const Q = c.sampleRate, TAU = Math.PI * 2, r = () => Math.random() * 2 - 1, mk = (n, s, f) => { const b = c.createBuffer(1, s * Q | 0, Q), d = b.getChannelData(0); f(d, d.length); sound.buf[n] = b; sound.trim[n] = 1; };
+  const ring = (d, parts, atk = 900) => { for (let i = 0; i < d.length; i++) { const t = i / Q; let v = 0; for (const [f, a, k] of parts) v += Math.sin(TAU * f * t) * a * Math.exp(-t * k); d[i] += v * Math.min(1, t * atk); } };
+  mk('cr_kick', 1.1, (d) => { ring(d, [[1180, .16, 7], [2710, .1, 9], [4420, .05, 14], [640, .1, 9]]); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / Q; l += (r() - l) * .3; d[i] += l * Math.exp(-t * 90) * .5 + Math.sin(TAU * (70 + 90 * Math.exp(-t * 30)) * t) * Math.exp(-t * 13) * .7; } });
+  mk('cr_twang', .8, (d) => { for (let i = 0; i < d.length; i++) { const t = i / Q, f = 210 + 320 * t; d[i] = (Math.sin(TAU * f * t + 2.2 * Math.sin(TAU * 31 * t) * Math.exp(-t * 5)) * .4 + Math.sin(TAU * f * 2.01 * t) * .12) * Math.exp(-t * 6) * Math.min(1, t * 300); } });
+  for (let n = 0; n < 4; n++) mk('cr_step' + n, .07, (d) => { let l = 0; for (let i = 0; i < d.length; i++) { const t = i / Q, x = r(); l += (x - l) * (.25 + n * .05); d[i] = l * Math.exp(-t * (120 + n * 14)) * .55 + Math.sin(TAU * (420 + n * 60) * t) * Math.exp(-t * 110) * .16; } });
+  mk('cr_slap', .16, (d) => { let l = 0; for (let i = 0; i < d.length; i++) { const t = i / Q; l += (r() - l) * .35; d[i] = l * (Math.exp(-t * 75) + .6 * (t > .02 ? Math.exp(-(t - .02) * 85) : 0)) * .8 + Math.sin(TAU * 170 * t) * Math.exp(-t * 40) * .35; } });
+  mk('cr_land', .3, (d) => { let l = 0; for (let i = 0; i < d.length; i++) { const t = i / Q; l += (r() - l) * .12; d[i] = l * Math.exp(-t * 30) * .9 + Math.sin(TAU * (62 + 60 * Math.exp(-t * 40)) * t) * Math.exp(-t * 20) * .8; } });
+  mk('cr_hup', .12, (d) => { let l = 0; for (let i = 0; i < d.length; i++) { const t = i / Q; l += (r() - l) * (.08 + t * 2); d[i] = l * Math.sin(Math.PI * t / .12) * .6; } });
+  mk('cr_tock', .2, (d) => { ring(d, [[980, .3, 45], [1730, .18, 60], [310, .3, 38]]); }); mk('cr_clink', .7, (d) => { ring(d, [[3120, .16, 8], [5230, .1, 11], [7410, .05, 16], [1560, .07, 12]]); });
+  mk('cr_wind', 2, (d) => { let a = 0, b = 0; const n = d.length; for (let i = 0; i < n; i++) { a += (r() - a) * .1; b += (a - b) * .14; d[i] = (a - b * .4) * 1.5; } for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k); } });
+  mk('cr_motor', 1, (d) => { let l = 0; for (let i = 0; i < d.length; i++) { const t = i / Q; l += (r() - l) * .2; d[i] = (Math.sin(TAU * 110 * t) * .22 + Math.sin(TAU * 220 * t) * .13 + Math.sin(TAU * 441 * t) * .07 + l * .5) * (.85 + .15 * Math.sin(TAU * 9 * t)) * .5; } for (let i = 0; i < 2000; i++) { const k = i / 2000; d[i] = d[i] * k + d[d.length - 2000 + i] * (1 - k); } });
+}

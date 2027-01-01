@@ -52,6 +52,7 @@ Details are in each game's PLAN.md. Nobody has played what was added on 31 Decem
 | leave-it | harder trick shots; another round is being made |
 | your-turn-ball | version 2: nine holes in village, harbour and fair, four levels, new looks and physics, one versus mode |
 | high-bar | first try: five parts of a town together, copy my trick against each other |
+| crumbs | TEST, waits for the verdict of the owner: a grey fun test (spoon, cable, cookie, vacuum) and a look test (real looking kitchen) |
 
 Stopped by the owner, still playable, do not build further unless they ask in a chat: lights-out, scrapball, under-the-table, ten-kings (these four have half-finished local changes, leave them), let-him-sleep, dirty-pool, sweep, bigger-fish, itll-fit, spot-your-brother, will-it-hold, act-normal.
 What they keep has one body or one action with depth and is fun within ten seconds; what they stop has quotas, planning, secret roles or a lot to read.

@@ -1,0 +1,9 @@
+play-test.mjs rules
+play-test.mjs run 0 2 .7
+play-test.mjs run 80 4 .4
+play-test.mjs run 250 4 .7
+play-test.mjs run 80 2 .9 0 3
+play-test.mjs run 80 1 .7 1
+test.mjs keys 80
+test.mjs flow 80
+test.mjs flow 250

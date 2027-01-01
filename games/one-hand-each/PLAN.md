@@ -3,11 +3,13 @@
 One old car, two people, one good arm each, first person. LEFT drives (wheel, clutch, gas, brake). RIGHT does stick, handbrake, key, and the red bar out of the window.
 **State: a TEST, one short drive (580 m). Only bots have played it. No more trips before the owner's verdict.** Keep it only if they laugh within three minutes and go again unasked.
 
+Judged twice by a harsh critic (a machine, not a player): 34.5, then 39.5 of 60; its last six points were fixed after that and not judged again. Nobody has listened to the sounds and voices yet.
+
 ## How it plays
 - Mouse looks. LEFT MOUSE on a thing = grab and hold; a short click keeps hold until the next click. While holding the wheel, stick or handbrake the mouse pulls it; RIGHT MOUSE looks around meanwhile. Let go of a loose thing = throw it (it goes where you look, plus the swing of the hand). Empty hand held out catches.
 - Left keys: SPACE clutch, W gas, S brake, (A D also steer), T back on the road. C calm camera for both.
 - Drive: key, clutch, gear 1, handbrake down, two bends, a gate on a hill (stop, push the red bar, hill start), down a bend, stop in the yellow box, handbrake, key off. Then a repair bill, and Swap seats.
-- Things come off: every bump in the road shakes wheel and stick looser, and so do crunches, yanking, pulling against each other and crashes. Left alone the wheel is in your hand at about 366 m, just before the downhill bend. A loose stick that nobody holds jumps out of gear on a bump. Three hits make a part tight again.
+- Things come off: every bump in the road shakes wheel and stick looser, and so do crunches, yanking, pulling against each other and crashes. Left alone the wheel is in your hand at about 366 m, just before the downhill bend. A loose stick that nobody holds jumps out of gear on a bump. Hits make a part tight again; just put back, it holds for 12 s. Bots that never repair lose the wheel 1 time (careful) to 6 times (rough) in a drive.
 - A hard crash or driving through the gate throws the bonnet up in front of the glass; hard braking shuts it. A slap jerks the wheel.
 - Words help only for the first two gears; after that they must shout.
 - Put a part back: hold it on its hole and look at it; the wheel must be HELD by one while the other hits the horn.

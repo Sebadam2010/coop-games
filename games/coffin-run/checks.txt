@@ -1,0 +1,10 @@
+test-play.mjs feel
+test-play.mjs run 80 6
+test-play.mjs run 250 6
+test-play.mjs run 250 6 3
+test-play.mjs refresh 80
+test-play.mjs refresh 250
+test.mjs flow
+test.mjs flow 250
+test.mjs crash 250
+test.mjs crash

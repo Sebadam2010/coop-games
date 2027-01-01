@@ -1,17 +1,25 @@
 # Coffin Run: plan
 
 Two brothers run through a wood with a coffin between them, face to face. Each sees only what is behind the other and shouts.
-**State: grey fun test, 1 January 2027. Only bots have played it. STOP here until the owner says what they think.** Paper scores 8 and 7.5.
-What decides: do they shout over each other, laugh at crashes and press Again unasked? If not: drop it, the agreed backup is another game, Night Catch. No art, no more graves, no levels before their answer.
+**State, 1 January 2027: the wood with its real looks. Only bots have played it.** Waits for the owner's verdict: no more graves or levels before it. If they do not like it: the agreed backup is another game, Night Catch.
+
+### Looks and sound
+- `skin.js`, `living.js`, `mdl/man|woman|thing`: bodies and clips from Is That You?. `beings.js`: the creatures and the faces behind the glass. `wood.js`: the wood in pieces of 20 m (small plants only within 20 m, shadows only near), mist, the grave with a real hole. `sfx.js`: most sounds are made in code.
+- Caught by the hound, the flyer or a thing that woke: its face rushes at you for half a second (off with C). At the burial the camera goes down to the glass.
+- `World.warm()` draws everything once behind the dark, so that nothing stalls when it first comes into sight. Never hide or show a light on the way: every surface would compile again (a second of standstill).
+
+### Sources and licences
+All surfaces and plants are from Poly Haven (polyhaven.com), licence CC0, made smaller (about 6 MB in all): forest_leaves_03, brown_mud_leaves_01, pine_bark, weathered_brown_planks, mossy_rock (`tex/`); fern_02, grass_medium_01, shrub_03, dry_branches_medium_01, tree_stump_01, dead_tree_trunk, dead_tree_trunk_02, boulder_01, rock_moss_set_01, pine_roots, root_cluster_01, wooden_lantern_01 (`mdl/wood.glb`). The originals are not in the repository. Trees, gravestones and the coffin are made in code. Sounds in `snd/` were on this site already.
 
 ## How it plays
-- One wood of 400 m, about 2.5 to 4 minutes, new every time. W or S runs (towards / away from him), A D sideways, SPACE duck, SHIFT faster, C calm camera. No keys = stand still.
+- One wood of 400 m, about 2.5 to 4 minutes, new every time (from the second run on the first half is shuffled too). W or S runs (towards / away from him), A D sideways, SPACE duck (2.4 s at most while running, `HOLD`), SHIFT faster, C calm camera. No keys = stand still.
 - The one in front runs BACKWARDS. He sees: the hound, the flyer, things waking behind, the white woman who points to the safe side of a thicket, and the face of the dead one. He steers his end blind.
 - The other runs forwards. He sees: branches, stones with one gap, the thicket (but not which side is safe), things waking ahead.
 - Half way: swap ends (both hold D, round each other), a gate opens, and the other one runs backwards.
-- Knocks: scared face = true, stand still, a cold thing passes. Grin = a lie, he wants you to stand still so that he can push the lid. Only the one running backwards sees the face.
-- Lid: opens when one pulls away while too far apart, with each stone hit, when he pushes, slowly when running fast. Closes when calm. Full: he falls out.
-- Crash: all tumble, seen from the side, up after 1.9 s behind the danger. Crashes are only counted. At the end: both over the hole, both SPACE. Again / Harder (shorter warnings, up to 3).
+- Knocks: scared face = true, stand still, a cold thing passes. Grin = a lie: who stands still then loses a life. Only the one running backwards sees the face.
+- Lid: opens when one pulls away while too far apart, with each stone hit, slowly when running fast. Closes when calm. Full: he falls out.
+- Crash: all tumble, seen from the side, up after 1.9 s BEFORE the danger, and it comes again. Three lives (two from Harder 2 on), full again at the gate. None left: back to the gate, or to the start. Who fails at the same hound or branch again gets a little more room each time (`tries`, `hits`).
+- Ends are swapped at the gate only; elsewhere nobody slips past the other, and after a crash both get up at their own ends. At the end: both over the hole, both SPACE. Again / Harder (shorter warnings, up to 3). In the first 9 m keys 1 2 3 pick Normal / Hard / Brutal (`hard` 0, 2, 3) for both.
 - Help lines show what to shout the first two times per danger and PC.
 
 ## Files
@@ -20,6 +28,7 @@ What decides: do they shout over each other, laugh at crashes and press Again un
 ## The line between two houses
 - Own body at once. The brother is shown where he should be NOW: his last message run on with his keys, and a spring so that a wrong guess never jerks.
 - Nothing ever moves you while you press no key. With a key, the coffin helps to keep his pace and gets heavy when stretched.
+- Clocks and delay are taken from the quickest message of the last second or two (`low` in `play.js`), so a stall of one PC is forgotten soon; the kit's own number is too slow for that. While he still lies on the ground his place is ignored once you are up.
 - "Too far apart" counts only when BOTH screens show it, somebody pulls away, and it lasted .5 s plus the delay.
 - Each PC judges its own player (duck, stand still, stone, hole), the host decides what follows. Warnings get longer with the delay.
 - Measured in node, 0 / 80 / 250 ms one way: see `test-play.mjs feel`. The lid never opened by delay alone.

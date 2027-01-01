@@ -53,7 +53,7 @@ Details are in each game's PLAN.md. Nobody has played what was added on 31 Decem
 | your-turn-ball | version 2: nine holes in village, harbour and fair, four levels, new looks and physics, one versus mode |
 | high-bar | first try: five parts of a town together, copy my trick against each other |
 | crumbs | one small cookie heist in a real looking kitchen, finished; waits for the verdict of the owner, no further heists before it |
-| coffin-run | TEST, waits for the verdict of the owner: a grey fun test, one wood; build nothing more before it |
+| coffin-run | one wood with its real looks, creatures and sound, three lives, Normal / Hard / Brutal; waits for the verdict of the owner, no more graves before it |
 
 Stopped by the owner, still playable, do not build further unless they ask in a chat: lights-out, scrapball, under-the-table, ten-kings (these four have half-finished local changes, leave them), let-him-sleep, dirty-pool, sweep, bigger-fish, itll-fit, spot-your-brother, will-it-hold, act-normal.
 What they keep has one body or one action with depth and is fun within ten seconds; what they stop has quotas, planning, secret roles or a lot to read.

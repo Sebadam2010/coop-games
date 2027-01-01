@@ -20,7 +20,7 @@ if 'light' in STEPS or 'export' in STEPS:
     w = COL['wall'][0]; l = w.data.uv_layers.new(name='LM'); me = w.data
     for p in me.polygons:
         gr = me.materials[p.material_index].name == 'grout'; left = all(me.vertices[i].co.x < L + .6 for i in p.vertices)
-        for i in p.loop_indices: v = me.vertices[me.loops[i].vertex_index].co; l.data[i].uv = ((-v.y + 2) / 232 + (.23 if gr else 0), .5 + (v.z + 2) / 120) if left else ((v.x - L + 2) / 232 + .47, .5 + (v.z + 2) / 120) if gr else ((v.x - L + 2) / 116, (v.z + 2) / 120)
+        for i in p.loop_indices: v = me.vertices[me.loops[i].vertex_index].co; l.data[i].uv = ((-v.y + 2) / 280 + (.19 if gr else 0), .5 + (v.z + 2) / 120) if left else ((v.x - L + 2) / 280 + .4, .5 + (v.z + 2) / 120) if gr else ((v.x - L + 2) / 136, (v.z + 2) / 120)
     o = COL['props'][0]; l = o.data.uv_layers.new(name='LM'); o.data.uv_layers.active = l; sel(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0022, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
 RANGE = 6.0
 if 'light' in STEPS:
@@ -43,7 +43,7 @@ if 'light' in STEPS:
             out.append(a); print('BAKED', o.name, ph, a.shape, a.mean(), np.percentile(a, 99.5), flush=True)
         k, r = out; kl = k @ np.array([.2126, .7152, .0722], np.float32) * 1.0; rest = np.maximum(0, r - k); return kl, rest
     K = {}
-    for g, size in (('top', (3584, 1536)), ('wall', (2048, 2048)), ('props', (3072, 3072)), ('cookies', None), ('crumbs', None), ('metal', None)):
+    for g, size in (('top', (4096, 1536)), ('wall', (2560, 2048)), ('props', (3072, 3072)), ('cookies', None), ('crumbs', None), ('metal', None)):
         if os.environ.get('ONLY') and g not in os.environ['ONLY'].split(','): K.update({g: size} if size else {}); continue
         o = COL[g][0]; kl, rest = run(o, None, size)
         if size: np.dstack([rest, kl]).astype(np.float16).tofile(OUT + f'lm_{g}.f16'); K[g] = size

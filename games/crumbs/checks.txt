@@ -6,6 +6,11 @@ sim.mjs carry 250
 sim.mjs run 80 2 0
 sim.mjs run 250 2 2
 sim.mjs run 250 2 4
+sim.mjs heist 80 2 0
+sim.mjs heist 250 2 2
+sim.mjs heist 250 2 4
+sim.mjs last 80
+sim.mjs last 250
 test.mjs keys
 test.mjs run
 test.mjs run250

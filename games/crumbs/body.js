@@ -29,7 +29,7 @@ export class Body {
   // thrown up: by the spoon, the towels, the vacuum
   kick(v, { vx = 0, vz = 0, cap = 17 } = {}) { this.mode = 'air'; this.grounded = false; this.on = null; this.vy = v; this.vx += vx; this.vz += vz; this.air = 0; this.coy = 9; this.buf = 9; this.cap = Math.max(cap, G.run); this.launch++; this.own = false; this.top = this.y; this.from = this.y; this.led = null; }
   step(dt, W) {
-    const I = this.in; this.t += dt; this.wait = Math.max(0, this.wait - dt); this.no = Math.max(0, this.no - dt); this.buf += dt; this.pre += dt; if (I.jump !== this.seen) { this.seen = I.jump; this.buf = 0; this.pre = 0; }
+    const I = this.in; this.t += dt; this.wait = Math.max(0, this.wait - dt); this.no = Math.max(0, this.no - dt); this.rno = Math.max(0, (this.rno || 0) - dt); this.buf += dt; this.pre += dt; if (I.jump !== this.seen) { this.seen = I.jump; this.buf = 0; this.pre = 0; }
     if (this.mode === 'hang' || this.mode === 'climb') return this.ledge(dt, W); if (this.mode === 'rope') return this.swing(dt, W); if (this.mode === 'pair' || this.mode === 'sucked') return;
     const l = Math.hypot(I.mx, I.mz), k = l > 1 ? 1 / l : 1, max = this.grounded ? G.run * this.slow : Math.max(G.run * this.slow, this.cap), tx = I.mx * k * max, tz = I.mz * k * max, acc = this.grounded ? (l > .05 ? G.acc : G.stop) : l > .05 ? G.air : G.airStop, px = this.on?.vx || 0, pz = this.on?.vz || 0; let dx = tx + (this.grounded ? px : 0) - this.vx, dz = tz + (this.grounded ? pz : 0) - this.vz; const d = Math.hypot(dx, dz), q = acc * dt; if (d > q) { dx *= q / d; dz *= q / d; } this.vx += dx; this.vz += dz;
     if (l > .05) this.yaw = turn(this.yaw, Math.atan2(I.mx, I.mz), 1 - Math.exp(-dt * (this.grounded ? 20 : 9)));
@@ -58,7 +58,7 @@ export class Body {
     if (k >= 1) { this.mode = 'run'; this.y = s.y1; this.grounded = true; this.on = s; this.coy = 0; this.vx = -e.nx * 6 + (s.vx || 0); this.vz = -e.nz * 6 + (s.vz || 0); this.vy = 0; this.top = this.from = this.y; this.led = null; this.cap = G.run; this.say('over', { on: s }); }
   }
   grabRope(W) {
-    const r = W.rope; if (!r || !r.down || this.no > 0 || this.in.dive) return; const q = r.near(this.x, this.y + 1.5, this.z); if (!q || q.d > (this.air > .35 || !this.own ? 2.5 : 1.7)) return;
+    const r = W.rope; if (!r || !r.down || this.no > 0 || this.rno > 0 || this.in.dive) return; const q = r.near(this.x, this.y + 1.5, this.z); if (!q || q.d > (this.air > .35 || !this.own ? 2.5 : 1.7)) return;
     this.mode = 'rope'; this.rs = clamp(q.s, 3, r.len - .6); this.grounded = false; this.on = null; this.say('rope', { v: Math.hypot(this.vx, this.vy, this.vz) }); this.rx = this.x; this.ry = this.y; this.rz = this.z; this.rt = 0; this.ropeV(r, 1);
   }
   ropeV(r) { const dx = this.x - r.x, dy = this.y + 1.6 - r.y, dz = this.z - r.z, l = Math.hypot(dx, dy, dz) || 1, v = (this.vx * dx + this.vy * dy + this.vz * dz) / l; this.vx -= v * dx / l; this.vy -= v * dy / l; this.vz -= v * dz / l; return [dx / l, dy / l, dz / l, l]; }
@@ -69,6 +69,6 @@ export class Body {
     const py = this.y; this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt; const [ax, ay, az, len] = this.ropeV(r), e = (this.rs - len) * (1 - Math.exp(-dt * (this.rt < .25 ? 12 : 40))); this.x += ax * e; this.y += ay * e; this.z += az * e;
     this.bonk = false; const g = this.grounded; this.grounded = false; const c = collide(this, W.S, py); this.grounded = false; if (c.wall && c.wall.v < -5) { this.vx += c.wall.nx * -c.wall.v * .35; this.vz += c.wall.nz * -c.wall.v * .35; this.say('bonk'); }
     if (dir > 1.5) this.yaw = turn(this.yaw, l > .05 ? Math.atan2(I.mx, I.mz) : Math.atan2(this.vx, this.vz), 1 - Math.exp(-dt * 6));
-    const off = this.buf < .13 && this.rt > .12; if (off || I.dive || c.ground && this.rt > .5 && this.hitV > 4) { this.mode = 'air'; this.no = .45; this.own = false; this.cap = Math.max(17, Math.hypot(this.vx, this.vz)); if (off) { this.vx *= 1.1; this.vz *= 1.1; this.vy = Math.max(this.vy, 0) * 1.05 + 10.5; } this.buf = 9; this.coy = 9; this.air = 0; this.top = this.from = this.y; this.say('off'); }
+    const off = this.buf < .13 && this.rt > .12; if (off || I.dive || c.ground && this.rt > .5 && this.hitV > 4) { this.mode = 'air'; this.no = .2; this.rno = 1.1; /* hands off the cable for a moment, edges are fine */ this.own = false; this.cap = Math.max(17, Math.hypot(this.vx, this.vz)); if (off) { this.vx *= 1.1; this.vz *= 1.1; this.vy = Math.max(this.vy, 0) * 1.05 + 10.5; } this.buf = 9; this.coy = 9; this.air = 0; this.top = this.from = this.y; this.say('off'); }
   }
 }

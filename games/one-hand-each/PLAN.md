@@ -7,7 +7,10 @@ One old car, two people, one good arm each, first person. LEFT drives (wheel, cl
 - Mouse looks. LEFT MOUSE on a thing = grab and hold; a short click keeps hold until the next click. While holding the wheel, stick or handbrake the mouse pulls it; RIGHT MOUSE looks around meanwhile. Let go of a loose thing = throw it (it goes where you look, plus the swing of the hand). Empty hand held out catches.
 - Left keys: SPACE clutch, W gas, S brake, (A D also steer), T back on the road. C calm camera for both.
 - Drive: key, clutch, gear 1, handbrake down, two bends, a gate on a hill (stop, push the red bar, hill start), down a bend, stop in the yellow box, handbrake, key off. Then a repair bill, and Swap seats.
-- Breaks only through rough use: gear without clutch crunches and loosens the stick until it comes out; yanking the wheel, both pulling against each other, pushing past its end and crashes loosen the wheel until it is in your hand. Put it back (hold it on its hole), then three hits; the wheel must be HELD by one while the other hits the horn.
+- Things come off: every bump in the road shakes wheel and stick looser, and so do crunches, yanking, pulling against each other and crashes. Left alone the wheel is in your hand at about 366 m, just before the downhill bend. A loose stick that nobody holds jumps out of gear on a bump. Three hits make a part tight again.
+- A hard crash or driving through the gate throws the bonnet up in front of the glass; hard braking shuts it. A slap jerks the wheel.
+- Words help only for the first two gears; after that they must shout.
+- Put a part back: hold it on its hole and look at it; the wheel must be HELD by one while the other hits the horn.
 - The can rolls with the car. Braking rolls it to the pedals; braking on it jams the brake until somebody pulls it out. Thrown out: another one turns up after 22 s.
 - No countdown, no failing. T puts a stuck car back.
 
@@ -26,7 +29,9 @@ To copy into other games: `hand.js` + `arm3d.js` + `figure.js` (arm), `loose.js`
 - A loose thing belongs to whoever held it last; the newer grab wins, at the same moment player 0.
 
 ## Tests
-`play-test.mjs rules` (parts off and on, robbing, same grab, refresh, at 0 / 80 / 250 ms), `play-test.mjs run <ms> <runs> <sloppy 0..1>` (whole drives; V=3 prints). Pages: `test.mjs keys | flow | look | thumb`, `LAG=250`; `CAM='[{"p":[x,y,z],"l":[x,y,z],"car":1}]' BOT=7 test.mjs see` for a picture from anywhere.
+`play-test.mjs rules` (parts off and on, robbing, same grab, refresh, at 0 / 80 / 250 ms), `play-test.mjs run <ms> <runs> <sloppy 0..1> [tidy]` (whole drives; V=3 prints; tidy 2 = nobody repairs, so wheel and stick come off several times). Pages: `test.mjs keys | flow | look | thumb`, `LAG=250`; `CAM='[{"p":[x,y,z],"l":[x,y,z],"car":1}]' BOT=7 test.mjs see` for a picture from anywhere.
+
+"Target crashed" with an AudioContext error means the test was cut off from outside (a `timeout` that also counted the wait for a browser slot), not a crash of the game: checked by cutting one off on purpose. `flow 250` needs about 100 s.
 
 ## If they like it (not built)
 Trips: wedding cake on your laps, driving test with an examiner behind, ferry ramp, car wash with open windows, mountain at night with the lamp held out of the window. Arm signals that other drivers take as rude. Mirror, wipers, doors that break. Garage photo with the bill. Easy to Insane.

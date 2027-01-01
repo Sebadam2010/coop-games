@@ -1,11 +1,11 @@
 // Two players made of code. They use the same mouse, buttons and keys as people: look at a thing, press, pull. sloppy 0..1: forgets the clutch, yanks the wheel.
 import { at, bend, GATE, BOX, clamp, turn } from './road.js'; import { LOCK, BASE, MAXRPM, TOP, roadAngle } from './car.js'; import { WHEEL, STICK, KEY, rim, lever, knob } from './cabin.js'; import { slot } from './play.js';
-export const wantSpeed = (G) => { const c = G.car; let v = 15.5; for (let a = 0; a < 30; a += 2) { const b = Math.abs(bend(c.s + a)); if (b > .004) v = Math.min(v, Math.sqrt((3.6 / b) + a * 5)); } const stop = G.S.gate && c.s < GATE ? 288.3 : 546; const d = stop - c.s; return d < 0 ? 0 : Math.min(v, Math.sqrt(Math.max(0, d - .3) * 2 * 2.6)); };
+export const wantSpeed = (G) => { const c = G.car; if (!G.W.on) return 0; let v = 15.5; for (let a = 0; a < 30; a += 2) { const b = Math.abs(bend(c.s + a)); if (b > .004) v = Math.min(v, Math.sqrt((3.6 / b) + a * 5)); } const stop = G.S.gate && c.s < GATE ? 288.3 : 546; const d = stop - c.s; return d < 0 ? 0 : Math.min(v, Math.sqrt(Math.max(0, d - .3) * 2 * 2.6)); };
 // keeps its mind until the gear is in
 export const wantGear = (G) => { const w = think(G), g = G.P.gear, m = (G.mind ??= { g: 0, t: -9 }); if (w !== m.g && (w <= 0 || G.clock - m.t > 2.2)) { m.g = w; m.t = G.clock; } return m.g; };
 const think = (G) => { const c = G.car, g = G.P.gear, v = wantSpeed(G); if (G.S.ph !== 'go') return g; if (v < .6 && Math.abs(c.u) < 1.2) return 0; if (c.s > BOX[1] - .5) return 0; if (!c.on && Math.abs(c.u) < 2) return 0; if (g <= 0) return c.u > 7 ? 2 : 1; if (c.rpm > 4200 && g < 4 && c.u < v - .5 && (c.pitch < .05 || g < 2)) return g + 1; if (g > 1 && c.u * MAXRPM / TOP[g] < 1500) return g - 1; return g; };
 export class Bot {
-  constructor(G, { sloppy = 0, slow = .25 } = {}) { this.G = G; this.sloppy = sloppy; this.slow = slow; this.t = 0; this.wait = 0; this.press = 0; this.hitT = 0; this.cl = 0; this.cr = 0; }
+  constructor(G, { sloppy = 0, slow = .25, tidy = .55 } = {}) { this.G = G; this.tidy = tidy; this.sloppy = sloppy; this.slow = slow; this.t = 0; this.wait = 0; this.press = 0; this.hitT = 0; this.cl = 0; this.cr = 0; }
   aim(p, tol = .03) { const h = this.G.hand, e = h.eye(), yaw = Math.atan2(p[0] - e[0], e[2] - p[2]), pit = Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])), a = yaw - h.yaw, b = pit - h.pitch; this.G.mouse(clamp(a / .0021 * .2, -70, 70), clamp(-b / .0021 * .2, -70, 70)); return Math.abs(a) + Math.abs(b) < tol; }
   free() { if (this.G.hand.hold || this.G.hand.down) this.G.btn(false); this.G.hand.latch = false; this.btn = 0; }
   grab(id, p) { const h = this.G.hand; if (h.hold === id) return true; if (h.hold) { this.free(); return false; } if (h.go) return false; if (this.btn) { this.free(); return false; } if (this.aim(p, .05)) { h.aim(this.G.targets()); this.btn = 1; this.G.btn(true); } return false; }
@@ -26,7 +26,7 @@ export class Bot {
     const end = c.s > BOX[0] + 1 && Math.abs(c.u) < .15, moving = wantSpeed(G) > .6, stand = !moving && Math.abs(c.u) < .2;
     if (stand && P.hb < .8 || moving && P.hb > .05 && P.gear === 1 && c.on) { if (this.grab('hb', lever(P.hb))) { G.mouse(0, stand ? -14 : 14); } return; } if (h.hold === 'hb') return this.free();
     if (end) { if (c.on) this.grab('key', KEY); return; } const b = G.button(); if (S.gate && b && stand) return this.poke('gate', b);
-    if (W.on && W.loose > .55 && G.bro.hold === 'wheel' && !this.need()) return this.poke('horn', WHEEL.c); if (P.loose > .55 && !this.need() && P.gear) return this.poke('collar', STICK.base.map((x, i) => x + (i === 1 ? .1 : 0)));
+    if (W.on && W.loose > this.tidy && G.bro.hold === 'wheel' && !this.need()) return this.poke('horn', WHEEL.c); if (P.loose > this.tidy && !this.need() && P.gear) return this.poke('collar', STICK.base.map((x, i) => x + (i === 1 ? .1 : 0)));
     this.gear(wantGear(G));
   }
   need() { return wantGear(this.G) !== this.G.P.gear; }

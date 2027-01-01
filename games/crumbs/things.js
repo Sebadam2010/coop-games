@@ -6,7 +6,7 @@ export const power = (v, heavy = 1) => clamp(7.5 + 1.28 * v * heavy, 13, 53), he
 export class Spoon {
   constructor(o) { this.name = 'spoon'; this.n = 0; this.own = -1; this.L = 7.4; this.ph = 1.9; this.side = -1; this.a = -1; this.va = 0; this.free = 0; this.set(o.x, o.z, o.yaw); this.vx = this.vz = 0; }
   set(x, z, yaw) { this.x = x; this.z = z; this.yaw = yaw; this.c = Math.cos(yaw); this.sn = Math.sin(yaw); }
-  at(x, z) { const dx = x - this.x, dz = z - this.z, s = dx * this.sn + dz * this.c, t = dx * this.c - dz * this.sn; return Math.abs(s) < this.L + 1.1 && Math.abs(t) < (s < -3.6 ? 2.4 : 1.25) ? { s, t } : null; }
+  at(x, z) { const dx = x - this.x, dz = z - this.z, s = dx * this.sn + dz * this.c, t = dx * this.c - dz * this.sn; return Math.abs(s) < this.L + 1.1 && Math.abs(t) < (s < -3.6 ? 2.4 : 1.25) ? { s, t, dip: .5 * Math.max(0, 1 - ((s + 5.35) / 2.62) ** 2) ** .75 * (1 - Math.min(1, Math.abs(t) / 1.55) ** 2.2) } : null; }
   top(s) { return this.ph + .28 - s * this.a * (this.ph - .1) / this.L; }
   end(e) { return [this.x + this.sn * this.L * e * .86, this.top(this.L * e * .86), this.z + this.c * this.L * e * .86]; }
   flip(side) { this.side = side; this.va = side * 24; }
@@ -21,7 +21,7 @@ export class Rope {
   near(x, y, z) { let b = null, bd = 99; const sl = this.len / this.n; for (let i = 0; i < this.n; i++) { const a = this.p[i], c = this.p[i + 1], dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, k = clamp(((x - a.x) * dx + (y - a.y) * dy + (z - a.z) * dz) / (dx * dx + dy * dy + dz * dz || 1), 0, 1), d = Math.hypot(a.x + dx * k - x, a.y + dy * k - y, a.z + dz * k - z); if (d < bd) { bd = d; b = { s: (i + k) * sl, d }; } } return b; }
 }
 // r: size, m: how hard it hits the spoon, slow: how fast you run with it, far: how far it flies
-export const KIND = { cookie: { r: .95, m: .85, slow: .8, far: .9, big: 1 }, walnut: { r: 1.45, m: 1.25, slow: .72, far: .72 }, sugar: { r: .75, m: .72, slow: .97, far: 1.08 } };
+export const KIND = { cookie: { r: .95, m: .85, slow: .8, far: .9, big: 1 }, biscuit: { r: .95, m: .85, slow: .85, far: .95, big: 1 }, walnut: { r: 1.45, m: 1.25, slow: .72, far: .72 }, sugar: { r: .75, m: .72, slow: .97, far: 1.08 } };
 export class Thing {
   constructor(id, [kind, x, y, z]) { Object.assign(this, KIND[kind], { id, kind, x, y: y + KIND[kind].r, z, vx: 0, vy: 0, vz: 0, own: 0, n: 0, hold: -1, rest: true, sp: 0, home: [x, y + KIND[kind].r, z], buf: [], off: null, to: -1 }); }
   low() { return this.y - this.r; }
@@ -29,6 +29,7 @@ export class Thing {
   step(dt, W, hit) {
     this.vy = Math.max(-G.fall, this.vy - 32 * dt); const py = this.y; this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt; const r = this.r; let on = null, v = 0, end = 0;
     for (const s of W.S) { if (this.y - r >= s.y1 || this.y + r <= s.y0) continue; const d = side(s, this.x, this.z, N); if (d >= r * .9) continue; if (py - r >= s.y1 - .35 - Math.abs(this.vy * dt) && d < r * .5) { this.y = s.y1 + r; on = s; if (this.vy < 0) v = Math.max(v, -this.vy); } else if (py + r <= s.y0 + .3 && this.vy > 0) { this.y = s.y0 - r; this.vy *= -.3; } else { const nx = N.nx, nz = N.nz, q = this.vx * nx + this.vz * nz; this.x += nx * (r * .9 - d); this.z += nz * (r * .9 - d); if (q < 0) { this.vx -= 1.45 * q * nx; this.vz -= 1.45 * q * nz; if (q < -6) hit?.(-q * .5, s, 0, true); } } }
+    const F = W.S.hf; if (F && py - r > -1) { const h = F.at(this.x, this.z); if (h > .03 && this.y - r < h) { if (h - this.y + r < .6 + Math.abs(this.vy * dt) || py - r >= h - .5) { this.y = h + r; on = F.g; F.g.y1 = h; if (this.vy < 0) v = Math.max(v, -this.vy); } else { const a = Math.hypot(this.vx, this.vz); this.x -= this.vx * dt * 1.5; this.z -= this.vz * dt * 1.5; this.vx *= -.4; this.vz *= -.4; if (a > 6) hit?.(a * .5, F.g, 0, true); } } }
     const q = W.spoon?.at(this.x, this.z); if (q) { const y = W.spoon.top(q.s) + r; if (this.vy <= 1 && py >= y - .6 && this.y <= y + .01) { v = Math.max(v, -this.vy); this.y = y; on = W.spoon; end = Math.abs(q.s) > 2 ? Math.sign(q.s) : 0; } }
     this.on = on; this.end = end; if (on) { if (v > 2.5) hit?.(v, on, end); this.vy = v > 7 && on !== W.spoon ? v * (on.soft ? .12 : this.big ? .22 : .32) : 0; const f = Math.exp(-dt * (on === W.spoon ? 14 : this.big ? 5 : 3.2)); this.vx *= f; this.vz *= f; if (on.vx || on.vz) { this.x += on.vx * dt; this.z += on.vz * dt; } const a = Math.hypot(this.vx, this.vz); this.still = a < .6 && this.vy === 0 && !(on.vx || on.vz) ? (this.still || 0) + dt : 0; if (this.still > .18) { this.rest = true; this.vx = this.vz = this.vy = 0; } } else this.still = 0;
   }

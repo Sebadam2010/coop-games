@@ -9,3 +9,6 @@ sim.mjs run 250 2 4
 test.mjs keys
 test.mjs run
 test.mjs run250
+field.mjs
+test.mjs kitchen
+test.mjs kitchen250

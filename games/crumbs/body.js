@@ -13,7 +13,14 @@ export function collide(b, S, py, r = R, h = H) {
     if (b.vy > 0 && py + h <= s.y0 + .3 && d < r * .6) { b.y = s.y0 - h; b.vy = -1; b.bonk = true; continue; }
     if (b.grounded && b.vy <= 1.5 && rise < G.step) continue; const nx = N.nx, nz = N.nz; b.x += nx * (r - d); b.z += nz * (r - d); const v = (b.vx - (s.vx || 0)) * nx + (b.vz - (s.vz || 0)) * nz; if (v < 0) { b.vx -= v * nx; b.vz -= v * nz; } wall = { s, nx, nz, v };
   }
+  if (S.hf) { const q = field(b, S.hf, r); ground = q.ground || ground; wall = q.wall || wall; }
   if (ground && b.vy < 0) { b.hitV = -b.vy; b.vy = 0; } return { ground, wall };
+}
+// things with a measured shape (plates, board, croissant): walk over what is low, slide along what is steep
+function field(b, F, r) {
+  if (b.y < -.6) return { ground: null, wall: null };
+  let wall = null; const lim = b.grounded ? .8 : .45; for (let i = 0; i < 8; i++) { const a = i * .7854, c = Math.cos(a), s = Math.sin(a); if (F.at(b.x + c * r, b.z + s * r) - b.y <= lim) continue; let q = r; for (let k = .75; k > .1; k -= .25) if (F.at(b.x + c * r * k, b.z + s * r * k) - b.y > lim) q = r * k; const p = r - q + .03; b.x -= c * p; b.z -= s * p; const v = b.vx * c + b.vz * s; if (v > 0) { b.vx -= c * v; b.vz -= s * v; } if (!wall || -v < wall.v) wall = { s: F.g, nx: -c, nz: -s, v: -v }; }
+  const h = F.at(b.x, b.z); let ground = null; if (h > .03 && b.vy <= 1.5 && (b.y <= h || b.grounded && b.y - h < .3)) { b.y = h; F.g.y1 = h; ground = F.g; } return { ground, wall };
 }
 export class Body {
   constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z, vx: 0, vy: 0, vz: 0, yaw: 0, mode: 'run', grounded: true, on: null, t: 0, air: 0, coy: 0, buf: 9, jc: 0, seen: 0, cap: G.run, slow: 1, launch: 0, rs: 0, ev: [], pre: 9, own: false, full: false, wait: 0, squash: 0, no: 0 }); this.in = { mx: 0, mz: 0, jump: 0, held: false, dive: false, up: 0 }; }
@@ -32,7 +39,7 @@ export class Body {
     const py = this.y, was = this.grounded, v0 = this.vy; this.x += this.vx * dt; this.z += this.vz * dt; this.y += was ? -.02 : this.vy * dt; this.bonk = false; this.hitV = 0; if (was) this.vy = -.01;
     const c = collide(this, W.S, py); let g = c.ground; if (this.bonk) this.say('bonk');
     // the spoon: a thin thing you can stand on, never in the way
-    const sp = W.spoon; this.end = 0; if (sp) { const q = sp.at(this.x, this.z); if (q) { const y = sp.top(q.s); if (v0 <= 1.5 && (py >= y - .5 || was && Math.abs(py - y) < 1.1) && this.y <= y + (was ? .5 : .01)) { if (!was) this.hitV = Math.max(this.hitV, -v0); this.y = y; this.vy = 0; g = sp; this.end = Math.abs(q.s) > 2.4 ? Math.sign(q.s) : 0; } } }
+    const sp = W.spoon; this.end = 0; if (sp) { const q = sp.at(this.x, this.z); if (q) { const y = sp.top(q.s) - q.dip; if (v0 <= 1.5 && (py >= y - .5 || was && Math.abs(py - y) < 1.1) && this.y <= y + (was ? .5 : .01)) { if (!was) this.hitV = Math.max(this.hitV, -v0); this.y = y; this.vy = 0; g = sp; this.end = Math.abs(q.s) > 2.4 ? Math.sign(q.s) : 0; } } }
     if (g) { if (!was) { this.say('land', { v: this.hitV, on: g, end: this.end, fell: (this.top ?? this.y) - this.y, h: (this.top ?? this.y) - (this.from ?? this.y), l: this.launch, air: this.air }); this.cap = G.run; this.squash = Math.min(1, this.hitV / 40); if (!this.own) { this.launch = this.launch; } } this.grounded = true; this.on = g; this.dv = false; if (g.vx || g.vz) { this.x += g.vx * dt; this.z += g.vz * dt; } }
     else { if (was) { this.from = this.top = this.y; this.own = false; this.cap = G.run; this.vy = 0; } this.grounded = false; this.on = null; }
     if (!this.grounded && !this.full) { this.grabEdge(W, c.wall, l); if (this.mode === 'air' || this.mode === 'run') this.grabRope(W); } if (this.mode === 'run' && !this.grounded) this.mode = 'air'; else if (this.mode === 'air' && this.grounded) this.mode = 'run';
@@ -41,6 +48,7 @@ export class Body {
   grabEdge(W, wall, l) {
     if (this.no > 0 || this.vy > 9 || this.in.dive) return; let best = null, bd = 9; const I = this.in, sp = Math.hypot(this.vx, this.vz), wx = l > .05 ? I.mx / l : sp > 2 ? this.vx / sp : Math.sin(this.yaw), wz = l > .05 ? I.mz / l : sp > 2 ? this.vz / sp : Math.cos(this.yaw);
     for (const s of W.S) { const up = s.y1 - this.y; if (s.no || up < .5 || up > G.reach) continue; const d = side(s, this.x, this.z, N), nx = N.nx, nz = N.nz; if (d > 1.25 || d < -.1 || d >= bd) continue; if (wx * -nx + wz * -nz < .25 && !(wall?.s === s && l > .05)) continue; const tx = this.x - nx * (d + .75), tz = this.z - nz * (d + .75); if (W.S.some((o) => o !== s && o.y0 < s.y1 + H && o.y1 > s.y1 + .7 && side(o, tx, tz, M) < R)) continue; bd = d; best = { s, nx, nz, d }; }
+    const F = W.S.hf; if (F && !best && (l > .05 || sp > 2)) for (let d = .3; d < 1.7; d += .15) { const h = F.at(this.x + wx * d, this.z + wz * d) - this.y; if (h < .5) continue; const q = F.at(this.x + wx * (d + .55), this.z + wz * (d + .55)), up = q - this.y; if (h <= G.reach && up >= .5 && up <= G.reach && F.at(this.x + wx * (d + 1), this.z + wz * (d + 1)) < q + .9) best = { s: { name: 'hf', x: 0, z: 0, y1: q }, nx: -wx, nz: -wz, d: d - .07 }; break; }
     if (!best) return; const { s, nx, nz, d } = best; this.led = { s, nx, nz, t: 0, y0: this.y, x0: this.x, z0: this.z, hx: this.x - nx * (d - R - .06), hz: this.z - nz * (d - R - .06), ox: s.x, oz: s.z }; this.mode = 'hang'; this.say('edge', { v: Math.hypot(this.vx, this.vy, this.vz) }); this.hv = this.vy; this.vx = this.vy = this.vz = 0; this.dv = false;
   }
   ledge(dt, W) {

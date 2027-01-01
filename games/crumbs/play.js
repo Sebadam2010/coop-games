@@ -10,7 +10,7 @@ export class Game {
   }
   // ------------------------------------------------ the place
   load() {
-    const s = this.s, M = this.M = MAPS[s.map]; this.key = s.map + s.n; this.vac = M.vac ? new Vac(M.vac) : null; this.S = [...M.shapes, ...(this.vac ? [this.vac] : [])]; this.spoon = new Spoon(M.spoon); this.rope = M.cable ? new Rope(M.cable) : null; this.T = M.obs.map((o, i) => new Thing(i, o)); this.cookie = this.T.find((o) => o.kind === 'cookie');
+    const s = this.s, M = this.M = MAPS[s.map]; this.key = s.map + s.n; this.vac = M.vac ? new Vac(M.vac) : null; this.S = [...M.shapes, ...(this.vac ? [this.vac] : [])]; this.S.hf = M.shapes.hf; this.spoon = new Spoon(M.spoon); this.rope = M.cable ? new Rope(M.cable) : null; this.T = M.obs.map((o, i) => new Thing(i, o)); this.cookie = this.T.find((o) => o.kind === 'cookie');
     this.W = { S: this.S, spoon: this.spoon, rope: this.rope }; const at = s.at?.[this.me] || [M.start[this.me][0], 0, M.start[this.me][1]]; this.b = new Body(...at); this.b.in = { ...this.b.in, jump: this.in.jump }; this.b.seen = this.in.jump; this.b.yaw = 1.2; this.hold = null; this.drag = null; this.pair = null; this.pn = this.pn || 0;
     this.buf = []; this.late = []; this.off = null; this.v = null; this.ghost = null; this.ho = [0, 0, 0]; this.row = 0; this.grace = 2; this.bite = 0; this.askT = 0; this.kn = 0;
     if (s.cable) this.rope?.drop(true); if (this.vac) this.vac.awake = !!s.awake; if (s.obs) for (const d of s.obs) { const o = this.T[d[0]]; if (o) { [o.x, o.y, o.z] = d.slice(1, 4); o.n = d[4] || 0; o.own = 0; } } if (s.spoon) this.spoon.set(...s.spoon); this.out.push({ k: 'build' });
@@ -62,7 +62,8 @@ export class Game {
     if (o === this.cookie && v > 19 && !on.soft && on !== this.spoon) this.act({ a: 'break', why: 'drop' });
   }
   // over the front edge: the towels throw everything back
-  bounds(o) { if (o.z > this.M.D + .5 && o.y - o.r < -9) { o.y = -9 + o.r; const v = 33; o.vy = v; o.vz = -11; this.say('towel', { o, x: o.x, z: o.z }); } }
+  sunk(o) { const k = this.M.sink; return k && o.y < -9 && o.x > k[0] - 1 && o.x < k[1] + 1 && o.z > k[2] - 1 && o.z < k[3] + 1; }
+  bounds(o) { if (o.out && o.y - o.r > .1) { [o.vx, o.vz] = o.out; o.out = null; } if (this.sunk({ x: o.x, y: o.y - o.r, z: o.z })) { o.y = -9 + o.r; o.vy = 33; o.vx = o.vz = 0; o.out = [(12 - o.x) * .55, (27 - o.z) * .4]; this.say('towel', { o, x: o.x, z: o.z }); } if (o.z > this.M.D + .5 && o.y - o.r < -9) { o.y = -9 + o.r; const v = 33; o.vy = v; o.vz = -11; this.say('towel', { o, x: o.x, z: o.z }); } }
   catchIt(o) { const b = this.b; if (this.hold || this.drag || this.pair || o.hold >= 0 || o.to !== this.me || b.mode === 'sucked') return; if (hyp(o.x - b.x, o.z - b.z) < 2.6 && o.y > b.y - .4 && o.y < b.y + 4.4) { if (b.mode === 'rope' || b.mode === 'hang') return; this.grab(o); this.say('caught', { o }); this.tell('caught', { id: o.id }); } }
   grab(o) { o.to = -1; this.pass(o, this.me, this.me); this.hold = o; this.b.full = true; this.b.slow = o.slow; this.say('grab', { o }); if (o === this.cookie && !this.s.awake) this.act({ a: 'wake' }); }
   // what the hand can do right now
@@ -130,8 +131,10 @@ export class Game {
     if (this.pair) { b.pre += dt; this.stepPair(dt); } else if (b.mode === 'sucked') { b.sk -= dt; const v = this.vac; b.x += (v.x - b.x) * .2; b.z += (v.z - b.z) * .2; b.y += (2.2 - b.y) * .2; if (b.sk <= 0) { b.y = v.y1 + .1; b.x = v.x; b.z = v.z; const a = (this.clock * 7.3) % 6.283; b.kick(33, { vx: Math.sin(a) * 6, vz: Math.cos(a) * 6 }); this.say('spat'); this.tell('spat'); } }
     else {
       this.magnet(dt); if (b.grounded && b.on === sp) b.pre = b.pre; for (let i = 0; i < 2; i++) b.step(dt / 2, this.W); for (const e of b.ev) this.body(e); b.ev.length = 0; if (this.chance > 0) { this.chance -= dt; if (b.pre < .03 && b.mode === 'air') { this.chance = 0; const add = this.flyV * .1; b.vy += add; this.say('late', { h: heightOf(this.flyV * 1.1) }); this.tell('late'); } }
+      if (b.out && b.y > .1) { [b.vx, b.vz] = b.out; b.out = null; } /* over the rim first, then to the side */
+      if (this.sunk(b)) { b.y = -9; b.vx = b.vz = 0; b.kick(36, { cap: 17 }); b.out = [(12 - b.x) * .55, (27 - b.z) * .35]; this.say('towel', { x: b.x, z: b.z, sink: 1 }); this.tell('towel', { x: r2(b.x) }); }
       if (b.z > this.M.D + .5 && b.y < -9) { b.y = -9; b.kick(34, { vz: -Math.max(0, b.vz) - 7, cap: 15 }); this.say('towel', { x: b.x, z: b.z }); this.tell('towel', { x: r2(b.x) }); }
-      if (this.drag) { const d = this.drag, a = b.yaw; let x = b.x + Math.sin(a) * d.d, z = b.z + Math.cos(a) * d.d; for (const q of this.S) if (q.y1 > .3 && q.y0 < 3) { const e = side(q, x, z, N); if (e < 2) { x += N.nx * (2 - e); z += N.nz * (2 - e); } } x = clamp(x, this.M.L + 2, this.M.R - 2); z = clamp(z, 2, this.M.D - 2); sp.set(sp.x + (x - sp.x) * .5, sp.z + (z - sp.z) * .5, turn(sp.yaw, a + d.rel, .35)); if (b.y > 1.5 || hyp(sp.x - b.x, sp.z - b.z) > 6.5 || !b.grounded && b.air > .4) this.dropSpoon(); }
+      if (this.drag) { const d = this.drag, a = b.yaw; let x = b.x + Math.sin(a) * d.d, z = b.z + Math.cos(a) * d.d; for (const q of this.S) if (q.y1 > .3 && q.y0 < 3) { const e = side(q, x, z, N); if (e < 2) { x += N.nx * (2 - e); z += N.nz * (2 - e); } } x = clamp(x, this.M.L + 2, this.M.R - 2); z = clamp(z, 2, this.M.D - 2); const F = this.S.hf; if (F && [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([i, j]) => F.at(x + i, z + j) > .6)) { x = sp.x; z = sp.z; } sp.set(sp.x + (x - sp.x) * .5, sp.z + (z - sp.z) * .5, turn(sp.yaw, a + d.rel, .35)); if (b.y > 1.5 || hyp(sp.x - b.x, sp.z - b.z) > 6.5 || !b.grounded && b.air > .4) this.dropSpoon(); }
       if (!b.grounded && b.launch && b.mode === 'air' && b.top > (this.peak || 0)) this.peak = b.top;
     }
     this.tip(dt); this.stepThings(dt); this.goal();
@@ -143,7 +146,7 @@ export class Game {
     if (['jump', 'edge', 'rope', 'dive', 'off'].includes(e.k)) this.tell(e.k);
   }
   // a little help to come down on the end of the spoon you fall towards
-  magnet(dt) { const b = this.b, sp = this.spoon; if (b.mode !== 'air' || b.vy > 2 || b.y < 1) return; for (const e of [-1, 1]) { const [x, y, z] = sp.end(e), dx = x - b.x, dz = z - b.z, d = hyp(dx, dz); if (b.y < y || d > 3.4 || d < .05) continue; const I = this.in, away = I.mx * dx + I.mz * dz < -.3 * d; if (away) continue; const t = Math.max(.12, (b.y - y) / Math.max(8, -b.vy)), k = Math.min(1, dt * 9); b.vx += (dx / Math.max(t, .18) - b.vx) * k; b.vz += (dz / Math.max(t, .18) - b.vz) * k; } }
+  magnet(dt) { const b = this.b, sp = this.spoon; if (b.mode !== 'air' || b.vy > 2 || b.y < 1) return; for (const e of [-1, 1]) { const [x, y, z] = sp.end(e), dx = x - b.x, dz = z - b.z, d = hyp(dx, dz); if (b.y < y || d > 3.4 || d < .05) continue; const I = this.in, away = I.mx * dx + I.mz * dz < -.3 * d; if (away && d > 2.1) continue; const t = Math.max(.12, (b.y - y) / Math.max(8, -b.vy)), k = Math.min(1, dt * 9); b.vx += (dx / Math.max(t, .18) - b.vx) * k; b.vz += (dz / Math.max(t, .18) - b.vz) * k; } }
   // a person alone on the high end, slowly: it goes down under him. Nobody on it: the heavy bowl goes down again
   tip(dt) { const sp = this.spoon, b = this.b, h = this.v, q = b.on === sp ? sp.at(b.x, b.z) : null, hq = h?.on === 'spoon' ? sp.at(h.x, h.z) : null; if (q && Math.abs(q.s) > 1.5 && Math.sign(q.s) === -sp.side) { const o = hq && Math.sign(hq.s) === sp.side; if (!o) { sp.flip(Math.sign(q.s)); this.tell('tip', { end: sp.side }); } else if (Math.abs(q.s) > 3.5) { this.free += dt; if (this.free > .15) { this.free = 0; this.kick(Math.sign(q.s), 9, 'me'); } } } else if (this.host && !q && !hq) { this.idle = (this.idle || 0) + dt; if (this.idle > 2.5 && sp.side === 1 && !this.T.some((o) => o.end === 1 && sp.at(o.x, o.z))) { sp.flip(-1); this.tell('tip', { end: -1 }); } } else this.idle = 0; }
   stepVac(dt) {

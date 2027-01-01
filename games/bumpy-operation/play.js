@@ -3,12 +3,12 @@
 // Each sends the whole state of his half many times a second, so a lost message or a refresh never loses anything.
 import { Van } from './van.js'; import { Back, LOB, LV } from './back.js'; import { LOOPS, LOOPLEN, along, clamp, turn, BAY } from './town.js';
 export const DT = 1 / 60, TO = ['bau', 'brr']; const R2 = (x) => Math.round(x * 100) / 100;
-const fresh = () => ({ sec: 0, drift: 0, air: 0, prop: 0, crash: 0, car: 0, splash: 0, win: 0, slip: 0, toot: 0, fit: 0, pinch: 0, bonk: 0, lob: 0 });
+const fresh = () => ({ sec: 0, drift: 0, air: 0, prop: 0, crash: 0, car: 0, splash: 0, win: 0, slip: 0, toot: 0, fit: 0, pinch: 0, bonk: 0, lob: 0, chain: 0 });
 export class Game {
-  constructor({ me, host, send, fast, state = null }) { Object.assign(this, { me, him: 1 - me, host, send, fast, rtt: .1, out: [], clock: 0, q: 0, ready: false, dirty: false }); this.in = { gas: 0, brake: 0, hb: 0, left: 0, right: 0 }; this.mx = this.my = 0; this.S = this.newS(1, 0, 1); this.reset(); if (host) { if (state) this.load(state); this.ready = true; } }
-  newS(run, drv, lv) { return { run, drv, lv, ph: 'go', gone: [], st: fresh() }; }
+  constructor({ me, host, send, fast, state = null, lv = 1 }) { Object.assign(this, { me, him: 1 - me, host, send, fast, rtt: .1, out: [], clock: 0, q: 0, ready: false, dirty: false }); this.in = { gas: 0, brake: 0, hb: 0, left: 0, right: 0 }; this.mx = this.my = 0; this.chain = { n: 0, t: 0 }; this.S = this.newS(1, 0, lv); this.reset(); if (host) { if (state) this.load(state); this.ready = true; } }
+  newS(run, drv, lv) { return { run, drv, lv, seed: Math.random() * 14 | 0, ph: 'go', gone: [], st: fresh() }; }
   get seat() { return this.S.drv === this.me ? 0 : 1; }
-  reset() { const S = this.S; this.van = new Van(); this.back = new Back(S.lv); this.gone = new Set(S.gone); this.f = [0, -9.8, 0]; this.fT = [0, -9.8, 0]; this.to = null; this.kick = 0; this.kickT = 0; this.alt = 0; this.altD = 0; this.altT = 0; this.cars = []; const n = LV[S.lv].cars; for (let i = 0; i < n; i++) { const k = i % LOOPS.length, s = (i * 173 + 260) % LOOPLEN[k], p = along(k, s); this.cars.push({ id: i, k, s, off: 0, aside: 0, v: 7, out: 0, vx: 0, vz: 0, vr: 0, ...p }); } }
+  reset() { const S = this.S; this.van = new Van(); this.back = new Back(S.lv, S.seed || 0); this.gone = new Set(S.gone); this.f = [0, -9.8, 0]; this.fT = [0, -9.8, 0]; this.to = null; this.kick = 0; this.kickT = 0; this.alt = 0; this.altD = 0; this.altT = 0; this.cars = []; const n = LV[S.lv].cars; for (let i = 0; i < n; i++) { const k = i % LOOPS.length, s = (i * 173 + 260) % LOOPLEN[k], p = along(k, s); this.cars.push({ id: i, k, s, off: 0, aside: 0, v: 7, out: 0, vx: 0, vz: 0, vr: 0, ...p }); } }
   emit(k, o = {}) { this.out.push({ k, ...o }); } ev(k, o = {}) { const d = { ...o, k, run: this.S.run }; this.send('e', d); this.event(d, this.me); }
   // ---------------------------------------------------------------- start, again, refresh
   full() { return { S: { ...this.S, gone: [...this.gone] }, van: this.van.pack(), back: this.back.pack() }; }
@@ -25,7 +25,7 @@ export class Game {
   reset_van() { if (this.seat === 0 && this.S.ph === 'go' && !this.van.wet) { const [x, z, y] = this.van.safe; this.van.place(x, z, y); this.ev('tow'); } }
   // ---------------------------------------------------------------- one step, 60 a second
   step() {
-    if (!this.ready) return; this.clock += DT; const drv = this.seat === 0, go = this.S.ph === 'go'; if (drv) this.drive(go); else this.treat(go); this.q++;
+    if (!this.ready) return; this.clock += DT; const drv = this.seat === 0, go = this.S.ph === 'go'; if (drv) this.drive(go); else this.treat(go); this.q++; if (this.chain.n && this.clock - this.chain.t > 5) this.chain.n = 0;
     if (drv && this.q % 2 === 0) this.fast('v', { run: this.S.run, v: this.van.pack(), f: this.van.feel().map(R2), sec: R2(this.S.st.sec), ...(this.q % 6 === 0 ? { c: this.cars.map((c) => [R2(c.x), R2(c.z), R2(c.yaw)]) } : {}) }); if (!drv && this.q % 3 === 0) this.fast('b', { run: this.S.run, ...this.back.pack() });
   }
   drive(go) {
@@ -33,6 +33,7 @@ export class Game {
     if (b.T[LOB].st === 'cab' && go) { kick += Math.sin(this.clock * 2.7) * .5 + Math.sin(this.clock * 6.1) * .25; const d = i.left - i.right; this.altT += DT; if (this.altT > 1.1) this.alt = 0; if (d && d !== this.altD) { this.altD = d; this.altT = 0; if (++this.alt >= 5) { this.alt = 0; this.ev('shaken'); } } } else this.alt = 0;
     this.tugging = kick; this.traffic(); v.step(DT, go ? { gas: i.gas, brake: i.brake, hb: i.hb, steer: i.left - i.right, kick } : { brake: Math.abs(v.u) > .3 ? 1 : 0 }, this.gone, this.cars); if (v.drift) st.drift = Math.max(st.drift, v.dt);
     for (const h of v.hits) { const { k, ...o } = h; for (const q in o) if (typeof o[q] === 'number') o[q] = R2(o[q]); this.ev('v_' + k, o); }
+    if (go && !v.air) for (const c of this.cars) { const d = Math.hypot(v.x - c.x, v.z - c.z); if (d < 9 && !c.out) { c.nm = Math.min(c.nm ?? 9, d); if (c.nm > 0 && d > c.nm + 1.2 && c.nm < 3.7 && v.sp > 13) { c.nm = -1; this.ev('near', { id: c.id }); } } else if (d > 12) c.nm = 9; else if (c.out) c.nm = -1; }
     if (go && Math.abs(v.x - BAY.x) < BAY.w && Math.abs(v.z - BAY.z) < BAY.d && v.sp < 1.6 && !v.air) { if (b.shut) this.ev('end', { st }); else if (this.clock - (this.toldBay || -9) > 6) { this.toldBay = this.clock; this.emit('notyet'); } }
   }
   treat(go) {
@@ -49,10 +50,11 @@ export class Game {
   // ---------------------------------------------------------------- what happened, on both PCs
   event(d, who) {
     const { S } = this, st = S.st, mine = who === this.me, k = d.k; if (S.ph !== 'go' && k !== 'end') return;
+    { const n = k === 'near' ? 2 : k === 'v_boost' ? (d.big ? 2 : 1) : k === 'v_land' ? (d.sec > 1.5 ? 2 : d.sec > .7 ? 1 : 0) : k === 'v_prop' && this.clock - (this.propT ?? -9) > .7 ? 1 : 0, c = this.chain; if (n && k === 'v_prop') this.propT = this.clock; if (n) { c.n += n; c.t = this.clock; st.chain = Math.max(st.chain, c.n); this.emit('chain', { n: c.n }); } if (k === 'v_crash' && d.v > 6 || k === 'v_splash') c.n = 0; }
     if (k === 'v_prop') { this.gone.add(d.id); st.prop++; } if (k === 'v_crash' && d.v > 3) { st.crash++; if (d.what === 'car') st.car++; if (this.seat === 1 && d.v > 5) this.back.tickle(.08); } if (k === 'v_splash') st.splash++; if (k === 'v_land') { st.air = Math.max(st.air, d.sec); if (this.seat === 1 && d.sec > .5) this.back.tickle(.06); } if (k === 'v_boost') st.drift = Math.max(st.drift, d.sec);
     if (k === 'b_window') st.win++; if (k === 'b_slip') st.slip++; if (k === 'b_fit') st.fit++; if (k === 'b_pinch') st.pinch++; if (k === 'b_cab') st.lob++; if (k === 'b_bonk') { st.bonk++; if (this.seat === 0) { this.kick = (Math.random() < .5 ? -1 : 1) * .8; this.kickT = .28; } } if (k === 'shaken' && this.seat === 1) this.back.shaken();
     if (k === 'b_toot') { st.toot++; if (this.seat === 0) { const v = this.van; let n = 0; for (const c of this.cars) { const dx = c.x - v.x, dz = c.z - v.z, l = Math.hypot(dx, dz); if (l < 55 && !c.out && (-Math.sin(v.yaw) * dx - Math.cos(v.yaw) * dz > -6)) { c.aside = 4.5; n++; } } if (n) this.ev('moved', { n }); } }
-    if (k === 'end') { if (S.ph === 'end') return; S.ph = 'end'; S.st = { ...st, sec: d.st.sec, drift: Math.max(st.drift, d.st.drift), air: Math.max(st.air, d.st.air) }; this.back.h.hold = null; }
+    if (k === 'end') { if (S.ph === 'end') return; S.ph = 'end'; S.st = { ...st, sec: d.st.sec, drift: Math.max(st.drift, d.st.drift), air: Math.max(st.air, d.st.air), chain: Math.max(st.chain, d.st.chain || 0) }; this.back.h.hold = null; }
     this.emit(k, { ...d, who, mine }); if (/^(end|b_out|b_shut|b_opened|v_prop)$/.test(k)) this.dirty = true;
   }
 }

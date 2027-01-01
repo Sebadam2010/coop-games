@@ -1,5 +1,5 @@
 // The ambulance: arcade driving with drift, boost and jumps (pure). Yaw 0 looks along -z; turning left makes yaw bigger.
-import { ground, rough, WALLS, PROPS, WATER, shore, clamp, turn, START, CANAL } from './town.js';
+import { ground, rough, WALLS, PROPS, WATER, shore, clamp, turn, START, CANAL, LEAP } from './town.js';
 export const TOP = 25, G = 9.2, CAP = 11.5; const sgn = Math.sign, KEYS = ['x', 'y', 'z', 'yaw', 'vx', 'vz', 'vy', 'r', 'air', 'drift', 'dt', 'boost', 'steer', 'wet', 'pitch', 'roll'];
 export class Van {
   constructor() { Object.assign(this, { ...START, y: 0, vx: 0, vz: 0, vy: 0, r: 0, air: 0, drift: 0, dt: 0, boost: 0, steer: 0, wet: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vs: 0, al: 0, fx: 0, fz: 0, fy: -9.8, jolt: 0, u: 0, w: 0, t: 0, hits: [], sp: 0, gp: 0, safe: [START.x, START.z, START.yaw] }); }
@@ -13,8 +13,8 @@ export class Van {
     let sn = Math.sin(this.yaw), cs = Math.cos(this.yaw), u = -sn * this.vx - cs * this.vz, w = cs * this.vx - sn * this.vz, u0 = u; const s = this.steer, flying = this.air > 0;
     if (!flying) {
       // ---- pedals
-      const top = this.boost > 0 ? 34 : TOP, r0 = rough(this.x, this.z); if (I.gas) u += (this.boost > 0 ? 26 : u < 0 ? 22 : 12.5 * (1 - clamp(u / top, 0, 1) ** 2.2) + 1) * dt; if (I.brake) u += u > .6 ? -Math.min(u / dt, 19) * dt : u > -8 ? -9 * dt : 0;
-      if (!I.gas && !I.brake) u -= sgn(u) * Math.min(Math.abs(u), 2.6 * dt); if (u > top) u += (top - u) * Math.min(1, dt * 1.2); if (r0 > .65 && r0 < .75) u -= u * .12 * dt; if (I.hb && !this.drift) u -= sgn(u) * Math.min(Math.abs(u), 7 * dt); this.boost = Math.max(0, this.boost - dt);
+      const top = this.boost > 0 ? 34 : TOP, r0 = rough(this.x, this.z); if (I.gas) u += (this.boost > 0 ? 26 * (1 - clamp(u / 36, 0, 1) ** 4) : u < 0 ? 22 : 12.5 * (1 - clamp(u / top, 0, 1) ** 2.2) + 1) * dt; if (I.brake) u += u > .6 ? -Math.min(u / dt, 19) * dt : u > -8 ? -9 * dt : 0;
+      if (!I.gas && !I.brake) u -= sgn(u) * Math.min(Math.abs(u), 2.6 * dt); if (u > top) u += (top - u) * Math.min(1, dt * (this.boost > 0 ? 5 : 1.2)); if (r0 > .65 && r0 < .75) u -= u * .12 * dt; if (I.hb && !this.drift) u -= sgn(u) * Math.min(Math.abs(u), 7 * dt); this.boost = Math.max(0, this.boost - dt);
       // ---- drift: SPACE in a bend. It carries on until SPACE is let go; the longer, the bigger the push afterwards
       if (!this.drift && I.hb && Math.abs(s) > .25 && u > 7.5) { this.drift = sgn(s); this.dt = 0; this.sq = Math.min(this.sq, -.04); ev('drift'); }
       if (this.drift && (!I.hb || u < 5)) { if (u >= 5 && this.dt > .55) { this.boost = this.dt > 1.5 ? 1.25 : .7; ev('boost', { big: this.dt > 1.5, sec: this.dt }); } else ev('grip'); this.drift = 0; this.dt = 0; }
@@ -29,13 +29,13 @@ export class Van {
     this.x += this.vx * dt; this.z += this.vz * dt; this.solid(gone, cars, ev);
     // ---- up and down
     const g = ground(this.x, this.z), gv = (g - this.y) / dt; if (!flying) {
-      if (gv < this.vy - G * dt * 1.6 - .9 && this.vy > 2.3 || g < this.y - .6) { this.vy = Math.min(9, this.vy * 1.28 + .5); this.air = dt; this.up = this.y; this.y += this.vy * dt; ev('jump', { v: this.vy }); if (this.drift) { this.drift = 0; this.dt = 0; } }
+      if (gv < this.vy - G * dt * 1.6 - .9 && this.vy > 2.3 || g < this.y - .6) { this.vy = Math.min(9, this.vy * 1.28 + .5); if (Math.abs(this.x - LEAP) < 3.6 && this.sp > 8 && this.sp < 15) { const q = 15 / this.sp; this.vx *= q; this.vz *= q; this.vy = Math.max(this.vy, 4.6); } /* the loading ramps help a slow van over */ this.air = dt; this.up = this.y; this.y += this.vy * dt; ev('jump', { v: this.vy }); if (this.drift) { this.drift = 0; this.dt = 0; } }
       else { if (g > this.y + .9) { this.x -= this.vx * dt * 2; this.z -= this.vz * dt * 2; this.vx *= -.3; this.vz *= -.3; ev('crash', { v: 6 }); } else { this.vy += (gv - this.vy) * Math.min(1, dt * 30); this.y = g; } }
     } else { this.vy -= G * dt; this.y += this.vy * dt; if (g > WATER && this.y <= g || g <= WATER && this.y < WATER + .3) { if (g <= WATER) { this.wet = 2.2; this.air = 0; this.drift = 0; ev('splash', { v: -this.vy }); this.vx *= .25; this.vz *= .25; this.vy = 0; } else if (g > this.y + 1.1) { this.y = this.y; this.vx *= -.35; this.vz *= -.35; this.x += this.vx * dt * 3; this.z += this.vz * dt * 3; ev('crash', { v: 9 }); } else { const v = -this.vy; ev('land', { v, sec: this.air }); this.air = 0; this.y = g; this.vy = 0; this.vs -= Math.min(2.6, v * .34); this.jolt = Math.min(8, v); } } }
     sn = Math.sin(this.yaw); cs = Math.cos(this.yaw); u = this.u = -sn * this.vx - cs * this.vz; w = this.w = cs * this.vx - sn * this.vz; this.sp = Math.hypot(this.vx, this.vz);
     // ---- the soft body on its springs, and what a thing in the back feels (made smaller and capped, never the true forces)
     const rg = this.air ? 0 : rough(this.x, this.z) * clamp(this.sp / 16, 0, 1.2), shake = rg * (Math.sin(this.t * 31) + Math.sin(this.t * 47.3 + 1) * .8 + Math.sin(this.t * 19.1 + 2) * .7); this.al += ((u - u0) / dt - this.al) * Math.min(1, dt * 12);
-    const lat = this.air ? 0 : this.u * this.r * (this.drift ? .5 : .36); this.feelTo(dt, lat, this.al * .62, this.air ? 1.6 : -9.8, shake); this.jolt = Math.max(0, this.jolt - dt * 40); this.shake = rg;
+    const lat = this.air ? 0 : this.drift ? this.u * this.r * .5 : clamp(this.u * this.r * .36, -6.5, 6.5); this.feelTo(dt, lat, this.al * .62, this.air ? 1.6 : -9.8, shake); this.jolt = Math.max(0, this.jolt - dt * 40); this.shake = rg;
     const sl = this.air ? clamp(this.vy * .035, -.2, .25) : (ground(this.x - sn * 1.6, this.z - cs * 1.6) - ground(this.x + sn * 1.6, this.z + cs * 1.6)) / 3.2, gp = this.air ? sl : Math.abs(sl) < .6 ? Math.atan(sl) : 0; this.gp += (gp - this.gp) * Math.min(1, dt * (this.air ? 3 : 14));
     this.vp += ((this.gp + clamp(this.al * .0085, -.11, .09) - this.pitch) * 95 - this.vp * 8) * dt; this.pitch += this.vp * dt; this.vr += ((-this.fx * .0125 + shake * .006 - this.roll) * 80 - this.vr * 7) * dt; this.roll += this.vr * dt; this.vs += (-this.sq * 130 - this.vs * 8 + shake * 2.2) * dt; this.sq = clamp(this.sq + this.vs * dt, -.24, .2);
     if (!this.air && ground(this.x, this.z) < .1 && Math.abs(this.z) > CANAL + 3) this.safe = [this.x, this.z, this.yaw]; return this;

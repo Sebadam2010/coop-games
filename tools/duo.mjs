@@ -2,6 +2,13 @@
 //   import { duo } from '../../tools/duo.mjs';  await duo('lights-out', async ({ host, guest, shot, wait, log }) => {...}, { lag: 80, max: 55 })
 // host / guest are Playwright pages. shot('name') saves shots/<game>_name_host.jpg and _guest.jpg. Fails on any page error.
 import os from 'node:os'; import { chromium } from 'playwright-core'; import fs from 'node:fs'; import { server } from './serve.mjs'; import path from 'node:path';
+// Mouse capture in a hidden Chrome moves the OWNER'S REAL mouse (Windows: trapped, then dropped at the top left). Every browser started in a process that loads this file gets a stand-in, so always import this file before a launch.
+const fakeLock = () => { let el = null; const say = () => document.dispatchEvent(new Event('pointerlockchange')), set = (v) => { if (el !== v) { el = v; setTimeout(say); } };
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => (el?.isConnected ? el : null) });
+  Element.prototype.requestPointerLock = function () { set(this); return Promise.resolve(); }; Document.prototype.exitPointerLock = () => set(null);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') set(null); }, true);
+  for (const t of ['mousemove', 'mousedown', 'mouseup', 'click', 'wheel', 'pointermove', 'pointerdown', 'pointerup']) addEventListener(t, (e) => { if (!e.isTrusted || !el?.isConnected || e.target === el) return; e.stopImmediatePropagation(); el.dispatchEvent(new e.constructor(t, e)); }, { capture: true, passive: true }); };
+const launch = chromium.launch.bind(chromium); chromium.launch = async (o) => { const b = await launch(o), make = b.newContext.bind(b); b.newContext = async (q) => { const c = await make(q); await c.addInitScript(fakeLock); return c; }; return b; };
 const ROOT = path.resolve(import.meta.dirname, '..'), LOCK = path.join(ROOT, 'tools/.browser.lock'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let mine = null; export const unlock = () => { if (mine) try { fs.unlinkSync(mine); } catch {} mine = null; };
 const take = (L) => { try { fs.writeFileSync(L, String(process.pid), { flag: 'wx' }); mine = L; return true; } catch { try { const pid = +fs.readFileSync(L, 'utf8'); if (pid) try { process.kill(pid, 0); } catch { fs.unlinkSync(L); } } catch {} return false; } };

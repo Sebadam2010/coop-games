@@ -4,6 +4,7 @@ const bx = [], B = (kind, x0, x1, d0, d1, y1, y0 = y1 - .6, o = {}) => { const b
 const ramp = (kind, x0, x1, d0, d1, ya, yb, o) => B(kind, x0, x1, d0, d1, ya, Math.min(ya, yb) - .5, { s: yb, ...o });
 // 1. the platform: over, under, up
 B('platform', -9, 4, -14, 58, 1, -.5);
+B('wall', -10, -9, -14, 60, 20, 0); // world.js draws the station itself; higher than it looks, so that nobody climbs on top
 B('gates', -9, 4, 15, 15.5, 1.95, 1);
 B('trolley', -6.4, -3.6, 27, 28.4, 2.05, 1); B('trolley', -.6, 2.2, 31, 32.4, 2.05, 1);
 B('sign', -9, 4, 42, 43, 3.5, 2.1);

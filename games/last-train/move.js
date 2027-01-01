@@ -23,7 +23,7 @@ export function step(p, i, dt, w) {
   const bs = w.near(p.d), sp0 = speed(p); p.yaw = i.yaw; p.airT += dt; p.sCd -= dt; p.lastT -= dt; p.wco -= dt; p.co -= dt;
   if (i.jump && !p.jheld) p.buf = K.buffer; else p.buf -= dt; p.jheld = i.jump;
   let wl = Math.hypot(i.f, i.s), wish = null; if (wl > .1) wish = i.yaw + Math.atan2(-i.s, i.f);
-  const back = i.f < -.1, cap = (K.run + K.flow * p.flow) * (back ? .6 : 1); p.flow = Math.max(0, p.flow - dt * (sp0 < 5 ? .5 : .045));
+  const back = i.f < -.1, cap = (K.run + K.flow * p.flow + (p.help || 0)) * (back ? .6 : 1); p.flow = Math.max(0, p.flow - dt * (sp0 < 5 ? .5 : .045));
   const h = () => (p.mode === 'slide' ? K.low : K.tall);
 
   // --- going over and up things: a move of its own, the speed is kept
@@ -90,9 +90,10 @@ function block(p, bs, wish, h, ax, skip) {
     if (up <= (p.on ? K.step : .34) && clear(bs, p.x, top + .05, top + h, p.d, b)) { if (p.on || p.vy <= 0) { p.y = top; if (!p.on) ground(p, bs); } continue; }
     if (b === p.b && b.s != null) { p.y = top; continue; }
     const v = ax === 'x' ? p.vx : p.vd, lo = ax === 'x' ? b.x0 : b.d0, hi = ax === 'x' ? b.x1 : b.d1, q = p[ax], n = q < (lo + hi) / 2 ? -1 : 1, s = speed(p), into = -v * n;
+    const oq = ax === 'x' ? p.d : p.x, ol = ax === 'x' ? b.d0 : b.x0, oh = ax === 'x' ? b.d1 : b.x1, pen = n < 0 ? q - lo : hi - q; if (pen + K.r > .6 && Math.min(oq - ol, oh - oq) < pen) continue; // only the edge of it touches you from the other side (standing up at the end of a bar): that side pushes you out, never metres sideways
     const nx = ax === 'x' ? n : 0, nd = ax === 'd' ? n : 0, want = wish !== null && (-Math.sin(wish) * -nx + Math.cos(wish) * -nd) > .35, ix = p.x - nx * .3, id = p.d - nd * .3;
     if (b.s == null && want && up <= p.reach && p.vy > -17 && p.mode !== 'slide' && clear(bs, ix, top + .05, top + K.low, id, b)) {
-      const go = { b, top, h: up, nx, nd, t: 0, keep: s }; p.cv = b.cv || p.cv * 0; p.wall = null;
+      const go = { b, top, h: up, nx, nd, t: 0, keep: b.y0 - p.y > .7 && p.on ? s * .55 : s }; /* over a bar is slower than under it */ p.cv = b.cv || p.cv * 0; p.wall = null;
       if (up <= K.vault && s > 3) { go.long = (ax === 'x' ? b.x1 - b.x0 : b.d1 - b.d0) > 1.7; p.mode = 'vault'; p.c = go; p.vy = 0; p.on = false; set(p, dirOf(p), Math.min(Math.max(s, Math.min(s + .9, 15)), K.max)); flow(p, .16); p.ev.push({ k: 'vault', h: up }); return true; }
       p[ax] = (n < 0 ? lo : hi) + n * K.r; p.mode = 'climb'; p.c = go; p.on = false; p.vx = p.vd = p.vy = 0; p.ev.push({ k: 'climb', h: up }); return true;
     }

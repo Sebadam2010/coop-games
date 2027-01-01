@@ -15,8 +15,8 @@ export class Train {
   // first = the front runner, last = the one behind (metres), aboard = how many stand on the train
   step(dt, first, last, aboard) {
     if (!this.go) { if (first > 5) this.go = true; else return; } this.t += dt;
-    const plan = START + this.L.pace * Math.max(0, this.t - 2.5), lo = first + 50, hi = Math.min(first + LEN - 24, END + LEN - 16);
-    let want = Math.max(lo, Math.min(hi, plan)); if (first > END - 60) want = Math.max(Math.min(want, hi), END + 46);
+    const plan = START + this.L.pace * Math.max(0, this.t - 2.5), lo = first + 72, hi = Math.min(first + LEN - 24, END + LEN - 16);
+    let want = Math.max(lo, Math.min(hi, plan)); if (first > END - 60) want = Math.max(Math.min(want, hi), END + 82);
     let v; if (aboard >= 2) v = this.L.top; else if (aboard === 1) v = this.F < END + LEN - 22 ? Math.min(this.L.top, (END + LEN - 22 - this.F) * .5) : 0; else v = Math.max(0, Math.min(19, this.L.pace * (first > 5 ? 1 : 0) + (want - this.F) * .9));
     if (aboard === 0 && want <= this.F + .1) v = Math.min(v, Math.max(0, (want - this.F) * .9 + this.L.pace * .9)); if (first > END - 22 && aboard === 0) v = Math.min(v, 6);
     if (aboard < 2 && this.F + v * dt > END + LEN - 14) v = 0;
@@ -25,13 +25,16 @@ export class Train {
 }
 export const fell = (p) => p.y < (p.cv ? 2.6 : p.d > END - 2 || p.x > 5 && p.d > 480 ? 1.5 : KILL(p.x, p.d));
 // where a fallen runner gets up: beside the brother if he is further on, otherwise on his own last good spot
-export const again = (mine, his, F) => { const at = (s) => (s ? (s.tr ? s.d + F : s.d) : -99), a = at(mine), b = at(his); const s = b > a - 1 ? his : mine; return s ? { ...s, x: s === his ? s.x + (s.tr ? 0 : s.x > -2 ? -1.1 : 1.1) : s.x } : { x: 0, y: 1, d: 0, tr: 0 }; };
+export const again = (mine, his, F) => { const at = (s) => (s ? (s.tr ? s.d + F : s.d) : -99), a = at(mine), b = at(his); const s = b > a - 1 ? his : mine; return s ? { ...s } : { x: 0, y: 1, d: 0, tr: 0 }; };
 // the rose flies to where the brother is; longer throws take longer and are worth more
 export const flight = (dist) => Math.max(.55, Math.min(1.5, .45 + dist * .028));
-export const burst = (dist) => Math.min(5, 2.2 + dist * .09);
+export const burst = (dist) => Math.min(5, 1.2 + dist * .12);
 export const left = (lost) => Math.max(0, PETALS - lost[0] - lost[1]);
 export const ENDINGS = [
   [12, 'NOT ONE PETAL LOST', 'She cries. He cries. The conductor cries.'], [9, 'A PROPER ROSE', 'She puts it in her hair.'], [6, 'STILL A ROSE', '"Did you run here?" You cannot speak yet.'],
   [3, 'MOSTLY A STICK', 'She counts the petals. It does not take long.'], [1, 'ONE BRAVE PETAL', 'It falls off while she says thank you.'], [0, 'A STICK', '"You ran all this way to give me... a stick?"'],
 ];
 export const ending = (n) => ENDINGS.find(([k]) => n >= k);
+// a good catch helps both, but most of all the one behind, so that the two stay together; and whoever is far behind runs a little faster
+export const share = (lead) => (lead > 6 ? .5 : lead < -6 ? 1.5 : 1);
+export const pull = (lead) => 3.2 * Math.max(0, Math.min(1, (-lead - 5) / 15));

@@ -1,0 +1,10 @@
+test-play.mjs grid
+test-play.mjs run 80 12 0 1.5
+test-play.mjs run 250 12 1 2.5
+test-play.mjs run 250 12 3 3
+test-play.mjs refresh 80
+test-play.mjs refresh 250
+test.mjs flow
+test.mjs flow 250
+test.mjs save 250
+test.mjs save

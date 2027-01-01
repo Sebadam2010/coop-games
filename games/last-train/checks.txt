@@ -1,0 +1,8 @@
+sim.mjs
+test.mjs keys 80
+test.mjs keys 250
+test.mjs run 80
+test.mjs run 250 hard
+test.mjs falls 250
+test.mjs refresh 80
+test.mjs pull 80

@@ -1,6 +1,6 @@
 // node tools/gen-audio.mjs sfx|music|voice   Skips files that exist. Stops if credits fall below FLOOR.
 import fs from 'node:fs'; import { eleven, pool } from './keys.mjs';
-const KEY = eleven(), H = { 'xi-api-key': KEY, 'Content-Type': 'application/json' }, API = 'https://api.elevenlabs.io/v1/', FLOOR = 100000;
+const KEY = eleven(), H = { 'xi-api-key': KEY, 'Content-Type': 'application/json' }, API = 'https://api.elevenlabs.io/v1/', FLOOR = 0; // the owner lets all credits be used up in the end (music games need most)
 const dry = ', close microphone, dry, no background noise, no music, no voices';
 const SFX = {
   // shared cards, chips, reward

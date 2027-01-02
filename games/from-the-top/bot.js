@@ -1,0 +1,7 @@
+// A player who is not there: for tests, and nothing else. Uses the same doors as the keys do.
+export class Bot { constructor({ acc = .9, late = 0, spread = .025, duck = .9, riff = .8, r = Math.random } = {}) { Object.assign(this, { acc, late, spread, duck, riff, r, plan: new Map(), held: [] }); }
+  // g: { s, judge, press(lane), release(lane), duck(), riff(), canRiff, fly: [{id, at}] }
+  tick(g) { const { s, judge } = g; for (const n of judge.n) { if (n.st || n.t < s - .2) continue; if (n.t > s + .4) break; let t = this.plan.get(n.i + '/' + (g.take || 0)); if (t === undefined) { t = this.r() < this.acc ? n.t + this.late + (this.r() + this.r() + this.r() - 1.5) * this.spread * 1.6 : this.r() < .3 ? n.t - .05 : 1e9; this.plan.set(n.i + '/' + (g.take || 0), t); } if (s >= t && t < 1e8) { g.press(n.lane); this.plan.set(n.i + '/' + (g.take || 0), 1e9); if (n.len) this.held.push([n.lane, n.t + n.len]); else this.held.push([n.lane, s + .05]); } }
+    this.held = this.held.filter(([l, t]) => { if (s < t) return true; g.release(l); return false; });
+    for (const f of g.fly) { f.will ??= this.r() < this.duck; if (f.will && !f.tried && s > f.at - .22) { f.tried = true; g.duck(); } }
+    if (g.canRiff && !this.asked) { this.asked = true; this.when = s + .5 + this.r(); this.yes = this.r() < this.riff; } if (!g.canRiff) this.asked = false; else if (this.yes && s > this.when) { this.yes = false; g.riff(); } } }

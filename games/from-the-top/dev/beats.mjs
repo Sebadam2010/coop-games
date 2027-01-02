@@ -1,0 +1,7 @@
+// node beats.mjs <folder of stems> [lo] [hi]    tempo, drift over the piece, loudness of each stem per bar
+import fs from 'node:fs'; import { decode, flux, tempo, peaks, SR } from './listen.mjs'; const [dir, lo = 150, hi = 170] = process.argv.slice(2);
+const d = decode(dir + '/drums.mp3'), [v] = flux(d), T = tempo(v, +lo, +hi); console.log('whole piece', T.bpm.toFixed(1), 'bpm, seconds', (d.length / SR).toFixed(1));
+const row = []; for (let t = 0; t + 8 < d.length / SR; t += 4) row.push(tempo(v, +lo, +hi, t, t + 8).bpm.toFixed(1)); console.log('8 s windows', row.join(' '));
+const beat = 60 / T.bpm, P = peaks(v), off = P.map((p) => { const k = (p.t - T.phase) / beat; return [k, (k - Math.round(k)) * beat * 1000]; }).filter(([, e]) => Math.abs(e) < 60); const dr = []; for (let i = 0; i < off.length; i += 12) { const s = off.slice(i, i + 12).map((x) => x[1]).sort((a, b) => a - b); dr.push(s[s.length >> 1].toFixed(0)); } console.log('hits against a steady grid, ms', dr.join(' '));
+const H = new Array(12).fill(0); for (const p of P) H[Math.round(((p.t - T.phase) / beat % 1 + 1) % 1 * 12) % 12]++; console.log('where in the beat (twelfths)', H.join(' '));
+for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.mp3'))) { const x = decode(dir + '/' + f), o = []; for (let b = 0; (b + 1) * beat * 4 * SR < x.length; b++) { let s = 0, n = 0; for (let i = Math.round(b * beat * 4 * SR); i < (b + 1) * beat * 4 * SR; i++) { s += x[i] * x[i]; n++; } o.push(Math.round(10 * Math.log10(s / n + 1e-9))); } console.log(f.padEnd(11), o.join(' ')); }

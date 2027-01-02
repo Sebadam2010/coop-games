@@ -1,0 +1,3 @@
+# voice and effects: silence off both ends, mono, even loudness, ogg. bash cutsfx.sh
+cd "$(dirname "$0")/../../.."; O=games/from-the-top/snd; mkdir -p $O; for f in ../_top-raw/[vs]_*.mp3; do n=$(basename $f .mp3); I=-20; case $n in v_*) I=-18;; s_steps|s_cough|s_gasp|s_grip) I=-26;; esac
+ffmpeg -y -v error -i $f -af "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=$I:TP=-2:LRA=7,aresample=44100" -ac 1 -c:a libvorbis -q:a 4 $O/$n.ogg; done; for f in $O/*.ogg; do echo "$(basename $f) $(ffprobe -v error -show_entries format=duration -of csv=p=0 $f)"; done | tr '\n' ' '

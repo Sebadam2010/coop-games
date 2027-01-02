@@ -1,0 +1,7 @@
+test-rules.mjs
+test-audio.mjs
+test.mjs keys 80
+test.mjs keys 250
+test.mjs duel 80
+test.mjs duel 250
+test.mjs refresh 250

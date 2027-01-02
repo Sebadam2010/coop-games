@@ -1,0 +1,6 @@
+// A player who is not there: for tests, and nothing else. Uses the same doors as the keys do.
+export class Bot { constructor({ acc = .9, late = 0, spread = .025, space = .9, echo = .5, r = Math.random } = {}) { Object.assign(this, { acc, late, spread, sp: space, echo, r, plan: new Map(), held: [], did: new Map() }); }
+  // g: { s, take, judge, press, release, cuts, space }
+  tick(g) { const { s, judge } = g, T = g.take || 0; for (const n of judge.n) { if (n.st || n.t < s - .2) continue; if (n.t > s + .4) break; const key = n.i + '/' + T; let t = this.plan.get(key); if (t === undefined) { const a = n.kind === 'echo' ? this.echo : this.acc; t = this.r() < a ? n.t + this.late + (this.r() + this.r() + this.r() - 1.5) * this.spread * 1.6 : n.kind !== 'echo' && this.r() < .3 ? n.t - .05 : 1e9; this.plan.set(key, t); } if (s >= t) { g.press(n.lane); this.plan.set(key, 1e9); this.held.push([n.lane, n.len ? n.t + n.len : s + .05]); } }
+    this.held = this.held.filter(([l, t]) => { if (s < t) return true; g.release(l); return false; });
+    for (const c of g.cuts) { const key = c.id + '/' + T; if (Math.abs(s - c.t) > .5) continue; if (!this.did.has(key)) this.did.set(key, this.r() < this.sp ? c.t + (this.r() - .5) * .16 : 1e9); if (s >= this.did.get(key)) { this.did.set(key, 1e9); g.space(); } } } }

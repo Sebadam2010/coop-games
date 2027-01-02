@@ -34,7 +34,8 @@ function hornNotes(lv) {
   if (lv === 1) for (const b of [4, 8, 12, 16, 20, 24, 32, 36]) { add((b - 1) * 12 + 9, b % 8 ? 0 : 1); add((b - 1) * 12 + 11, b % 8 ? 1 : 3); } // a little answer at the end of a phrase
   if (lv === 3) for (let b = 3; b <= 38; b++) { const g = (b - 1) * 12; if (b < 9) { add(g + 8, 1); add(g + 9, 2); add(g + 11, 3); } else if (b % 2 === 0) { add(g + 8, 0); add(g + 10, 2); } add(g + 3, 0); }
   return out; }
-export function chart(part, lv) { let l = (part === 'drums' ? drumNotes(lv) : hornNotes(lv)).sort((a, b) => a.t - b.t || a.lane - b.lane); l = l.filter((n, i) => !l.slice(0, i).some((m) => m.lane === n.lane && n.t - m.t < .115)); // nobody can press one key that fast
+const made = {}; export const chart = (part, lv) => made[part + lv] ??= build(part, lv); // made once: asked for with every note of the brother. Do not change what you get
+function build(part, lv) { let l = (part === 'drums' ? drumNotes(lv) : hornNotes(lv)).sort((a, b) => a.t - b.t || a.lane - b.lane); l = l.filter((n, i) => !l.slice(0, i).some((m) => m.lane === n.lane && n.t - m.t < .115)); // nobody can press one key that fast
   l.forEach((n, i) => { n.i = i; const nx = l.slice(i + 1).find((m) => m.t > n.t + .05); if (n.len && nx) { n.len = Math.min(n.len, +(nx.t - n.t - .09).toFixed(3)); if (n.len < .2) n.len = 0; } }); return l; }
 // The risky riff: two bars of extra notes in triplets, laid over your own part. Same for both PCs, made from the bar alone. id: negative, so that it never meets a chart note
 export function riff(part, lv, bar) { const own = chart(part, lv), out = [], P = [[0, 2, 3, 5, 6, 8, 9, 11], [0, 3, 5, 6, 8, 9]][lv < 2 ? 1 : 0], z = lv === 0 ? [[0, 3, 6, 9], [0, 3, 6]] : [P, P.slice(0, -2)], L = [0, 1, 2, 3, 2, 1, 0, 1];

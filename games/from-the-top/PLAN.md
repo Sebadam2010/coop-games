@@ -28,6 +28,12 @@ Two players in a big band. Notes roll towards you, D F J K. The conductor hears 
 - `people.js` skeleton, real eyes, lids, brows, jaw, arms that reach | `hand.js` fingers | `props.js` instruments, chairs, stands | `hall.js` stage, seats, light | `figs.js` who sits and moves how | `view.js` the camera and him.
 - Pictures: `dev/look.mjs`, `dev/look2.mjs a|b|c` (moments in the game), `dev/try/snap.mjs` (one figure; not published).
 
+## No freezes
+- `View.load()` runs behind the bar in the lobby: hall, both ways to share the instruments (`all`, `cast()` only shows and hides), everything in `THINGS`, every program for the buffer of the effects (`compileAsync`), textures, then two real pictures with everything in them. Whatever is added to the picture later must be in the scene there. `chart()` is made once per part and level.
+- Words on the page are written only when they change (`put` in `main.js`), and letters on the sheet are little pictures that get scaled (`word`, `write` in `lane.js`). Writing the same words every frame, or letters in a new size every frame, stopped the picture once for 240 ms a few seconds into the song.
+- In tests the page in the background gets a picture only once a second now and then; that is Chrome. Measure the one in front.
+- Measured with two pages on one PC: before 2.2 and 2.6 s at the start of the song, after: nothing over 100 ms once the lobby is gone.
+
 ## Modules a second music game can copy
 **Settled on 2 January 2027**: `clock.js`, `song.js` (its shape; the chart rules in it are for this song), `judge.js`, `tracks.js`, `calib.js`. Tested at 80 and 250 ms, but by bots only. Copy them, do not import them.
 `clock.js` one song clock for two sound cards | `song.js` + `songs/<name>/` tempo, form, chart | `judge.js` presses to notes | `tracks.js` tracks, gates, slices, bent wrong notes | `calib.js` tap test | `dev/music.mjs`, `dev/listen.mjs`, `dev/cutsong.mjs`, `dev/fit.mjs` from a generated song to a chart.

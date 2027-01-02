@@ -6,7 +6,7 @@ Two brothers run through a wood with a coffin between them, face to face. Each s
 ### Looks and sound
 - `skin.js`, `living.js`, `mdl/man|woman|thing`: bodies and clips from Is That You?. `beings.js`: the creatures and the faces behind the glass. `wood.js`: the wood in pieces of 20 m (small plants only within 20 m, shadows only near), mist, the grave with a real hole. `sfx.js`: most sounds are made in code.
 - Caught by the hound, the flyer or a thing that woke: its face rushes at you for half a second (off with C). At the burial the camera goes down to the glass.
-- `World.warm()` draws everything once behind the dark, so that nothing stalls when it first comes into sight. Never hide or show a light on the way: every surface would compile again (a second of standstill).
+- `prepare()` in `main.js` builds a wood and `World.warm()` compiles and draws everything once behind the loading bar of the start page, so that nothing stalls later (longest pause after it 124 ms with two pages on one PC, before 4 s; measure: `node --import ./shots/_probe.mjs games/coffin-run/test.mjs flow`). Never hide or show a light on the way: every surface would compile again (a second of standstill).
 
 ### Sources and licences
 All surfaces and plants are from Poly Haven (polyhaven.com), licence CC0, made smaller (about 6 MB in all): forest_leaves_03, brown_mud_leaves_01, pine_bark, weathered_brown_planks, mossy_rock (`tex/`); fern_02, grass_medium_01, shrub_03, dry_branches_medium_01, tree_stump_01, dead_tree_trunk, dead_tree_trunk_02, boulder_01, rock_moss_set_01, pine_roots, root_cluster_01, wooden_lantern_01 (`mdl/wood.glb`). The originals are not in the repository. Trees, gravestones and the coffin are made in code. Sounds in `snd/` were on this site already.

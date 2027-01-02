@@ -15,8 +15,13 @@ export class World {
     this.v = { p: V(0, .8, 0), q: V(), roll: 0, rv: 0, lid: 0, y: 0 }; this.wood = new Wood(s); this.T = null;
   }
   build(way) { this.way = way; this.T = null; this.wood.build(way); }
-  // draw everything once behind the dark, so that nothing stalls when it first comes into sight
-  warm() { if (this.warmed) return; this.warmed = 1; const s = this.st.scene, un = []; s.traverse((o) => { if (!o.isLight && (!o.visible || o.frustumCulled)) { un.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); this.st.composer.render(); for (const [o, v, f] of un) { o.visible = v; o.frustumCulled = f; } }
+  // everything, also what comes later, for the buffer of the effects (those are other programs than for the screen), then one real picture for shadows and pictures. go(0..1) moves the bar
+  async warm(go) {
+    const s = this.st.scene, r = this.st.renderer, c = this.st.camera, a = this.way.at(6), un = []; c.position.set(a.x, 1.6, a.z); c.rotation.set(0, -a.h, 0); s.updateMatrixWorld(true); c.updateMatrixWorld(true); await go(.35);
+    r.setRenderTarget(this.st.composer.renderTarget2); const p = r.compileAsync(s, c); r.setRenderTarget(null); await p; await go(.6);
+    const tx = new Set(); s.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const k in m) if (m[k]?.isTexture && m[k].image) tx.add(m[k]); }); let n = 0; for (const t of tx) { r.initTexture(t); if (++n % 5 === 0) await go(.6 + .25 * n / tx.size); }
+    s.traverse((o) => { if (!o.isLight && (!o.visible || o.frustumCulled)) { un.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); this.st.composer.render(); for (const [o, v, f] of un) { o.visible = v; o.frustumCulled = f; } await go(1);
+  }
   // the wood changes on the way: blue and clear, then grey mist, then a sick green after the gate, warm at the grave
   mood(at) { const M = this.moods ??= [[0, '#131c27', '#a9c2e6', .058], [120, '#1a2028', '#b4bcc8', .078], [205, '#1b1a22', '#c0b2d0', .062], [290, '#131f1a', '#a4cdb0', .08], [345, '#1c2018', '#c2caa0', .066], [400, '#231b14', '#e2c199', .056]].map(([s, f, m, d]) => ({ s, f: new THREE.Color(f), m: new THREE.Color(m), d })); let i = 0; while (i < M.length - 2 && M[i + 1].s < at) i++; const a = M[i], b = M[i + 1], k = clamp((at - a.s) / (b.s - a.s), 0, 1), F = this.st.scene.fog; F.color.lerpColors(a.f, b.f, k); this.st.scene.background.copy(F.color); this.moon.color.lerpColors(a.m, b.m, k); F.density = a.d + (b.d - a.d) * k; }
   get gate() { return this.wood.gate; }

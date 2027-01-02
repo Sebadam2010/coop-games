@@ -33,4 +33,7 @@ const DEF = {
   tip: () => hits(.14, [{ f: 210, q: 1.3, d: .02, g: 1.4 }, { f: 900, q: 1, d: .01, g: .25 }]),
 };
 export const wait = () => new Promise((r) => setTimeout(r));
-export async function loadSfx() { sound.init(); for (const k in DEF) { const a = DEF[k](), b = sound.ctx.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); sound.buf[k] = b; await wait(); } }
+// real voices and water where a sum does not do (dev/voices.mjs); what does not load keeps the calculated one
+const REAL = ['laugh', 'haha', 'giggle', 'ooh', 'ow', 'hmpf', 'hey', 'oops', 'tickled', 'squeak2', 'shower', 'clang'];
+export async function loadSfx() { sound.init(); for (const k in DEF) { const a = DEF[k](), b = sound.ctx.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); sound.buf[k] = b; await wait(); }
+  await Promise.all(REAL.map(async (k) => { try { const r = await fetch(new URL('assets/snd/' + k + '.mp3', import.meta.url)), b = await sound.ctx.decodeAudioData(await r.arrayBuffer()); let m = 0; for (let c = 0; c < b.numberOfChannels; c++) for (const v of b.getChannelData(c)) m = Math.max(m, Math.abs(v)); if (m < .01) return; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c), g = .7 / m; for (let i = 0; i < d.length; i++) d[i] *= g; } sound.buf[k] = b; } catch {} })); }

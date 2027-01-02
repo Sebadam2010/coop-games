@@ -24,7 +24,7 @@ Picture: `town3d.js` (streets, canal, sky, props, smoke, tyre marks, people who 
 ## Tests
 `play-test.mjs rules`, `play-test.mjs run <ms> <runs> <skill> [careful] [level]` (V=1 prints). Pages: `test.mjs keys | flow | look | thumb`, `LAG=250`; `CAM='[{"p":[x,y,z],"l":[x,y,z],"car":1}]' BOT=6 test.mjs see` for a picture from anywhere.
 
-The town and the van are built and compiled while the start page is open, so the game begins at once.
+`warm()` in main.js builds, compiles and draws everything once behind the loading bar of the start page, for both jobs, the mirror and things shown later: no stall over 300 ms after it. New materials or lights must be in the scene before it. Measure: `node --import ./shots/_probe.mjs games/bumpy-operation/test.mjs start 80` (`_probe.mjs` is only on this PC).
 
 ## If they like it (not built)
 More patients (piano key, alarm clock, a second patient in the front seat), a market day, night and rain, patient points at the turning.

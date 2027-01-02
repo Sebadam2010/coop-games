@@ -1,0 +1,4 @@
+// node tools/run.mjs games/slippery/sim.mjs run <lag> <runs> <level> <skill> | trace <lag> <seed> <level>
+import { game } from './pair.mjs'; const [, , what = 'run', lag = 80, n = 5, level = 'normal', skill = .8] = process.argv;
+if (what === 'trace') { const r = game({ lag: +lag, seed: +n, level, skill: +skill, log: true }); console.log(r.done, r.t, JSON.stringify(r.n)); const c = {}; for (const e of r.G.ev[0]) c[e.k + (e.w || '')] = (c[e.k + (e.w || '')] || 0) + 1; console.log(JSON.stringify(c)); }
+else { let bad = 0; for (let s = 1; s <= +n; s++) { const r = game({ lag: +lag, seed: s, level, skill: +skill }); if (!r.done) bad++; console.log(r.done ? 'ok  ' : 'BAD ', 'seed', s, 'time', r.t.toFixed(0), 'drops', r.n.drops.join('+'), 'catches', r.n.catches.join('+'), 'falls', r.n.falls.join('+'), 'pranks', r.n.pranks.join('+'), 'looks', r.n.looks, 'trips', r.n.trips); } process.exitCode = bad ? 1 : 0; }

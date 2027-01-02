@@ -1,0 +1,7 @@
+feel.mjs
+sim.mjs run 80 5 normal .6
+sim.mjs run 250 4 hard .8
+test.mjs keys 80
+test.mjs flow 80
+test.mjs flow 250
+test.mjs refresh 80

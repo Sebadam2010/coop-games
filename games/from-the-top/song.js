@@ -19,6 +19,8 @@ function drumNotes(lv) {
     if (main >= 0 && main < 2) put(g, off, main); else if (main === 2 && !(p % 3 === 1)) put(g, off, 2);
     if (lv >= 2 && (p === 5 || p === 11) && c >= 2 && main < 0) put(g, off, 2);
     if (lv === 3 && beat && c >= 3) put(g, off, 2); }
+  // the backbeat goes round the kit, so that all four fingers get work: every second snare on J, the end of a phrase on K
+  for (const n of out) { const p = n.g % 12, bar = Math.floor(n.g / 12) + 1; if (lv === 0 && bar < 9 || n.lane !== 1 || p !== 9 || out.some((m) => m !== n && Math.abs(m.g - n.g) < 1)) continue; n.lane = bar % 4 === 0 ? 3 : 2; }
   return out; }
 // trumpet: every blast the section really plays; the lane follows the phrase, so that it can be learned
 function hornNotes(lv) {
@@ -29,6 +31,7 @@ function hornNotes(lv) {
   // what a show-off adds: these are not on the record, your own horn plays them
   const add = (g, lane, len = 0) => { if (!out.some((n) => Math.abs(n.g - g) < 1 || n.g < g && n.t + n.len > at(g) - .1 || Math.abs(n.g - g) < 2 && n.lane === lane)) out.push({ g, t: at(g), lane, len, add: true }); };
   if (lv >= 2) for (let b = 9; b <= 38; b++) { const g = (b - 1) * 12; if (b % 2 === 0) { add(g + 9, 1); add(g + 11, 2); } else if (b % 4 === 1) add(g + 11, 0); if (b >= 25 && b <= 28) add(g + 6, 3); }
+  if (lv === 1) for (const b of [4, 8, 12, 16, 20, 24, 32, 36]) { add((b - 1) * 12 + 9, b % 8 ? 0 : 1); add((b - 1) * 12 + 11, b % 8 ? 1 : 3); } // a little answer at the end of a phrase
   if (lv === 3) for (let b = 3; b <= 38; b++) { const g = (b - 1) * 12; if (b < 9) { add(g + 8, 1); add(g + 9, 2); add(g + 11, 3); } else if (b % 2 === 0) { add(g + 8, 0); add(g + 10, 2); } add(g + 3, 0); }
   return out; }
 export function chart(part, lv) { let l = (part === 'drums' ? drumNotes(lv) : hornNotes(lv)).sort((a, b) => a.t - b.t || a.lane - b.lane); l = l.filter((n, i) => !l.slice(0, i).some((m) => m.lane === n.lane && n.t - m.t < .115)); // nobody can press one key that fast

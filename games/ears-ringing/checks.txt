@@ -1,6 +1,7 @@
 test-rules.mjs
 sim.mjs 80 8 0 good
 sim.mjs 250 8 1 good
+sim.mjs 80 8 0 keep
 sim.mjs 80 8 0 rash
 sim.mjs 80 30 1 blind
 test-sound.mjs

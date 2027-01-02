@@ -7,7 +7,7 @@ export const ROUNDS = 12, FINALE = 53, MID = 6; export const roundBar = (r) => 5
 // 4 bars each. -1 = intro, ROUNDS = finale. A breath early, so that a pickup belongs to its answer
 export const roundAt = (t) => { const b = Math.floor((t - SONG.lead + .02) / BAR) + 1; return b < 5 ? -1 : Math.min(ROUNDS, (b - 5) >> 2); };
 // where he does not wait his turn: both SPACE. id = round
-export const CUTS = [[2, 0], [4, 0], [5, .8], [7, 0], [8, .8], [10, 0], [11, .8]].map(([r, d]) => ({ id: r, t: barAt(roundBar(r) + 3) + d })), LAST = { id: 99, t: barAt(56), last: true }; CUTS.push(LAST);
+export const CUTS = [[2, .8], [4, 0], [5, .8], [7, .8], [8, 0], [10, .8], [11, 0]].map(([r, d]) => ({ id: r, t: barAt(roundBar(r) + 2) + d })), LAST = { id: 99, t: barAt(56), last: true }; CUTS.push(LAST);
 const near = (t, l, w) => l.some((c) => Math.abs(c.t - t) < w), inBars = (L, b, n, pre = .03) => L.filter((h) => h[0] >= barAt(b) - pre && h[0] < barAt(b + n) - pre);
 // the strongest notes that leave room for a hand
 const thin = (L, gap, w = (h) => h.v) => { const out = []; for (const h of [...L].sort((a, b) => w(b) - w(a) || a.t - b.t)) if (!near(h.t, out, gap)) out.push(h); return out.sort((a, b) => a.t - b.t); };
@@ -21,8 +21,8 @@ function answer(part, r, lv) { const b = roundBar(r) + 2, n = 2; let L;
   for (let i = 2; i < L.length; i++) if (L[i].lane === L[i - 1].lane && L[i].lane === L[i - 2].lane && L[i].t - L[i - 2].t < .9) L[i].lane = L[i].lane === 3 ? 2 : L[i].lane + 1;
   L = L.filter((h) => !near(h.t, CUTS, .3)); const rank = [...L].sort((x, y) => y.v - x.v); rank.forEach((h, i) => { const u = (i + .5) / L.length; h.need = SHARE.findIndex((s) => u <= s); });
   return L.map((h) => ({ t: h.t, lane: h.lane, len: part === 'sax' && h.len > .55 ? +(h.len - .12).toFixed(2) : 0, need: h.need, kind: 'solo', r })); }
-// his phrase, shown with the keys of the answer that follows: play along to learn it
-function echo(part, r, lv) { const a = answer(part, r, lv), b = roundBar(r), L = thin(inBars(P, b, 2).map(([t, v]) => ({ t, v: v + beatness(t) })), ECHO[lv]); return L.map((h) => { const t = h.t + 2 * BAR; let q = a[0]; for (const n of a) if (Math.abs(n.t - t) < Math.abs(q.t - t)) q = n; return { t: h.t, lane: q?.lane ?? 1, len: 0, need: 0, kind: 'echo', r }; }); }
+// his phrase: the same keys at the same places as the answer two bars later, wherever his piano really sounds there. Play along to learn it
+function echo(part, r, lv) { const a = answer(part, r, lv), b = roundBar(r), H = inBars(P, b, 2, .2).map((h) => h[0]), A = thin(a.map((n) => ({ ...n, v: -n.need + beatness(n.t) })), ECHO[lv]), pick = (w) => A.filter((n) => near(n.t - 2 * BAR, H.map((t) => ({ t })), w)); let L = pick(.11); if (L.length < 3) L = pick(.2); if (L.length < 2) L = A.slice(0, 3); return L.map((n) => ({ t: n.t - 2 * BAR, lane: n.lane, len: 0, need: 0, kind: 'echo', r })); }
 function groove(part, b, n, r, lv) { const out = []; if (part === 'drums') for (const [t, k, lo, hi, c] of inBars(D, b, n)) { const u = (t - SONG.lead) / BEAT, q = Math.round(u), on = Math.abs(u - q) < .14, p = ((q % 4) + 4) % 4; if (on) out.push({ t, lane: p % 2 ? 1 : 0 }); else if (lv > 1 && Math.max(k, lo, hi, c) >= 5) out.push({ t, lane: lo + hi > c ? 3 : 2 }); }
   else for (const [t, v, m, len, tongue] of inBars(S, b, n)) { if (!tongue || v < 4) continue; const u = (t - SONG.lead) / BEAT, p = ((u % 4) + 4) % 4; if (lv === 0 && p > 1.2 && p < 2.2 && m < 60) continue; out.push({ t, lane: m >= 62 ? 3 : m <= 58 ? 0 : Math.round(p) >= 3 || p > 1.8 && p < 2.2 ? 2 : 1 }); }
   if (part === 'drums' && lv > 0) for (let i = 0; i < n; i++) for (const o of lv === 1 ? [3] : lv === 2 ? [1, 3] : [0, 1, 2, 3]) { const t = barAt(b + i) + o * BEAT + .262; if (!near(t, out, .11)) out.push({ t, lane: 2 }); }
